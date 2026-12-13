@@ -295,6 +295,10 @@
     .msg.user { background:var(--blue); color:#fff; align-self:flex-end; border-radius:12px 12px 3px 12px; }
     .msg.bot { background:var(--bg4); color:var(--text2); align-self:flex-start; border-radius:12px 12px 12px 3px; }
     .msg.bot strong { color:var(--text); }
+    .msg-src { display:block; margin-top:8px; font-size:11px; color:var(--text3); }
+    .msg-src a { color:var(--text2); }
+    .src-line { font-size:11px; color:var(--text3); margin-top:8px; line-height:1.5; }
+    .src-line a { color:var(--text2); }
     .msg.typing { opacity:0.5; font-style:italic; }
     .chat-input-row { display:flex; gap:8px; }
     .chat-input { flex:1; background:var(--bg3); border:0.5px solid var(--border2); border-radius:10px; padding:10px 12px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); outline:none; }
@@ -996,7 +1000,9 @@ function parentTag(parent) {
 // ── MILESTONES ────────────────────────────────
 // The CDC's "Learn the Signs. Act Early." checklists (2022 revision), word for word except
 // "him/his" for Malachi. Each item is something most children (75% or more) can do by that age.
-// range = [from, checklist age, worth asking the doctor after] in months.
+// range = [from, checklist age, older app-only limit, no longer used] in months. The app follows
+// the CDC: once he is past the checklist age (range[1]) and an item isn't ticked, suggest
+// talking with his doctor. "Don't wait."
 // Source: https://www.cdc.gov/act-early/milestones/index.html
 const MILESTONES = {
   '2': [
@@ -1165,21 +1171,21 @@ const PROMPTS = {
 
 // ── Q&A ───────────────────────────────────────
 const QA = [
-  { tags:['sleep','nap','bedtime','night','waking','tired'], band:'2', a:`<strong>Sleep at age 2:</strong> Malachi needs <strong>11–14 hours total</strong> including one nap. Bedtime 7–8pm works best. Night wakings are still normal. White noise and dim amber nightlight help.` },
-  { tags:['sleep','nap','bedtime','night','waking','tired'], band:'3', a:`<strong>Sleep at age 3:</strong> He needs <strong>10–13 hours total</strong>. Many 3-year-olds start dropping naps. Nighttime fears are very common — totally normal. Bath → book → bed is the most effective wind-down.` },
-  { tags:['sleep','nap','bedtime','night','waking','tired'], band:'4', a:`<strong>Sleep at age 4:</strong> He needs <strong>10–13 hours per night</strong>, most 4-year-olds no longer nap. Bedtime resistance is common; giving him some control helps. Night terrors can occur but he won't remember them.` },
-  { tags:['sleep','nap','bedtime','night','waking','tired'], band:'5', a:`<strong>Sleep at age 5:</strong> He needs <strong>10–13 hours per night</strong>, no nap. No screens 1 hour before bed. A consistent 7:30–8pm bedtime builds a strong sleep rhythm.` },
-  { tags:['tantrum','meltdown','behavior','angry','mad','hitting','biting','aggressive'], band:'any', a:`<strong>Tantrums &amp; big behavior:</strong> Completely normal through age 4–5. Stay calm yourself, name the feeling, wait it out. Don't reason during the meltdown — his brain can't process logic then. Connect first, correct after.` },
-  { tags:['food','eating','picky','meal','nutrition','vegetable'], band:'any', a:`<strong>Picky eating:</strong> Very common ages 2–5. You decide what's offered; he decides whether and how much to eat. Keep offering rejected foods without pressure — 10–15 exposures before acceptance is normal.` },
-  { tags:['potty','toilet','training','pee','poop','diaper','accident'], band:'any', a:`<strong>Potty training:</strong> Readiness: staying dry 2+ hours, interest in toilet, hiding to poop. Once started, go all-in with underwear. Accidents are normal for weeks. Celebrate successes, ignore accidents matter-of-factly.` },
-  { tags:['language','talking','words','speech','sentences','reading','say'], band:'any', a:`<strong>Language development:</strong> Talk to him constantly and read together every day. Expand his sentences naturally. If not combining 2 words by age 2 or sentences by age 3, mention it to his pediatrician.` },
-  { tags:['screen','tv','tablet','ipad','phone','youtube','video'], band:'any', a:`<strong>Screen time:</strong> AAP recommends max 1 hour/day for ages 2–5. No screens 1 hour before bed. What screens displace — outdoor play, reading, real conversation — matters more than screen time itself.` },
-  { tags:['friend','social','play','sharing','kids','playdate'], band:'any', a:`<strong>Social development:</strong> Parallel play is normal through 2–3. Cooperative play develops from 3–4. Sharing is a skill that takes years. Coach conflicts rather than solving them.` },
-  { tags:['discipline','timeout','consequence','rules','boundaries','listen'], band:'any', a:`<strong>Discipline:</strong> Connection before correction. Time-outs: 1 minute per year of age, followed by reconnection. Consistency matters more than severity.` },
-  { tags:['anxiety','worry','scared','fear','nervous','separation','dark','monster'], band:'any', a:`<strong>Anxiety &amp; fears:</strong> Very common 2–5. Validate: "That does seem scary." Then offer safety: "I'm right here." Gradual exposure works better than forcing confrontation.` },
-  { tags:['doctor','sick','fever','cold','medicine','health','cough'], band:'any', a:`<strong>When to call the doctor:</strong> Fever over 104°F, fever lasting 3+ days, difficulty breathing, severe/unusual behavior, or any gut feeling something is seriously wrong. Check the <em>Home</em> tab for his age-specific medicine list.` },
-  { tags:['milestone','development','behind','delay','normal','developing'], band:'any', a:`<strong>Milestones:</strong> Check the <strong>Milestones tab</strong> for his current checkpoints. Milestones are ranges, not deadlines. Concerned about a specific area? Bring it up at his next well visit.` },
-  { tags:['school','kindergarten','preschool','learn','ready','readiness'], band:'any', a:`<strong>School readiness:</strong> Most important skills are emotional regulation, following multi-step instructions, and basic self-care. Academic skills matter less than social-emotional readiness. Play is still the best way to build all of these.` },
+  { src:['AAP: How many hours of sleep does your child need?','https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx'], tags:['sleep','nap','bedtime','night','waking','tired'], band:'2', a:`<strong>Sleep at age 2:</strong> Malachi needs <strong>11–14 hours total</strong> including one nap. Bedtime 7–8pm works best. Night wakings are still normal. White noise and dim amber nightlight help.` },
+  { src:['AAP: How many hours of sleep does your child need?','https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx'], tags:['sleep','nap','bedtime','night','waking','tired'], band:'3', a:`<strong>Sleep at age 3:</strong> He needs <strong>10–13 hours total</strong>. Many 3-year-olds start dropping naps. Nighttime fears are very common — totally normal. Bath → book → bed is the most effective wind-down.` },
+  { src:['AAP: How many hours of sleep does your child need?','https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx'], tags:['sleep','nap','bedtime','night','waking','tired'], band:'4', a:`<strong>Sleep at age 4:</strong> He needs <strong>10–13 hours per night</strong>, most 4-year-olds no longer nap. Bedtime resistance is common; giving him some control helps. Night terrors can occur but he won't remember them.` },
+  { src:['AAP: How many hours of sleep does your child need?','https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx'], tags:['sleep','nap','bedtime','night','waking','tired'], band:'5', a:`<strong>Sleep at age 5:</strong> He needs <strong>10–13 hours per night</strong>, no nap. No screens 1 hour before bed. A consistent 7:30–8pm bedtime builds a strong sleep rhythm.` },
+  { src:['AAP: Top tips for surviving tantrums','https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Temper-Tantrums.aspx'], tags:['tantrum','meltdown','behavior','angry','mad','hitting','biting','aggressive'], band:'any', a:`<strong>Tantrums &amp; big behavior:</strong> Completely normal through age 4–5. Stay calm yourself, name the feeling, wait it out. Don't reason during the meltdown — his brain can't process logic then. Connect first, correct after.` },
+  { src:['AAP: 10 tips for parents of picky eaters','https://www.healthychildren.org/English/ages-stages/toddler/nutrition/Pages/Picky-Eaters.aspx'], tags:['food','eating','picky','meal','nutrition','vegetable'], band:'any', a:`<strong>Picky eating:</strong> Very common ages 2–5. You decide what's offered; he decides whether and how much to eat. Keep offering rejected foods without pressure — 10–15 exposures before acceptance is normal.` },
+  { src:['AAP: The right age to potty train','https://www.healthychildren.org/English/ages-stages/toddler/toilet-training/Pages/the-right-age-to-toilet-train.aspx'], tags:['potty','toilet','training','pee','poop','diaper','accident'], band:'any', a:`<strong>Potty training:</strong> Readiness: staying dry 2+ hours, interest in toilet, hiding to poop. Once started, go all-in with underwear. Accidents are normal for weeks. Celebrate successes, ignore accidents matter-of-factly.` },
+  { src:['AAP: Language delays in toddlers','https://www.healthychildren.org/English/ages-stages/toddler/Pages/language-delay.aspx'], tags:['language','talking','words','speech','sentences','reading','say'], band:'any', a:`<strong>Language development:</strong> Talk to him constantly and read together every day. Expand his sentences naturally. If not combining 2 words by age 2 or sentences by age 3, mention it to his pediatrician.` },
+  { src:['AAP: Why to avoid TV for infants and toddlers','https://www.healthychildren.org/English/family-life/Media/Pages/Why-to-Avoid-TV-Before-Age-2.aspx'], tags:['screen','tv','tablet','ipad','phone','youtube','video'], band:'any', a:`<strong>Screen time:</strong> AAP recommends max 1 hour/day for ages 2–5. No screens 1 hour before bed. What screens displace — outdoor play, reading, real conversation — matters more than screen time itself.` },
+  { src:['AAP: Social development in preschoolers','https://www.healthychildren.org/English/ages-stages/preschool/Pages/Social-Development-in-Preschoolers.aspx'], tags:['friend','social','play','sharing','kids','playdate'], band:'any', a:`<strong>Social development:</strong> Parallel play is normal through 2–3. Cooperative play develops from 3–4. Sharing is a skill that takes years. Coach conflicts rather than solving them.` },
+  { src:['AAP: How to give a time-out','https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Time-Outs-101.aspx'], tags:['discipline','timeout','consequence','rules','boundaries','listen'], band:'any', a:`<strong>Discipline:</strong> Connection before correction. Time-outs: 1 minute per year of age, followed by reconnection. Consistency matters more than severity.` },
+  { src:['AAP: Help your child manage fears and anxiety','https://www.healthychildren.org/English/family-life/family-dynamics/Pages/help-your-child-manage-fears-and-anxieties.aspx'], tags:['anxiety','worry','scared','fear','nervous','separation','dark','monster'], band:'any', a:`<strong>Anxiety &amp; fears:</strong> Very common 2–5. Validate: "That does seem scary." Then offer safety: "I'm right here." Gradual exposure works better than forcing confrontation.` },
+  { src:['AAP: Fever, when to call the pediatrician','https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx'], tags:['doctor','sick','fever','cold','medicine','health','cough'], band:'any', a:`<strong>When to call the doctor:</strong> Fever over 104°F, fever lasting 3+ days, difficulty breathing, severe/unusual behavior, or any gut feeling something is seriously wrong. Check the <em>Home</em> tab for his age-specific medicine list.` },
+  { src:['CDC: Milestone checklists','https://www.cdc.gov/act-early/milestones/index.html'], tags:['milestone','development','behind','delay','normal','developing'], band:'any', a:`<strong>Milestones:</strong> Check the <strong>Milestones tab</strong> for his current checkpoints. Milestones are ranges, not deadlines. Concerned about a specific area? Bring it up at his next well visit.` },
+  { src:['AAP: Emotional development in preschoolers','https://www.healthychildren.org/English/ages-stages/preschool/Pages/Emotional-Development-in-Preschoolers.aspx'], tags:['school','kindergarten','preschool','learn','ready','readiness'], band:'any', a:`<strong>School readiness:</strong> Most important skills are emotional regulation, following multi-step instructions, and basic self-care. Academic skills matter less than social-emotional readiness. Play is still the best way to build all of these.` },
 ];
 
 const SUGGESTED = ['Why does he throw tantrums?','How much sleep does he need?','How do I handle picky eating?','When should I worry about speech?','How much screen time is okay?','How do I handle hitting?'];
@@ -1374,7 +1380,8 @@ async function loadTab(tab) {
     if (!html) throw new Error('empty');
     html = html.replace(/^```html\s*/i,'').replace(/^```\s*/i,'').replace(/```\s*$/i,'').trim();
     html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
-    const wrapped = '<div class="ai-body">' + html + '</div>';
+    const wrapped = '<div class="ai-body">' + html + '</div>' +
+      '<p class="src-line">Written by AI from general guidance, not checked by a doctor. Links may be out of date. For his health, go by his pediatrician and the sources cited in Malachi.</p>';
     tabCache[key] = wrapped;
     el.innerHTML = wrapped;
   } catch(e) {
@@ -1388,15 +1395,10 @@ function refreshTab(tab) { delete tabCache[tab + '-' + currentBand]; loadTab(tab
 function getComparison(m, isDone) {
   if (!m.range) return '';
   const age = getAgeMonths();
-  const [earliest, onTrackEnd, latestOk] = m.range;
-  if (isDone) {
-    if (age <= earliest + 2) return '<span class="ms-comparison early">Early</span>';
-    return '<span class="ms-comparison on-track">On track</span>';
-  } else {
-    if (age < onTrackEnd)  return '<span class="ms-comparison on-track">Expected soon</span>';
-    if (age <= latestOk)   return '<span class="ms-comparison watch">Worth watching</span>';
-    return '<span class="ms-comparison mention">Mention to doctor</span>';
-  }
+  const onTrackEnd = m.range[1];
+  if (isDone) return '<span class="ms-comparison on-track">Done</span>';
+  if (age < onTrackEnd) return '<span class="ms-comparison on-track">Expected by ' + (onTrackEnd % 12 ? onTrackEnd + ' months' : (onTrackEnd / 12) + ' years') + '</span>';
+  return '<span class="ms-comparison watch">Not yet · bring up at his checkup</span>';
 }
 
 
@@ -1948,6 +1950,11 @@ function addMsg(html, role) {
   const div = document.createElement('div'); div.className = 'msg ' + role; div.innerHTML = html;
   msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight; return div;
 }
+// A small "Source:" line under a saved answer, linking to where it came from.
+function sourceLine(src) {
+  if (!src) return '';
+  return `<span class="msg-src">Source: <a href="${src[1]}" target="_blank" rel="noopener">${escHtml(src[0])}</a></span>`;
+}
 function localAnswer(query) {
   const q = query.toLowerCase(); let best = null, bestScore = 0;
   for (const item of QA) {
@@ -1955,7 +1962,7 @@ function localAnswer(query) {
     const score = item.tags.filter(t => q.includes(t)).length;
     if (score > bestScore) { bestScore = score; best = item; }
   }
-  return best && bestScore > 0 ? best.a : null;
+  return best && bestScore > 0 ? best.a + sourceLine(best.src) : null;
 }
 async function sendChat() {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
@@ -1977,20 +1984,90 @@ async function sendChat() {
   if (!navigator.onLine) { addMsg("You're offline, and I don't have a saved answer for that. Try again when you're back online.", 'bot'); return; }
   askAI(query);
 }
+// What Ask knows about Malachi: a short summary of recent logs, built fresh for
+// each question. Medicine names only, never dose amounts. Doctor notes stay out.
+const CTX_MOOD = { '😄':'great', '🙂':'good', '😐':'okay', '😢':'sad', '😠':'angry' };
+function daysAgo(d) { const t = d instanceof Date ? d : new Date(d); return isNaN(t) ? Infinity : (Date.now() - t.getTime()) / 864e5; }
+function clip(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function malachiContext() {
+  const lines = [];
+  const years = getAgeYears(), months = getAgeMonths() - years * 12;
+  lines.push(`Age: ${years} years${months ? ' ' + months + ' months' : ''} (born June 15, 2024).`);
+
+  // Milestones for his real age band.
+  const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
+  if (items.length) {
+    const done = items.filter((m, i) => (data[i] || {}).done).length;
+    const late = items.filter((m, i) => !(data[i] || {}).done && m.range && getAgeMonths() >= m.range[1]).map(m => clip(m.text, 70));
+    const flagged = items.filter((m, i) => (data[i] || {}).flag).map(m => clip(m.text, 70));
+    if (!done && !flagged.length) lines.push(`Milestones: the age ${band} checklist hasn't been filled in yet, so don't read anything into unticked items.`);
+    else lines.push(`Milestones (age ${band} checklist): ${done} of ${items.length} ticked.` +
+      (late.length ? ' Not yet ticked and past the CDC checklist age: ' + late.slice(0, 4).join('; ') + '.' : '') +
+      (flagged.length ? ' Dad flagged as a concern: ' + flagged.slice(0, 4).join('; ') + '.' : ''));
+  }
+
+  // Mood, last 14 days.
+  const recentMoods = moods.filter(m => daysAgo(m.date) <= 14).slice(0, 6);
+  if (recentMoods.length) lines.push('Mood, last 2 weeks: ' + recentMoods.map(m =>
+    `${m.date}: ${CTX_MOOD[m.emoji] || 'logged'}${m.note ? ' (' + clip(m.note, 60) + ')' : ''}`).join('; ') + '.');
+
+  // Sleep, last 7 nights.
+  const nights = getSleepLog().filter(x => x.bedtime && x.wake && daysAgo(x.wake) <= 8);
+  if (nights.length) {
+    const hrs = nights.map(x => (new Date(x.wake) - new Date(x.bedtime)) / 3600e3).filter(h => h > 0 && h < 16);
+    if (hrs.length) lines.push(`Sleep: ${hrs.length} nights logged this week, about ${(hrs.reduce((a, b) => a + b, 0) / hrs.length).toFixed(1)} hours a night.`);
+  }
+
+  // Sick days in the last 14 days, or one in progress.
+  getSickDays().filter(s => !s.end || daysAgo(s.end) <= 14).slice(0, 1).forEach(s => {
+    const temps = s.entries.filter(e => e.kind === 'temp').map(e => e.value);
+    const sym = [...new Set(s.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
+    const given = [...new Set(s.entries.filter(e => e.kind === 'dose').map(e => e.value))];
+    lines.push(`Sick day ${s.end ? 'that ended ' + fmtDay(s.end) : 'in progress since ' + fmtDay(s.start)}` +
+      (temps.length ? `, highest temperature ${Math.max(...temps)}°F` : '') +
+      (sym.length ? ', symptoms: ' + sym.slice(0, 6).join(', ') : '') +
+      (given.length ? ', medicine given: ' + given.join(', ') : '') + '.');
+  });
+
+  // Medicines, last 30 days (names and reasons only).
+  const recentMeds = meds.filter(m => daysAgo(parseLocalDate(m.date)) <= 30);
+  if (recentMeds.length) lines.push('Medicine in the last 30 days: ' + [...new Set(recentMeds.map(m =>
+    m.name + (m.reason ? ' for ' + clip(m.reason, 30) : '')))].slice(0, 5).join('; ') + '.');
+
+  // Latest growth.
+  const g = [...growthData].filter(x => x.height || x.weight).sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  if (g) lines.push(`Last measured ${g.date}:` + (g.height ? ` ${g.height} in tall` : '') + (g.weight ? `${g.height ? ',' : ''} ${g.weight} lb` : '') + '.');
+
+  // Last doctor visit and any follow-up (no visit notes).
+  const v = [...visits].sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  if (v) lines.push(`Last doctor visit: ${v.date}${v.type ? ' (' + v.type + ')' : ''}${v.followup ? ', follow-up: ' + clip(v.followup, 60) : ''}.`);
+
+  return lines.join('\n').slice(0, 2000);
+}
+
+// The last few questions and answers, so a follow-up keeps its meaning.
+// Kept only while the page is open.
+let chatHistory = [];
+function buildAskPrompt(query) {
+  const past = chatHistory.slice(-3).map(t => `Dad: ${clip(t.q, 150)}\nYou: ${clip(t.a, 400)}`).join('\n\n');
+  return `You are a warm, practical helper for a dad raising his son Malachi. Answer in a plain, dad-friendly tone. Keep it to 3 to 5 sentences unless a short list really helps.
+
+What the dad has logged about Malachi (use it only when it is relevant; don't repeat it back unless it helps):
+${malachiContext()}
+
+Rules: never give medicine dose amounts; tell him to follow the label or ask the doctor or pharmacist. If anything sounds like an emergency, say to call 911 (or Poison Control, 1-800-222-1222). If something in the logs is worth raising with his doctor, say so gently. For any health fact, name where it comes from (for example the AAP or the CDC) and don't make up links.
+${past ? '\nEarlier in this chat:\n' + past + '\n' : ''}
+Question: ${clip(query, 800)}`;
+}
+
 async function askAI(query) {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   send.disabled = true; input.disabled = true;
   const typing = addMsg('<em>Thinking...</em>', 'bot typing');
   try {
-    const res = await fetch('/.netlify/functions/ai', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ max_tokens:600, messages:[{ role:'user', content:
-        `You are a helpful child development assistant. My son Malachi is ${getAgeYears()} years old (born June 15, 2024). Answer this in a warm, dad-friendly tone. Keep it concise — 3–5 sentences max unless a list is genuinely needed. Question: ${query}`
-      }]})
-    });
-    const data = await res.json();
-    const text = data.content?.map(c=>c.text||'').join('') || 'Sorry, no response received.';
+    const text = await askClaude(buildAskPrompt(query), 600) || 'Sorry, no response received.';
     typing.classList.remove('typing'); typing.innerHTML = text;
+    chatHistory.push({ q: query, a: text });
   } catch(e) {
     typing.classList.remove('typing'); typing.innerHTML = "Couldn't reach the AI just now. Try again in a minute.";
   }
@@ -2051,14 +2128,28 @@ function weeksSinceStart() {
   if (!start) { start = thisWeek; localStorage.setItem('weekly-start', start); }
   return Math.round((new Date(thisWeek + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 24 * 3600 * 1000));
 }
+// Nudges are grouped by age (2 to 5). Each week shows the next nudge for his
+// age that week, looping within that age. scripts/weekly_email.py uses the same rule.
+function nudgeAgeOn(d) {
+  let years = d.getFullYear() - BIRTH.getFullYear();
+  if (d.getMonth() < BIRTH.getMonth() || (d.getMonth() === BIRTH.getMonth() && d.getDate() < BIRTH.getDate())) years--;
+  return Math.min(5, Math.max(2, years));
+}
 function currentNudgeIndex() {
-  const len = NUDGES.length || 1, weeks = weeksSinceStart();
-  return ((weeks % len) + len) % len;
+  if (!NUDGES.length) return 0;
+  const weeks = weeksSinceStart();
+  const age = nudgeAgeOn(new Date(weekKey(new Date()) + 'T00:00:00'));
+  const pool = nudgePool(age);
+  return pool[((weeks % pool.length) + pool.length) % pool.length];
+}
+function nudgePool(age) {
+  const pool = NUDGES.map((n, i) => (n.age || 2) === age ? i : -1).filter(i => i >= 0);
+  return pool.length ? pool : NUDGES.map((n, i) => i);
 }
 
 function getWeeklyDone() { return JSON.parse(localStorage.getItem('weekly-done') || '{}'); }
 
-// A milestone from his current age band that is past the usual age and not ticked off yet.
+// A milestone from his current age band that he is past the CDC checklist age for and isn't ticked.
 function lateMilestone() {
   const band = String(Math.min(5, Math.max(2, getAgeYears())));
   const months = getAgeMonths();
@@ -2066,7 +2157,7 @@ function lateMilestone() {
   const data = msData[band] || {};
   for (let i = 0; i < items.length; i++) {
     const m = items[i], d = data[i] || {};
-    if (!d.done && m.range && months >= m.range[2]) return m;
+    if (!d.done && m.range && months >= m.range[1]) return m;
   }
   return null;
 }
@@ -2171,6 +2262,13 @@ function parseLocalDate(s) {
   return new Date(s);
 }
 
+// Where the checkup and shot dates come from, shown under Coming up when either appears.
+function comingUpSources() {
+  const items = comingUpItems(), parts = [];
+  if (items.some(i => i.icon === '🩺')) parts.push('checkups from the <a href="https://downloads.aap.org/AAP/PDF/periodicity_schedule.pdf" target="_blank" rel="noopener">AAP Bright Futures schedule</a>');
+  if (items.some(i => i.icon === '💉')) parts.push('shots from the <a href="https://downloads.aap.org/AAP/PDF/AAP-Immunization-Schedule.pdf" target="_blank" rel="noopener">AAP 2026 immunization schedule</a>');
+  return parts.length ? `<p class="src-line">Sources: ${parts.join('; ')}.</p>` : '';
+}
 function comingUpItems() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const items = [];
@@ -2231,7 +2329,7 @@ function renderThisWeek(justCheckedIn) {
 
   let html = momentCardHtml() + `
     <div class="card ga">
-      <div class="card-head"><span class="lbl g">Week of ${weekLabel}</span><span class="weekly-count">${idx + 1} of ${NUDGES.length}</span></div>
+      <div class="card-head"><span class="lbl g">Week of ${weekLabel}</span><span class="weekly-count">${(() => { const pool = nudgePool(NUDGES[idx] ? (NUDGES[idx].age || 2) : 2); return (pool.indexOf(idx) + 1) + ' of ' + pool.length; })()}</span></div>
       <p class="weekly-title">${escHtml(n.title)}</p>
       <div class="weekly-block"><div class="lbl">Know</div><p class="weekly-text">${escHtml(n.know)}</p></div>
       <div class="weekly-block"><div class="lbl">Try this · 10 minutes</div><p class="weekly-text">${escHtml(n.do)}</p></div>
@@ -2260,6 +2358,7 @@ function renderThisWeek(justCheckedIn) {
     <div class="card coming-up">
       <div class="lbl" style="margin-bottom:8px">Coming up</div>
       ${comingUpItems().map(i => `<p class="weekly-text coming-item">${ic(i.icon)}<span>${i.text}</span></p>`).join('')}
+      ${comingUpSources()}
     </div>
     <div class="quick-add">
       <button class="quick-btn" onclick="quickAdd('journal','journal-input')"><i class="ti ti-pencil"></i>Memory</button>
@@ -2269,12 +2368,22 @@ function renderThisWeek(justCheckedIn) {
     </div>`;
 
   const late = lateMilestone();
-  if (late) {
+  const msBand = realBand(), msStarted = Object.values(msData[msBand] || {}).some(d => d && (d.done || d.flag));
+  const CDC_SRC = '<p class="src-line">Source: <a href="https://www.cdc.gov/act-early/milestones/index.html" target="_blank" rel="noopener">CDC, Learn the Signs. Act Early.</a></p>';
+  const MS_BTN = `<button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('milestones')"><i class="ti ti-star"></i> Open milestones</button>`;
+  if (late && !msStarted) {
     html += `
     <div class="card aa">
       <div class="lbl" style="margin-bottom:6px">Worth a look</div>
-      <p class="weekly-text">"${escHtml(late.text)}" isn't ticked off yet. If he's doing it, tick it in Milestones. If not, it's worth mentioning at his next checkup. Kids develop at different speeds.</p>
-      <button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('milestones')"><i class="ti ti-star"></i> Open milestones</button>
+      <p class="weekly-text">You haven't gone through his age ${msBand} milestone checklist yet. It's a short CDC list of things most kids his age can do. Tick what he does and bring it to his next checkup.</p>
+      ${MS_BTN}${CDC_SRC}
+    </div>`;
+  } else if (late) {
+    html += `
+    <div class="card aa">
+      <div class="lbl" style="margin-bottom:6px">Worth a look</div>
+      <p class="weekly-text">"${escHtml(late.text)}" isn't ticked yet. Most kids can do this ${escHtml(late.by.toLowerCase())}. If he's doing it, tick it in Milestones. If not, the CDC says don't wait: talk with his doctor and ask about a developmental screening.</p>
+      ${MS_BTN}${CDC_SRC}
     </div>`;
   }
 
@@ -2635,11 +2744,11 @@ function renderSickDay() {
   const past = getSickDays().filter(x => x.end).slice(0, 5);
   const signs = `
     <div class="card ra">
-      <div class="lbl r" style="margin-bottom:6px">Call 911 if he has</div>
+      <div class="lbl r" style="margin-bottom:6px">Call 911 or go to the ER if he has</div>
       ${CALL_911_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
       <div class="lbl a" style="margin:12px 0 6px">Call the doctor if</div>
       ${CALL_DOCTOR_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
-      <p class="dad-stat-lbl" style="margin-top:8px">From the American Academy of Pediatrics (healthychildren.org). Not a substitute for your doctor's advice.</p>
+      <p class="src-line">Sources: American Academy of Pediatrics, <a href="https://www.healthychildren.org/English/family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx" target="_blank" rel="noopener">Urgent care, ER or pediatrician?</a> and <a href="https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx" target="_blank" rel="noopener">Fever: when to call the pediatrician</a>. Not a substitute for your doctor's advice.</p>
     </div>`;
   if (!s) {
     el.innerHTML = `
@@ -2765,7 +2874,7 @@ function renderVisitReport() {
   const band = String(Math.min(5, Math.max(2, years)));
   const flagged = (MILESTONES[band] || []).filter((m, i) => {
     const d = (msData[band] || {})[i] || {};
-    return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[2]);
+    return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[1]);
   });
   const recentMeds = meds.filter(m => parseLocalDate(m.date).getTime() >= since(30));
   const sick = getSickDays().filter(s => new Date(s.start).getTime() >= since(60));
@@ -2990,7 +3099,7 @@ function renderBedtime() {
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Last 7 nights</div>
       ${log.length ? log.map(x => `<p class="weekly-text">${fmtDay(x.night + 'T12:00:00')} · ${fmtTime(x.bedtime)} to ${x.wake ? fmtTime(x.wake) : '…'}${hrs(x) ? ' · <strong>' + hrs(x).toFixed(1) + ' h</strong>' : ''}</p>`).join('') : '<p class="empty-state">No nights logged yet.</p>'}
-      <p class="dad-stat-lbl" style="margin-top:8px">Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'} hours of sleep a day, naps included (AAP).</p>
+      <p class="dad-stat-lbl" style="margin-top:8px">Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'} hours of sleep a day, naps included. Source: <a href="https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx" target="_blank" rel="noopener" style="color:var(--text2)">AAP</a>.</p>
     </div>
     <div class="card">
       <div class="form-label">Your routine (comma-separated)</div>

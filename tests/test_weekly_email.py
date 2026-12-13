@@ -9,12 +9,38 @@ import weekly_email as we  # noqa: E402
 
 
 class WeeklyEmailTests(unittest.TestCase):
-    def test_nudges_file_has_26_complete_nudges(self):
+    def test_every_age_has_complete_nudges(self):
         nudges = we.load_nudges()
-        self.assertEqual(len(nudges), 26)
+        for age in (2, 3, 4, 5):
+            self.assertGreaterEqual(len([n for n in nudges if n["age"] == age]), 12, f"age {age}")
         for n in nudges:
             for key in ("title", "know", "do", "ask"):
                 self.assertTrue(n[key].strip(), f"{n.get('title')} is missing {key}")
+        titles = [n["title"] for n in nudges]
+        self.assertEqual(len(titles), len(set(titles)), "titles repeat")
+
+    def test_age_turns_over_on_his_birthday(self):
+        self.assertEqual(we.age_on(date(2027, 6, 14)), 2)
+        self.assertEqual(we.age_on(date(2027, 6, 15)), 3)
+        self.assertEqual(we.age_on(date(2031, 1, 1)), 5)  # 6, but nudges stop at 5
+
+    def test_age_two_order_is_unchanged(self):
+        nudges = we.load_nudges()
+        start = date(2026, 12, 7)
+        index, pos, count = we.pick_nudge(nudges, start, date(2026, 12, 14))
+        self.assertEqual((index, pos, count), (1, 1, 26))
+
+    def test_age_three_gets_age_three_nudges(self):
+        nudges = we.load_nudges()
+        index, pos, count = we.pick_nudge(nudges, date(2026, 12, 7), date(2027, 6, 21))
+        self.assertEqual(nudges[index]["age"], 3)
+        self.assertEqual(count, len([n for n in nudges if n["age"] == 3]))
+
+    def test_email_has_a_memory_question(self):
+        n = we.load_nudges()[0]
+        q = we.load_memory_questions()[0]
+        body = we.build_email(n, date(2026, 12, 14), 0, 26, "https://example.netlify.app", q).get_content()
+        self.assertIn("ONE TO REMEMBER: " + q, body)
 
     def test_first_week_is_nudge_one(self):
         start = date(2026, 12, 7)
