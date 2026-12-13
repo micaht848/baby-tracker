@@ -63,12 +63,23 @@
     .checkin-row { display:flex; gap:6px; }
     .weekly-streak { font-size:12px; color:var(--amber); margin:-4px 0 6px; }
     .coming-up .weekly-text { font-size:13px; margin-bottom:3px; }
+    .dad-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+    .dad-stat { font-family:'Fraunces',serif; font-size:28px; color:var(--text); line-height:1.1; }
+    .dad-stat span { font-size:15px; color:var(--text3); }
+    .dad-stat-lbl { font-size:11px; color:var(--text3); }
+    .goal-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:0.5px solid var(--border); }
+    .goal-tick { width:28px; height:28px; flex:none; border-radius:50%; border:1.5px solid var(--green); background:none; color:var(--bg); font-size:15px; cursor:pointer; }
+    .goal-tick.on { background:var(--green); }
+    .goal-ideas { display:flex; flex-wrap:wrap; gap:6px; }
+    .goal-ideas .sub-btn { white-space:normal; text-align:left; }
+    .moment-card { text-align:center; border-color:var(--amber); }
+    .moment-emoji { font-size:30px; margin-bottom:4px; }
     .quick-add { display:flex; gap:6px; margin-bottom:0.75rem; }
     .quick-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--text2); background:var(--bg3); border:0.5px solid var(--border2); border-radius:12px; cursor:pointer; }
     .quick-btn span { font-size:20px; }
     .checkin-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--text2); background:var(--bg4); border:0.5px solid var(--border2); border-radius:10px; cursor:pointer; }
     .checkin-btn span { font-size:22px; }
-    #thisweek .contact-phone { display:block; margin:6px 0; }
+    #thisweek .contact-phone, #dad .contact-phone { display:block; margin:6px 0; }
     .sub-btn { flex:none; padding:5px 12px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; color:var(--text3); background:var(--bg3); border:0.5px solid var(--border2); border-radius:20px; cursor:pointer; white-space:nowrap; }
     .sub-btn i { font-size:13px; vertical-align:-2px; margin-right:3px; }
     .sub-btn.active { background:var(--green-dim); color:var(--green); border-color:var(--green); }
@@ -359,7 +370,7 @@
   </div>
 
   <nav class="nav nav-groups">
-    <button class="nav-btn group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-calendar-week"></i>This week</button>
+    <button class="nav-btn group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-home"></i>Home</button>
     <button class="nav-btn group-btn" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-user"></i>Malachi</button>
     <button class="nav-btn group-btn" data-group="story" onclick="showGroup('story')"><i class="ti ti-timeline"></i>Story</button>
     <button class="nav-btn group-btn" data-group="ask" onclick="showGroup('ask')"><i class="ti ti-message-question"></i>Ask</button>
@@ -372,6 +383,12 @@
     <div id="thisweek" class="section active">
       <p class="section-title" style="margin-bottom:12px">This week with Malachi</p>
       <div id="thisweek-content"></div>
+    </div>
+
+    <!-- DAD -->
+    <div id="dad" class="section">
+      <p class="section-title" style="margin-bottom:12px">Your page</p>
+      <div id="dad-content"></div>
     </div>
 
     <!-- MILESTONES -->
@@ -939,7 +956,7 @@ function setAgeBand(band, silent) {
 // ── TABS ──────────────────────────────────────
 // Four groups on top; each group's sections show as chips underneath.
 const TAB_GROUPS = {
-  week: [['thisweek','ti-calendar-week','This week']],
+  week: [['thisweek','ti-calendar-week','This week'], ['dad','ti-user','Dad']],
   malachi: [
     ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
     ['meds','ti-pill','Meds'], ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
@@ -976,6 +993,7 @@ function showTab(tab) {
   if (tab === 'home') { loadTab('lifestyle'); loadTab('health'); }
   if (tab === 'timeline') renderTimeline();
   if (tab === 'thisweek') renderThisWeek();
+  if (tab === 'dad') renderDadPage();
   // The age picker only matters for age-based content, so hide it elsewhere.
   document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) ? '' : 'none';
 }
@@ -1625,112 +1643,14 @@ function showMalachiPhoto(base64) {
 // One nudge a week for ages 2 to 3: one thing to know, one 10-minute thing
 // to do together, and one question to ask Malachi. Dad starts at nudge 1 the
 // week he first opens the app, then moves forward one a week, looping after 26.
-const NUDGES = [
-  { title:'Two-word talk',
-    know:'Around age 2, most kids start putting two words together, like "more milk" or "daddy go." Hearing you talk is the biggest boost.',
-    do:'At bath time, say what you are doing ("Wash your… arm!") and pause before the last word so he can fill it in.',
-    ask:'Point at things in a picture book and ask, "What\'s that?" Then wait a few seconds before you answer for him.' },
-  { title:'Big feelings',
-    know:'Tantrums peak around age 2. His brain can feel big emotions but can\'t calm itself down yet. He learns that from you staying calm.',
-    do:'At the next meltdown, get down to his eye level, name the feeling ("You\'re mad the tower fell"), and stay close until it passes.',
-    ask:'Later, when he is calm: "Were you mad? Are you happy now?"' },
-  { title:'Sock-ball toss',
-    know:'Throwing, kicking and running build balance and coordination, and they burn energy before dinner.',
-    do:'Roll up a few pairs of socks and toss them into a laundry basket in the hallway. Move the basket back as he gets better.',
-    ask:'"Can you throw it high? Now low?"' },
-  { title:'The same book again',
-    know:'When he asks for the same book for the tenth time, that\'s how toddlers learn words. Repetition is the point.',
-    do:'Read his favorite book and leave off the last word on each page so he can say it.',
-    ask:'"What happens next?" before you turn the page.' },
-  { title:'Little helper',
-    know:'Two-year-olds love real jobs. Helping with something grown-ups do builds his confidence.',
-    do:'Give him one job this week: putting socks in the basket, wiping the table, or carrying the napkins.',
-    ask:'"Can you find the blue sock?"' },
-  { title:'Pretend play',
-    know:'Pretend play usually starts around 2, like feeding a stuffed animal or talking on a toy phone. It builds language and imagination.',
-    do:'Have a tea party or feed his teddy together. Let him lead and copy what he does.',
-    ask:'"Is teddy hungry? What does he want to eat?"' },
-  { title:'Slow nature walk',
-    know:'Walks where you stop and look at things give him new words and help him practice paying attention.',
-    do:'Take a slow walk and collect five things together: a leaf, a rock, a stick, a flower, a pinecone.',
-    ask:'"Is it bumpy or smooth?" for each thing you pick up.' },
-  { title:'Kitchen dance party',
-    know:'Music and rhythm help with language and coordination, and freeze games practice self-control.',
-    do:'Put on music for 10 minutes and dance. When you pause the music, everyone freezes.',
-    ask:'"Should we dance fast or slow?"' },
-  { title:'Two choices',
-    know:'Toddlers push for control. Giving small choices lets him have some, which means fewer battles.',
-    do:'All week, offer two choices you are fine with: "Red cup or green cup?" "Walk or hop to the car?"',
-    ask:'"Which one do you want?"' },
-  { title:'Block towers',
-    know:'Stacking blocks builds hand control and problem-solving. Knocking the tower down is part of the fun.',
-    do:'Build towers together and count the blocks out loud as you stack.',
-    ask:'"How tall can we make it?"' },
-  { title:'Own a piece of bedtime',
-    know:'At this age kids need about 11 to 14 hours of sleep a day, nap included. The same routine every night helps.',
-    do:'Take one part of bedtime every night this week, like bath, pajamas or the book, and do it the same way each time.',
-    ask:'"What was your favorite thing today?" Even a one-word answer counts.' },
-  { title:'Sorting game',
-    know:'Sorting things by color or size is early math. He\'s learning that things can belong in groups.',
-    do:'Sort laundry, blocks or snacks by color together.',
-    ask:'"Where does the red one go?"' },
-  { title:'Playing near other kids',
-    know:'At 2, kids mostly play next to each other, not with each other. Sharing comes later, so forcing it usually backfires.',
-    do:'Go to a playground or a playdate. Help with taking turns ("Your turn, then his turn") instead of making him share.',
-    ask:'"What is your friend doing?"' },
-  { title:'Head, shoulders, knees and toes',
-    know:'Naming body parts builds vocabulary, and games with actions help words stick.',
-    do:'Sing "Head, shoulders, knees and toes," first slow, then fast.',
-    ask:'"Where\'s Daddy\'s nose? Where\'s your nose?"' },
-  { title:'Pouring water',
-    know:'Pouring builds hand control and teaches cause and effect. Expect splashes.',
-    do:'Give him cups and a funnel in the bath or at the sink and let him pour back and forth.',
-    ask:'"Is it full or empty?"' },
-  { title:'Faces in books',
-    know:'Kids who learn words for feelings handle them better. Picture books are an easy place to practice.',
-    do:'While reading, point at the characters\' faces and say how they feel.',
-    ask:'"How does he feel? Happy or sad?"' },
-  { title:'Scribbles',
-    know:'Scribbling is the first step toward writing. Around 2 he may copy a line you draw.',
-    do:'Put big paper on the floor, grab crayons, and draw lines and circles for him to copy.',
-    ask:'"What did you draw?"' },
-  { title:'Say what to do',
-    know:'"No" is normal and healthy at 2. Kids follow "do" better than "don\'t."',
-    do:'This week, swap "don\'t" for what you want: "feet on the floor" instead of "don\'t climb."',
-    ask:'"Can you show me walking feet?"' },
-  { title:'New food, no pressure',
-    know:'A toddler may need 10 or more tries before he accepts a new food. You decide what is served; he decides how much.',
-    do:'Eat one meal together and put a new food on your own plate. Let him see you try it. No pressure for him to eat it.',
-    ask:'"Is it crunchy or soft?"' },
-  { title:'Hide and find',
-    know:'Hiding games build memory and teach him that things, and people, come back.',
-    do:'Hide a toy under one of three cups and let him find it. Then hide yourself behind the couch.',
-    ask:'"Where did it go?"' },
-  { title:'Errand talk',
-    know:'Everyday talk counts as much as playtime. Errands are full of new words.',
-    do:'Take him to the grocery store, say what you see, and let him hold one item.',
-    ask:'"Can you find the bananas?"' },
-  { title:'Potty curiosity',
-    know:'Many kids show signs of being ready for the potty between 2 and 3: staying dry for 2 hours, or telling you when they\'ve gone. There\'s no rush.',
-    do:'Read a potty book together and let him sit on the potty in his clothes if he wants to. Keep it light.',
-    ask:'"Does teddy need to go potty?"' },
-  { title:'Counting stairs',
-    know:'Most 2-year-olds can say numbers before they understand counting. Counting real things helps connect the two.',
-    do:'Count the stairs out loud every time you climb them together.',
-    ask:'"How many?" at the top.' },
-  { title:'Gentle rough play',
-    know:'Gentle wrestling and pillow play help kids learn limits and self-control, especially when "stop" always means stop.',
-    do:'Build a pillow fort and have 10 minutes of gentle wrestling. Agree on a stop word and stop right away when he says it.',
-    ask:'"Again, or all done?"' },
-  { title:'Warnings before switching',
-    know:'Toddlers struggle to switch activities. A heads-up makes it easier.',
-    do:'Give a 2-minute warning before leaving the park or turning off the TV, and use a timer he can hear.',
-    ask:'"One more slide, then shoes on. What should we do at home?"' },
-  { title:'Baby photos',
-    know:'Looking at photos of himself builds memory and his sense of who he is.',
-    do:'Look through photos from when he was a baby and tell him what was happening.',
-    ask:'"Who\'s that baby?"' }
-];
+// The nudges live in nudges.json so the weekly email script (Python) reads the same list.
+let NUDGES = [];
+async function loadNudges() {
+  try {
+    const res = await fetch('nudges.json');
+    NUDGES = (await res.json()).nudges;
+  } catch (e) { NUDGES = []; }
+}
 
 function escHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1744,12 +1664,15 @@ function weekKey(d) {
   return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
 }
 
-function currentNudgeIndex() {
+function weeksSinceStart() {
   const thisWeek = weekKey(new Date());
   let start = localStorage.getItem('weekly-start');
   if (!start) { start = thisWeek; localStorage.setItem('weekly-start', start); }
-  const weeks = Math.round((new Date(thisWeek + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 24 * 3600 * 1000));
-  return ((weeks % NUDGES.length) + NUDGES.length) % NUDGES.length;
+  return Math.round((new Date(thisWeek + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 24 * 3600 * 1000));
+}
+function currentNudgeIndex() {
+  const len = NUDGES.length || 1, weeks = weeksSinceStart();
+  return ((weeks % len) + len) % len;
 }
 
 function getWeeklyDone() { return JSON.parse(localStorage.getItem('weekly-done') || '{}'); }
@@ -1818,7 +1741,7 @@ function saveCheckin(mood) {
   const list = getCheckins();
   list.push({ mood, at: new Date().toISOString() });
   localStorage.setItem('dad-checkins', JSON.stringify(list));
-  renderThisWeek(mood);
+  if (activeTab === 'dad') renderDadPage(mood); else renderThisWeek(mood);
 }
 
 const SUPPORT_HTML = `
@@ -1887,13 +1810,13 @@ function quickAdd(tab, fieldId) {
 function renderThisWeek(justCheckedIn) {
   const el = document.getElementById('thisweek-content');
   if (!el) return;
-  const idx = currentNudgeIndex(), n = NUDGES[idx];
+  const idx = currentNudgeIndex(), n = NUDGES[idx] || { title:'Loading this week…', know:'', do:'', ask:'' };
   const wk = weekKey(new Date());
   const doneThisWeek = getWeeklyDone()[wk];
   const weekLabel = new Date(wk + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' });
   const streak = weeklyStreak();
 
-  let html = `
+  let html = momentCardHtml() + `
     <div class="card ga">
       <div class="card-head"><span class="lbl g">Week of ${weekLabel}</span><span class="weekly-count">${idx + 1} of ${NUDGES.length}</span></div>
       ${streak.total ? `<p class="weekly-streak">🔥 You did ${streak.recent} of the last 4 weeks</p>` : ''}
@@ -1964,6 +1887,235 @@ function renderThisWeek(justCheckedIn) {
   el.innerHTML = html;
 }
 
+// ── DAD ────────────────────────────────────────
+// Dad's own page: his streak and moments, check-in history with tips,
+// goals, private notes, and small celebrations. All of it stays on this phone.
+
+function getDadName() { return localStorage.getItem('dad-name') || 'Dad'; }
+function saveDadName() {
+  const v = document.getElementById('dad-name-input').value.trim();
+  localStorage.setItem('dad-name', v || 'Dad');
+  renderDadPage();
+}
+
+// Weeks with a "Did it", oldest first, and the longest run of back-to-back weeks.
+function doneWeeks() { return Object.keys(getWeeklyDone()).sort(); }
+function longestRun() {
+  const weeks = doneWeeks();
+  let best = 0, run = 0, prev = null;
+  weeks.forEach(w => {
+    const t = new Date(w + 'T00:00:00').getTime();
+    run = (prev !== null && Math.round((t - prev) / (7 * 864e5)) === 1) ? run + 1 : 1;
+    best = Math.max(best, run); prev = t;
+  });
+  return best;
+}
+
+// ── Milestone moments ──
+function earnedMoments() {
+  const total = doneWeeks().length, run = longestRun();
+  const dadMemories = memories.filter(m => m.parent === 'dad').length;
+  const goalTicks = getGoals().reduce((n, g) => n + Object.keys(g.done || {}).length, 0);
+  const list = [];
+  if (total >= 1) list.push({ id:'did-1', emoji:'👣', text:'First week done. That\'s how it starts.' });
+  if (total >= 5) list.push({ id:'did-5', emoji:'🖐️', text:'5 weeks of time with Malachi.' });
+  if (total >= 10) list.push({ id:'did-10', emoji:'🔟', text:'10 weeks of time with Malachi.' });
+  if (total >= 26) list.push({ id:'did-26', emoji:'🗓️', text:'26 weeks. Half a year of showing up.' });
+  if (run >= 4) list.push({ id:'run-4', emoji:'🔥', text:'4 weeks in a row.' });
+  if (run >= 8) list.push({ id:'run-8', emoji:'🔥', text:'8 weeks in a row.' });
+  if (dadMemories >= 10) list.push({ id:'mem-10', emoji:'📸', text:'10 memories of Malachi saved.' });
+  if (dadMemories >= 50) list.push({ id:'mem-50', emoji:'📚', text:'50 memories of Malachi saved.' });
+  if (goalTicks >= 1) list.push({ id:'goal-1', emoji:'🎯', text:'First goal ticked off.' });
+  return list;
+}
+function unseenMoment() {
+  const seen = JSON.parse(localStorage.getItem('dad-moments-seen') || '[]');
+  return earnedMoments().find(m => !seen.includes(m.id)) || null;
+}
+function dismissMoment(id) {
+  const seen = JSON.parse(localStorage.getItem('dad-moments-seen') || '[]');
+  if (!seen.includes(id)) seen.push(id);
+  localStorage.setItem('dad-moments-seen', JSON.stringify(seen));
+  renderThisWeek();
+}
+function momentCardHtml() {
+  const m = unseenMoment();
+  if (!m) return '';
+  return `
+    <div class="card moment-card">
+      <p class="moment-emoji">${m.emoji}</p>
+      <p class="weekly-text"><strong>${escHtml(m.text)}</strong></p>
+      <button class="ms-tool-btn" style="margin:8px auto 0" onclick="dismissMoment('${m.id}')">Nice</button>
+    </div>`;
+}
+
+// ── Goals ──
+const GOAL_IDEAS = [
+  ['Read to Malachi 3 nights a week', 'week'],
+  ['Phone away at dinner', 'week'],
+  ['One Saturday outing, just us two', 'month'],
+  ['Do bath time twice a week', 'week']
+];
+function getGoals() { return JSON.parse(localStorage.getItem('dad-goals') || '[]'); }
+function setGoals(g) { localStorage.setItem('dad-goals', JSON.stringify(g)); }
+function periodKey(freq, d) {
+  d = d || new Date();
+  return freq === 'month' ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : weekKey(d);
+}
+function addGoal(text, freq) {
+  text = (text || '').trim();
+  if (!text) return;
+  const goals = getGoals();
+  if (goals.length >= 2) return;
+  goals.push({ id: Date.now(), text, freq: freq === 'month' ? 'month' : 'week', done: {} });
+  setGoals(goals); renderDadPage();
+}
+function addGoalFromForm() {
+  addGoal(document.getElementById('goal-input').value, document.getElementById('goal-freq').value);
+}
+function addGoalIdea(i) { const g = GOAL_IDEAS.at(i); addGoal(g[0], g[1]); }
+function toggleGoal(id) {
+  const goals = getGoals(), g = goals.find(x => x.id === id);
+  if (!g) return;
+  const k = periodKey(g.freq);
+  if (g.done[k]) delete g.done[k]; else g.done[k] = true;
+  setGoals(goals); renderDadPage();
+}
+function removeGoal(id) { setGoals(getGoals().filter(g => g.id !== id)); renderDadPage(); }
+function goalRecent(g) {
+  // How many of the last 4 weeks (or months) were ticked.
+  let n = 0;
+  for (let i = 0; i < 4; i++) {
+    const d = new Date();
+    if (g.freq === 'month') d.setMonth(d.getMonth() - i); else d.setDate(d.getDate() - 7 * i);
+    if (g.done[periodKey(g.freq, d)]) n++;
+  }
+  return n;
+}
+
+// ── Private notes ──
+function getNotes() { return JSON.parse(localStorage.getItem('dad-notes') || '[]'); }
+function saveNote() {
+  const el = document.getElementById('dad-note-input');
+  const text = el.value.trim();
+  if (!text) return;
+  const notes = getNotes();
+  notes.unshift({ id: Date.now(), text, at: new Date().toISOString() });
+  localStorage.setItem('dad-notes', JSON.stringify(notes));
+  renderDadPage();
+}
+function deleteNote(id) {
+  localStorage.setItem('dad-notes', JSON.stringify(getNotes().filter(n => n.id !== id)));
+  renderDadPage();
+}
+
+// ── Check-in history ──
+const MOOD_LEVEL = { rough:1, shaky:2, ok:3, good:4, great:5 };
+function checkinChart(list) {
+  const pts = list.slice(-12);
+  if (pts.length < 2) return '';
+  const w = 320, h = 120, left = 34, right = 10, y0 = 10, y1 = 96;
+  const X = i => left + i * (w - left - right) / (pts.length - 1);
+  const Y = lv => y1 - (lv - 1) * (y1 - y0) / 4;
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(MOOD_LEVEL[p.mood] || 3).toFixed(1)).join(' ');
+  const faces = CHECKIN_MOODS.map(([k, e]) => `<text x="4" y="${Y(MOOD_LEVEL[k]) + 5}" font-size="13">${e}</text>`).join('');
+  const grid = [1, 2, 3, 4, 5].map(lv => `<line x1="${left}" x2="${w - right}" y1="${Y(lv)}" y2="${Y(lv)}" stroke="var(--border2)" stroke-width="0.5"/>`).join('');
+  const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(MOOD_LEVEL[p.mood] || 3)}" r="3.5" fill="var(--blue)"/>`).join('');
+  const d0 = new Date(pts[0].at), d1 = new Date(pts.at(-1).at);
+  const lbl = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;margin-top:6px" role="img" aria-label="Your check-ins over time">
+    ${grid}${faces}<path d="${line}" fill="none" stroke="var(--blue)" stroke-width="1.5"/>${dots}
+    <text x="${left}" y="${h - 4}" font-size="10" fill="var(--text3)">${lbl(d0)}</text>
+    <text x="${w - right}" y="${h - 4}" font-size="10" fill="var(--text3)" text-anchor="end">${lbl(d1)}</text></svg>`;
+}
+const MOOD_TIPS = {
+  great: ['Keep doing what\'s working. Notice what helped this stretch and protect it.'],
+  good: ['Keep doing what\'s working. Notice what helped this stretch and protect it.'],
+  ok: ['Sleep: try one early night this week.', 'Move: a 20-minute walk counts, and Malachi can come in the stroller.', 'Time for you: block one hour this week for something that\'s just yours.'],
+  shaky: ['Tell your partner or a friend how you\'ve really been doing.', 'Sleep: trade one night or one early morning with your partner.', 'Cut one thing from this week\'s list. Good enough is enough.'],
+  rough: ['Tell your partner or a friend how you\'ve really been doing.', 'Sleep: trade one night or one early morning with your partner.', 'Cut one thing from this week\'s list. Good enough is enough.']
+};
+
+function renderDadPage(justCheckedIn) {
+  const el = document.getElementById('dad-content');
+  if (!el) return;
+  const name = getDadName();
+  const s = weeklyStreak(), total = doneWeeks().length, run = longestRun();
+  const done = getWeeklyDone();
+  const recent = Object.keys(done).sort().reverse().slice(0, 5);
+  const checkins = getCheckins();
+  const last = justCheckedIn || (checkins.length ? checkins.at(-1).mood : null);
+  const low = last === 'shaky' || last === 'rough';
+  const goals = getGoals(), notes = getNotes(), moments = earnedMoments();
+
+  el.innerHTML = `
+    <div class="card ga">
+      <div class="card-head"><span class="lbl g">Hi, ${escHtml(name)}</span>
+        <button class="refresh-btn" onclick="document.getElementById('dad-name-edit').style.display='flex'"><i class="ti ti-pencil"></i> Name</button></div>
+      <div id="dad-name-edit" style="display:none;gap:8px;margin-bottom:10px">
+        <input class="form-input" id="dad-name-input" value="${escHtml(name === 'Dad' ? '' : name)}" placeholder="Your first name" />
+        <button class="save-btn" onclick="saveDadName()">Save</button>
+      </div>
+      <div class="dad-stats">
+        <div><p class="dad-stat">${s.recent}<span>/4</span></p><p class="dad-stat-lbl">last 4 weeks</p></div>
+        <div><p class="dad-stat">${total}</p><p class="dad-stat-lbl">weeks done</p></div>
+        <div><p class="dad-stat">${run}</p><p class="dad-stat-lbl">best run</p></div>
+      </div>
+      ${recent.length ? `<div class="lbl b" style="margin:12px 0 4px">Your recent weeks</div>` + recent.map(w => {
+        const d = done[w], n = NUDGES[d.idx];
+        return `<p class="weekly-text">✅ ${new Date(w + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })} · ${escHtml(n ? n.title : 'Weekly nudge')}${d.note ? ' · <em>' + escHtml(d.note) + '</em>' : ''}</p>`;
+      }).join('') : '<p class="weekly-text" style="margin-top:10px">Tap "Did it" on This week and your weeks with Malachi will show up here.</p>'}
+    </div>
+
+    ${moments.length ? `<div class="card">
+      <div class="lbl a" style="margin-bottom:6px">Moments</div>
+      ${moments.map(m => `<p class="weekly-text">${m.emoji} ${escHtml(m.text)}</p>`).join('')}
+    </div>` : ''}
+
+    <div class="card ba">
+      <div class="lbl b" style="margin-bottom:6px">How you've been doing</div>
+      ${checkins.length >= 2 ? checkinChart(checkins) : '<p class="weekly-text">Your check-ins will show here as a chart. Only you see them.</p>'}
+      ${last ? `<div style="margin-top:10px">${low ? SUPPORT_HTML : ''}${(MOOD_TIPS[last] || []).map(t => `<p class="weekly-text">• ${escHtml(t)}</p>`).join('')}</div>` : ''}
+      <p class="weekly-text" style="margin:12px 0 8px">Check in now:</p>
+      <div class="checkin-row">
+        ${CHECKIN_MOODS.map(([k, e, l]) => `<button class="checkin-btn" onclick="saveCheckin('${k}')"><span>${e}</span>${l}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Your goals</div>
+      ${goals.map(g => {
+        const ticked = !!g.done[periodKey(g.freq)];
+        return `<div class="goal-row">
+          <button class="goal-tick${ticked ? ' on' : ''}" onclick="toggleGoal(${g.id})" aria-label="Mark done">${ticked ? '✓' : ''}</button>
+          <div style="flex:1"><p class="weekly-text" style="color:var(--text)">${escHtml(g.text)}</p>
+            <p class="dad-stat-lbl">${ticked ? 'Done' : 'Not yet'} this ${g.freq} · ${goalRecent(g)} of the last 4 ${g.freq}s</p></div>
+          <button class="item-delete" onclick="removeGoal(${g.id})" aria-label="Remove goal"><i class="ti ti-trash"></i></button>
+        </div>`;
+      }).join('')}
+      ${goals.length < 2 ? `
+        <p class="weekly-text" style="margin:${goals.length ? '10px' : '0'} 0 8px">Pick ${goals.length ? 'one more' : 'one or two'}:</p>
+        <div class="goal-ideas">${GOAL_IDEAS.map(([t], i) => `<button class="sub-btn" onclick="addGoalIdea(${i})">${escHtml(t)}</button>`).join('')}</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input class="form-input" id="goal-input" placeholder="Or write your own" />
+          <select class="form-input" id="goal-freq" style="width:auto"><option value="week">Weekly</option><option value="month">Monthly</option></select>
+          <button class="save-btn" onclick="addGoalFromForm()">Add</button>
+        </div>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="lbl p" style="margin-bottom:6px">Private notes</div>
+      <p class="dad-stat-lbl" style="margin-bottom:8px">Just for you. These don't show in Malachi's story.</p>
+      <textarea class="j-textarea" id="dad-note-input" rows="3" placeholder="What's on your mind?"></textarea>
+      <button class="save-btn" onclick="saveNote()">Save note</button>
+      ${notes.map(n => `<div class="mem-item">
+        <div class="mem-date">${new Date(n.at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })}
+          <button class="item-delete" style="float:right" onclick="deleteNote(${n.id})" aria-label="Delete note"><i class="ti ti-trash"></i></button></div>
+        <div class="mem-text">${escHtml(n.text)}</div></div>`).join('')}
+    </div>
+    <p class="dad-stat-lbl" style="text-align:center;margin:4px 0 16px">Weekly email start week: ${localStorage.getItem('weekly-start') || 'not set yet'}</p>`;
+}
+
 // ── BACKUP ────────────────────────────────────
 // Saves everything this app keeps in the browser to a JSON file.
 function downloadBackup() {
@@ -1994,6 +2146,7 @@ setParent(currentParent);
 showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
 updateHeader();
 showTab('thisweek');
+loadNudges().then(() => { if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); });
 loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
 loadGrowth();
 loadVisits().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
