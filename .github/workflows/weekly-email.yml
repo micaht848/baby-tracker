@@ -1,0 +1,29 @@
+name: Weekly nudge email
+
+on:
+  schedule:
+    # Mondays at 00:00 UTC, which is Sunday 6 PM in Chicago in winter (7 PM in summer).
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    # Stays off until the secrets are added in the repo settings.
+    if: ${{ vars.WEEKLY_EMAIL_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send this week's nudge
+        env:
+          START_WEEK: ${{ secrets.START_WEEK }}
+          TO_EMAIL: ${{ secrets.TO_EMAIL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: python scripts/weekly_email.py
+
