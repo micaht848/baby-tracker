@@ -432,6 +432,43 @@
     .ms-comparison.on-track { background:var(--bg4); color:var(--text2); }
     .ms-comparison.watch { background:#2E2A1A; color:#F2E3A6; }
     .ms-comparison.early { background:var(--green-dim); color:var(--green); }
+    .streak-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; }
+    .streak-title { font-size:16px; font-weight:600; color:var(--text); }
+    .streak-sub { font-size:13px; color:var(--text3); margin-top:2px; }
+    .streak-dots { display:flex; gap:6px; flex:none; }
+    .streak-dots span { width:10px; height:10px; border-radius:5px; background:var(--bg4); border:1px solid var(--border2); }
+    .streak-dots span.on { background:var(--green); border-color:var(--green); }
+    .coming-item { display:flex; gap:10px; align-items:flex-start; margin-bottom:6px; }
+    .coming-item i { color:var(--text3); font-size:18px; margin-top:2px; flex:none; }
+    .quick-btn i { font-size:22px; color:var(--text2); }
+    .mood-btn i { font-size:26px; color:var(--text2); }
+    .mood-btn.active i { color:var(--green); }
+    .mood-emoji i { font-size:22px; color:var(--text2); }
+    .checkin-btn span i { font-size:24px; color:var(--text2); }
+    .moment-emoji i { font-size:32px; color:var(--green); }
+    .moment-card { border-color:var(--border); }
+    .timeline-dot i { font-size:16px; color:var(--text2); }
+    .ms-check { background:none; padding:0; width:28px; height:28px; }
+    .ms-check i { font-size:14px; }
+    .ms-flag, .ms-expand { width:36px; height:36px; font-size:17px; }
+    .ms-flag.active { color:var(--red); }
+    .ms-item.flagged .ms-label p { color:var(--text); }
+    .flag-summary { display:flex; gap:10px; align-items:flex-start; background:var(--bg4); border-radius:14px; padding:12px 14px; margin-bottom:8px; font-size:14px; color:var(--text2); line-height:1.45; }
+    .flag-summary i { color:var(--red); font-size:18px; margin-top:1px; }
+    .age-selector { justify-content:space-between; }
+    .age-now { font-size:13px; color:var(--text3); }
+    .peek-btn { min-height:36px; padding:6px 14px; border-radius:18px; border:1px solid var(--border2); background:none; color:var(--green); font:500 14px 'DM Sans',sans-serif; cursor:pointer; }
+    .welcome { position:fixed; inset:0; z-index:50; background:var(--bg); overflow-y:auto; }
+    .welcome[hidden] { display:none; }
+    .welcome-inner { max-width:420px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 56px) 24px 40px; display:flex; flex-direction:column; }
+    .welcome-title { font-family:'Fraunces',serif; font-size:32px; font-weight:600; line-height:1.1; margin-bottom:12px; }
+    .welcome-text { font-size:16px; color:var(--text2); line-height:1.5; margin-bottom:28px; }
+    .welcome-photo { position:relative; display:flex; align-items:center; justify-content:center; height:160px; border-radius:20px; border:1px dashed var(--border2); background:var(--bg3); color:var(--text2); font-size:15px; overflow:hidden; cursor:pointer; }
+    .welcome-photo img { width:100%; height:100%; object-fit:cover; }
+    .welcome-photo input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .welcome-go { margin-top:28px; width:100%; }
+    .welcome-skip { margin-top:8px; min-height:44px; background:none; border:none; color:var(--text3); font:500 15px 'DM Sans',sans-serif; cursor:pointer; }
+    .parent-tag, .parent-tag.dad, .parent-tag.mom { background:var(--bg4) !important; color:var(--text3) !important; border-color:var(--border2) !important; }
     @media print {
       body.printing-report .header, body.printing-report .nav, body.printing-report .nav-groups, body.printing-report .tabbar,
       body.printing-report #subnav, body.printing-report .no-print { display:none !important; }
@@ -459,11 +496,8 @@
 
   <nav class="subnav" id="subnav"></nav>
   <div class="age-selector" id="age-selector">
-    <span class="age-selector-label">Age:</span>
-    <button class="age-btn" onclick="setAgeBand('2')" id="band-2">Age 2</button>
-    <button class="age-btn" onclick="setAgeBand('3')" id="band-3">Age 3</button>
-    <button class="age-btn" onclick="setAgeBand('4')" id="band-4">Age 4</button>
-    <button class="age-btn" onclick="setAgeBand('5')" id="band-5">Age 5</button>
+    <span class="age-now" id="age-now">Age 2</span>
+    <button class="peek-btn" id="peek-btn" onclick="togglePeek()"></button>
   </div>
 
 
@@ -471,8 +505,8 @@
 
     <!-- HUBS: landing pages for Malachi and Plan -->
     <div id="malachi-hub" class="section">
-      <p class="section-title">Malachi</p>
-      <p class="section-sub">Health, growth and everything to keep handy</p>
+      <p class="section-title">Health and info</p>
+      <p class="section-sub">Growth, doctor, meds and everything to keep handy</p>
       <div class="hub-list" id="malachi-hub-list"></div>
     </div>
     <div id="plan-hub" class="section">
@@ -517,7 +551,6 @@
 
     <!-- THIS WEEK -->
     <div id="thisweek" class="section active">
-      <p class="section-title" style="margin-bottom:12px">This week with Malachi</p>
       <div id="thisweek-content"></div>
     </div>
 
@@ -536,14 +569,8 @@
           <span class="lbl g">CDC checkpoints</span>
           <span id="ms-count" style="font-size:11px;color:var(--text3)">0 / 0 done</span>
         </div>
-        <div class="ms-toolbar">
-          <button class="ms-tool-btn active" onclick="toggleMsView('checklist')" id="view-checklist"><i class="ti ti-list-check"></i> Checklist</button>
-          <button class="ms-tool-btn" onclick="toggleMsView('history')" id="view-history"><i class="ti ti-timeline"></i> Timeline</button>
-          <button class="ms-tool-btn amber-btn" onclick="toggleMsView('concerns')" id="view-concerns"><i class="ti ti-flag"></i> Concerns</button>
-        </div>
+        <div id="ms-concerns"></div>
         <div id="ms-list"></div>
-        <div id="ms-history" style="display:none"></div>
-        <div id="ms-concerns" style="display:none"></div>
         <div class="progress-row">
           <div class="ring-wrap">
             <svg width="48" height="48" viewBox="0 0 48 48">
@@ -621,8 +648,8 @@
         <div class="card-head"><span class="lbl b">Visit history</span></div>
         <div class="filter-bar">
           <button class="filter-btn active" id="vf-all" onclick="setVisitFilter('all')">All</button>
-          <button class="filter-btn dad" id="vf-dad" onclick="setVisitFilter('dad')">👨 Dad</button>
-          <button class="filter-btn mom" id="vf-mom" onclick="setVisitFilter('mom')">👩 Mom</button>
+          <button class="filter-btn dad" id="vf-dad" onclick="setVisitFilter('dad')">Dad</button>
+          <button class="filter-btn mom" id="vf-mom" onclick="setVisitFilter('mom')">Mom</button>
         </div>
         <div id="visit-list"><p class="empty-state">No visits logged yet.</p></div>
       </div>
@@ -650,8 +677,8 @@
         <div class="card-head"><span class="lbl r">Medication history</span></div>
         <div class="filter-bar">
           <button class="filter-btn active" id="mf-all" onclick="setMedFilter('all')">All</button>
-          <button class="filter-btn" id="mf-dad" onclick="setMedFilter('dad')">👨 Dad</button>
-          <button class="filter-btn" id="mf-mom" onclick="setMedFilter('mom')">👩 Mom</button>
+          <button class="filter-btn" id="mf-dad" onclick="setMedFilter('dad')">Dad</button>
+          <button class="filter-btn" id="mf-mom" onclick="setMedFilter('mom')">Mom</button>
         </div>
         <div id="med-list"><p class="empty-state">No medications logged yet.</p></div>
       </div>
@@ -721,11 +748,11 @@
       <div class="card pa">
         <div class="lbl p" style="margin-bottom:8px">How is he today?</div>
         <div class="mood-row">
-          <button class="mood-btn" onclick="selectMood('😄')" id="mood-😄">😄</button>
-          <button class="mood-btn" onclick="selectMood('🙂')" id="mood-🙂">🙂</button>
-          <button class="mood-btn" onclick="selectMood('😐')" id="mood-😐">😐</button>
-          <button class="mood-btn" onclick="selectMood('😢')" id="mood-😢">😢</button>
-          <button class="mood-btn" onclick="selectMood('😠')" id="mood-😠">😠</button>
+          <button class="mood-btn" onclick="selectMood('😄')" id="mood-😄" aria-label="Great"><i class="ti ti-mood-happy" aria-hidden="true"></i></button>
+          <button class="mood-btn" onclick="selectMood('🙂')" id="mood-🙂" aria-label="Good"><i class="ti ti-mood-smile" aria-hidden="true"></i></button>
+          <button class="mood-btn" onclick="selectMood('😐')" id="mood-😐" aria-label="Okay"><i class="ti ti-mood-empty" aria-hidden="true"></i></button>
+          <button class="mood-btn" onclick="selectMood('😢')" id="mood-😢" aria-label="Sad"><i class="ti ti-mood-cry" aria-hidden="true"></i></button>
+          <button class="mood-btn" onclick="selectMood('😠')" id="mood-😠" aria-label="Angry"><i class="ti ti-mood-angry" aria-hidden="true"></i></button>
         </div>
         <input class="form-input" type="text" id="mood-note" placeholder="Any notes? (sleep, tantrums, big wins...)" style="margin-bottom:8px" />
         <button class="add-btn purple" onclick="addMood()"><i class="ti ti-plus"></i> Log mood</button>
@@ -734,8 +761,8 @@
         <div class="card-head"><span class="lbl p">Mood history</span></div>
         <div class="filter-bar">
           <button class="filter-btn active" id="mdf-all" onclick="setMoodFilter('all')">All</button>
-          <button class="filter-btn" id="mdf-dad" onclick="setMoodFilter('dad')">👨 Dad</button>
-          <button class="filter-btn" id="mdf-mom" onclick="setMoodFilter('mom')">👩 Mom</button>
+          <button class="filter-btn" id="mdf-dad" onclick="setMoodFilter('dad')">Dad</button>
+          <button class="filter-btn" id="mdf-mom" onclick="setMoodFilter('mom')">Mom</button>
         </div>
         <div id="mood-list"><p class="empty-state">No mood entries yet.</p></div>
       </div>
@@ -759,8 +786,8 @@
         <div class="card-head"><span class="lbl g">Saved memories</span></div>
         <div class="filter-bar">
           <button class="filter-btn active" id="jf-all" onclick="setJournalFilter('all')">All</button>
-          <button class="filter-btn" id="jf-dad" onclick="setJournalFilter('dad')">👨 Dad</button>
-          <button class="filter-btn" id="jf-mom" onclick="setJournalFilter('mom')">👩 Mom</button>
+          <button class="filter-btn" id="jf-dad" onclick="setJournalFilter('dad')">Dad</button>
+          <button class="filter-btn" id="jf-mom" onclick="setJournalFilter('mom')">Mom</button>
         </div>
         <div id="memories-list"><p class="empty-state">Loading...</p></div>
       </div>
@@ -870,6 +897,22 @@
     </div>
 
   </div>
+  <div class="welcome" id="welcome" hidden>
+    <div class="welcome-inner">
+      <h1 class="welcome-title">Welcome to Dad Tracker</h1>
+      <p class="welcome-text">One small thing to do with Malachi each week, and a place to keep his story. Two quick questions first.</p>
+      <label class="form-label" for="welcome-name">What should the app call you?</label>
+      <input class="form-input" id="welcome-name" placeholder="Your first name" autocomplete="given-name" />
+      <p class="form-label" style="margin-top:18px">Add a photo of Malachi (optional)</p>
+      <label class="welcome-photo">
+        <img id="welcome-photo-img" alt="" hidden />
+        <span id="welcome-photo-ph"><i class="ti ti-camera"></i> Choose a photo</span>
+        <input type="file" accept="image/*" onchange="welcomePhoto(this)" />
+      </label>
+      <button class="save-btn welcome-go" onclick="finishWelcome()">Start</button>
+      <button class="welcome-skip" onclick="finishWelcome(true)">Skip for now</button>
+    </div>
+  </div>
   <nav class="tabbar nav-groups" aria-label="Main">
     <button class="group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-sun"></i>This week</button>
     <button class="group-btn" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-mood-kid"></i>Malachi</button>
@@ -946,7 +989,7 @@ function setJournalFilter(f) {
 
 function parentTag(parent) {
   if (!parent) return '';
-  return `<span class="parent-tag ${parent}">${parent === 'dad' ? '👨 Dad' : '👩 Mom'}</span>`;
+  return `<span class="parent-tag ${parent}">${parent === 'dad' ? 'Dad' : 'Mom'}</span>`;
 }
 
 // ── MILESTONES ────────────────────────────────
@@ -1142,10 +1185,22 @@ function updateHeader() {
 }
 
 // ── AGE BAND ──────────────────────────────────
+// Age-based pages show his real age. "Peek at age N" shows the next year, then "Back to age N" returns.
+function realBand() { return String(Math.min(5, Math.max(2, getAgeYears()))); }
+function updatePeek() {
+  const real = realBand(), peeking = currentBand !== real;
+  document.getElementById('age-now').textContent = peeking ? 'Peeking at age ' + currentBand : 'For age ' + real;
+  const btn = document.getElementById('peek-btn');
+  btn.style.display = !peeking && real === '5' ? 'none' : '';
+  btn.textContent = peeking ? 'Back to age ' + real : 'Peek at age ' + (Number(real) + 1);
+}
+function togglePeek() {
+  const real = realBand();
+  setAgeBand(currentBand !== real ? real : String(Number(real) + 1));
+}
 function setAgeBand(band, silent) {
   currentBand = band;
-  document.querySelectorAll('.age-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('band-' + band).classList.add('active');
+  updatePeek();
   document.getElementById('ms-sub').textContent = 'Age ' + band + ' milestones (CDC guidelines)';
   document.getElementById('research-sub').textContent = 'AI-curated for age ' + band;
   document.getElementById('research-lbl').textContent = 'Age ' + band + ' · research';
@@ -1192,11 +1247,35 @@ const HUB_TEXT = {
   calendar:'Snap a flyer or add an event'
 };
 function tabLabel(id) { for (const g in TAB_GROUPS) { const t = TAB_GROUPS[g].find(x => x[0] === id); if (t) return t[2]; } return ''; }
+// A live one-line summary for each row on the Malachi and Plan pages. Empty means use the plain description.
+function hubSummary(id) {
+  const latest = (arr) => arr.slice().sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  const day = (d) => shortDate(parseLocalDate(d));
+  try {
+    if (id === 'milestones') {
+      const items = MILESTONES[realBand()] || [], data = msData[realBand()] || {};
+      const done = items.filter((_, i) => data[i] && data[i].done).length;
+      const flagged = items.filter((_, i) => data[i] && data[i].flag).length;
+      return `${done} of ${items.length} checked for age ${realBand()}` + (flagged ? ` · ${flagged} to ask about` : '');
+    }
+    if (id === 'growth' && growthData.length) {
+      const g = latest(growthData);
+      return [g.height ? g.height + ' in' : '', g.weight ? g.weight + ' lb' : ''].filter(Boolean).join(' · ') + ' · ' + day(g.date);
+    }
+    if (id === 'doctor' && visits.length) { const v = latest(visits); return `Last visit ${day(v.date)}` + (v.doctor ? ` · ${escHtml(v.doctor)}` : ''); }
+    if (id === 'meds' && meds.length) { const m = latest(meds); return `Last: ${escHtml(m.name)} · ${day(m.date)}`; }
+    if (id === 'sick') { const sd = activeSickDay(); if (sd) return `In progress since ${fmtDay(sd.start)}`; }
+    if (id === 'vaccines') { const due = shotsDue(); return due.length ? `Due now: ${due.map(escHtml).join(', ')}` : 'Nothing due right now'; }
+    if (id === 'emergency' && contacts.length) return `${contacts.length} saved contact${contacts.length > 1 ? 's' : ''} · Poison control`;
+    if (id === 'calendar') { const e = upcomingEvents(30)[0]; if (e) return `Next: ${escHtml(e.title)} · ${fmtDay(parseLocalDate(e.date))}`; }
+  } catch (e) { /* fall back to the plain description */ }
+  return '';
+}
 function renderHub(group) {
   const el = document.getElementById(group + '-hub-list');
   if (!el) return;
   el.innerHTML = TAB_GROUPS[group].filter(t => t[0] !== LANDING[group]).map(([id, icon, label]) =>
-    `<button class="hub-row" onclick="showTab('${id}')"><i class="ti ${icon} hub-icon"></i><span class="hub-text"><span class="hub-title">${label}</span><span class="hub-sub">${HUB_TEXT[id] || ''}</span></span><i class="ti ti-chevron-right hub-chev"></i></button>`
+    `<button class="hub-row" onclick="showTab('${id}')"><i class="ti ${icon} hub-icon"></i><span class="hub-text"><span class="hub-title">${label}</span><span class="hub-sub">${hubSummary(id) || HUB_TEXT[id] || ''}</span></span><i class="ti ti-chevron-right hub-chev"></i></button>`
   ).join('');
 }
 function renderAskIdeas() {
@@ -1276,7 +1355,6 @@ async function loadTab(tab) {
 function refreshTab(tab) { delete tabCache[tab + '-' + currentBand]; loadTab(tab); }
 
 // ── MILESTONES ────────────────────────────────
-let msView = 'checklist';
 
 function getComparison(m, isDone) {
   if (!m.range) return '';
@@ -1292,16 +1370,7 @@ function getComparison(m, isDone) {
   }
 }
 
-function toggleMsView(view) {
-  msView = view;
-  ['checklist','history','concerns'].forEach(v => {
-    document.getElementById('ms-' + (v === 'checklist' ? 'list' : v)).style.display = v === view ? 'block' : 'none';
-    const btn = document.getElementById('view-' + v);
-    btn.classList.toggle('active', v === view);
-  });
-  if (view === 'history') renderMsHistory();
-  if (view === 'concerns') renderMsConcerns();
-}
+
 
 // ── MILESTONE DATA (Supabase) ─────────────────
 let msData = {}; // { band: { idx: { done, flag, date, note, updated_by } } }
@@ -1352,18 +1421,18 @@ function renderMilestones() {
     const d = data[i] || {};
     const done = d.done || false, flagged = d.flag || false, note = d.note || '', date = d.date || '';
     const pill = getComparison(m, done);
-    const whoTag = d.updated_by ? `<span class="parent-tag ${d.updated_by}" style="margin-left:4px">${d.updated_by === 'dad' ? '👨' : '👩'}</span>` : '';
+    const whoTag = d.updated_by ? `<span class="parent-tag ${d.updated_by}" style="margin-left:4px">${d.updated_by === 'dad' ? 'Dad' : 'Mom'}</span>` : '';
     return `<div class="ms-item${flagged ? ' flagged' : ''}">
       <div class="ms-row">
-        <div class="ms-check${done ? ' done' : ''}" onclick="toggleMs(${i})"><i class="ti ti-check"></i></div>
+        <button class="ms-check${done ? ' done' : ''}" onclick="toggleMs(${i})" aria-label="${done ? 'Done' : 'Mark done'}"><i class="ti ti-check"></i></button>
         <div class="ms-label">
           <p>${m.text}</p><span>${m.cat}${pill}${whoTag}</span>
           ${done && date ? `<div class="ms-achieved"><i class="ti ti-calendar-check"></i> ${date}</div>` : ''}
           ${note ? `<div class="ms-note-display">"${note}"</div>` : ''}
         </div>
         <div class="ms-actions">
-          <button class="ms-flag${flagged ? ' active' : ''}" onclick="toggleMsFlag(${i})"><i class="ti ti-flag"></i></button>
-          <button class="ms-expand" onclick="toggleMsDetails(${i})"><i class="ti ti-pencil"></i></button>
+          <button class="ms-flag${flagged ? ' active' : ''}" onclick="toggleMsFlag(${i})" aria-label="Flag to ask the doctor"><i class="ti ti-flag"></i></button>
+          <button class="ms-expand" onclick="toggleMsDetails(${i})" aria-label="Add date or note"><i class="ti ti-pencil"></i></button>
         </div>
       </div>
       <div class="ms-details" id="ms-details-${i}">
@@ -1373,6 +1442,7 @@ function renderMilestones() {
       </div>
     </div>`;}).join('');
   updateProgress();
+  renderMsConcerns();
 }
 
 function toggleMs(idx) {
@@ -1395,18 +1465,12 @@ async function saveMsDetail(idx) {
   await saveMsRow(idx, { done: d.done || false, flag: d.flag || false, date: dateEl ? dateEl.value : (d.date||''), note: noteEl ? noteEl.value.trim() : (d.note||'') });
   renderMilestones();
 }
-function renderMsHistory() {
-  const el = document.getElementById('ms-history');
-  const items = MILESTONES[currentBand] || [], data = getMsData();
-  const done = items.map((m,i) => ({...m,...(data[i]||{}),i})).filter(m => m.done).sort((a,b) => (a.date||'').localeCompare(b.date||''));
-  if (!done.length) { el.innerHTML = '<p class="empty-state">No milestones completed yet.</p>'; return; }
-  el.innerHTML = done.map(m => `<div class="history-item"><div class="history-dot"></div><div class="history-text"><p>${m.text}</p><span>${m.cat}${m.date ? ' · ' + m.date : ''}${m.note ? ' · "' + m.note + '"' : ''}</span></div></div>`).join('');
-}
 function renderMsConcerns() {
   const el = document.getElementById('ms-concerns');
   const items = MILESTONES[currentBand] || [], data = getMsData();
   const flagged = items.map((m,i) => ({...m,...(data[i]||{})})).filter(m => m.flag);
-  if (!flagged.length) { el.innerHTML = '<p class="empty-state">No flagged concerns. Tap the flag icon on any milestone to flag it.</p>'; return; }
+  if (!flagged.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="flag-summary"><i class="ti ti-flag"></i><span><strong>${flagged.length} flagged to ask the doctor about.</strong> Share them with the button at the bottom.</span></div>`; return;
   el.innerHTML = '<div style="margin-bottom:8px">' + flagged.map(m => `<div class="concern-item">${m.text} <span style="color:var(--text3);font-size:11px">(${m.cat})</span></div>`).join('') + '</div><p style="font-size:12px;color:var(--text3)">Use Share below to send this to your pediatrician.</p>';
 }
 function updateProgress() {
@@ -1677,7 +1741,7 @@ function renderMoods() {
   list.innerHTML = filtered.map(m => `
     <div class="mood-item">
       <div class="mood-item-left">
-        <div class="mood-emoji">${m.emoji}</div>
+        <div class="mood-emoji">${ic(m.emoji)}</div>
         <div class="mood-item-text"><p>${m.note || 'No note'}${parentTag(m.parent)}</p><span>${m.date} · ${m.time || ''}</span></div>
       </div>
       <button class="item-delete" onclick="deleteMood(${m.id})"><i class="ti ti-trash"></i></button>
@@ -1773,7 +1837,7 @@ function renderTimeline() {
   if (!allItems.length) { el.innerHTML = '<p class="empty-state">Nothing here yet. Tap "Did it" on This week, write a memory or log his mood, and it shows up here.</p>'; return; }
   el.innerHTML = allItems.slice(0, 50).map(item => `
     <div class="timeline-item">
-      <div class="timeline-dot ${item.type}" style="font-size:16px;background:var(--bg3)">${item.icon}</div>
+      <div class="timeline-dot ${item.type}" style="font-size:16px;background:var(--bg3)">${ic(item.icon)}</div>
       <div class="timeline-content">
         <p>${item.text}</p>
         <span>${item.sub} · ${item.date}</span>
@@ -1811,6 +1875,17 @@ function renderContacts() {
     </div>`).join('');
 }
 function saveInsurance() { localStorage.setItem('insurance', document.getElementById('insurance-info').value); }
+
+// ── ICONS ─────────────────────────────────────
+// Saved entries still store an emoji (older data uses them), but the app shows a matching icon.
+const EMOJI_ICON = {
+  '😄':'ti-mood-happy', '🙂':'ti-mood-smile', '😐':'ti-mood-empty', '😢':'ti-mood-cry', '😠':'ti-mood-angry',
+  '😟':'ti-mood-sad', '😞':'ti-mood-sad-squint', '📝':'ti-pencil', '🩺':'ti-stethoscope', '📏':'ti-ruler',
+  '💊':'ti-pill', '⭐':'ti-star', '⏰':'ti-alarm', '🤒':'ti-thermometer', '📅':'ti-calendar', '💉':'ti-vaccine',
+  '🎂':'ti-cake', '👣':'ti-shoe', '🖐️':'ti-hand-stop', '🔟':'ti-trophy', '🗓️':'ti-calendar-check', '🔥':'ti-flame',
+  '📸':'ti-camera', '📚':'ti-books', '🎯':'ti-target', '✅':'ti-check'
+};
+function ic(e) { const c = EMOJI_ICON[e]; return c ? `<i class="ti ${c}" aria-hidden="true"></i>` : (e || ''); }
 
 // ── CHATBOT ───────────────────────────────────
 function renderSuggestedQs() {
@@ -1963,7 +2038,7 @@ async function markWeeklyDone() {
   const note = document.getElementById('weekly-note').value.trim();
   const btn = document.getElementById('weekly-done-btn'); btn.disabled = true;
   const years = getAgeYears(), months = getAgeMonths() - years * 12;
-  const text = '✅ This week: ' + escHtml(n.title) + (note ? ' · ' + escHtml(note) : '');
+  const text = 'This week: ' + escHtml(n.title) + (note ? ' · ' + escHtml(note) : '');
   const entry = { text, date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}), age: years+'y'+(months>0?months+'m':''), photo: weeklyPhoto || null, parent: currentParent };
   let saved = false;
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
@@ -2007,6 +2082,26 @@ const SUPPORT_HTML = `
   <p class="weekly-text" style="margin-top:8px">Talking to your own doctor is a good step too. In an emergency, call 911.</p>`;
 
 // Weeks with a "Did it" among this week and the 3 before it.
+// Weeks in a row, counting back from this week (or last week, if this one isn't done yet).
+function currentRun() {
+  const done = getWeeklyDone();
+  let i = done[weekKey(new Date())] ? 0 : 1, run = 0;
+  while (done[weekKey(new Date(Date.now() - i * 7 * 864e5))]) { run++; i++; }
+  return run;
+}
+function streakCardHtml() {
+  const done = getWeeklyDone();
+  if (!Object.keys(done).length) return '';
+  const run = currentRun();
+  const weeks = [5, 4, 3, 2, 1, 0].map(i => !!done[weekKey(new Date(Date.now() - i * 7 * 864e5))]);
+  const n = weeks.filter(Boolean).length;
+  return `
+    <div class="card streak-card">
+      <div><p class="streak-title">${run >= 2 ? run + ' weeks in a row' : run === 1 ? '1 week so far' : 'Pick it back up this week'}</p>
+      <p class="streak-sub">${n} of the last 6 weeks</p></div>
+      <div class="streak-dots" role="img" aria-label="${n} of the last 6 weeks done">${weeks.map(w => `<span class="${w ? 'on' : ''}"></span>`).join('')}</div>
+    </div>`;
+}
 function weeklyStreak() {
   const done = getWeeklyDone();
   let count = 0;
@@ -2087,11 +2182,10 @@ function renderThisWeek(justCheckedIn) {
   let html = momentCardHtml() + `
     <div class="card ga">
       <div class="card-head"><span class="lbl g">Week of ${weekLabel}</span><span class="weekly-count">${idx + 1} of ${NUDGES.length}</span></div>
-      ${streak.total ? `<p class="weekly-streak">🔥 You did ${streak.recent} of the last 4 weeks</p>` : ''}
       <p class="weekly-title">${escHtml(n.title)}</p>
-      <div class="weekly-block"><div class="lbl b">Know</div><p class="weekly-text">${escHtml(n.know)}</p></div>
-      <div class="weekly-block"><div class="lbl a">Do · 10 minutes</div><p class="weekly-text">${escHtml(n.do)}</p></div>
-      <div class="weekly-block"><div class="lbl p">Ask Malachi</div><p class="weekly-text">${escHtml(n.ask)}</p></div>
+      <div class="weekly-block"><div class="lbl">Know</div><p class="weekly-text">${escHtml(n.know)}</p></div>
+      <div class="weekly-block"><div class="lbl">Try this · 10 minutes</div><p class="weekly-text">${escHtml(n.do)}</p></div>
+      <div class="weekly-block"><div class="lbl">Ask him</div><p class="weekly-text">${escHtml(n.ask)}</p></div>
     </div>`;
 
   if (doneThisWeek) {
@@ -2102,7 +2196,7 @@ function renderThisWeek(justCheckedIn) {
   } else {
     html += `
     <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Did it?</div>
+      <div class="lbl" style="margin-bottom:6px">Did it?</div>
       <textarea class="j-textarea" id="weekly-note" rows="2" placeholder="Optional: how did it go? What did he say?"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="save-btn" id="weekly-done-btn" onclick="markWeeklyDone()">Did it</button>
@@ -2112,23 +2206,23 @@ function renderThisWeek(justCheckedIn) {
     </div>`;
   }
 
-  html += `
+  html += streakCardHtml() + `
     <div class="card coming-up">
-      <div class="lbl g" style="margin-bottom:6px">Coming up</div>
-      ${comingUpItems().map(i => `<p class="weekly-text">${i.icon} ${i.text}</p>`).join('')}
+      <div class="lbl" style="margin-bottom:8px">Coming up</div>
+      ${comingUpItems().map(i => `<p class="weekly-text coming-item">${ic(i.icon)}<span>${i.text}</span></p>`).join('')}
     </div>
     <div class="quick-add">
-      <button class="quick-btn" onclick="quickAdd('journal','journal-input')"><span>📝</span>Memory</button>
-      <button class="quick-btn" onclick="quickAdd('mood','mood-note')"><span>🙂</span>Mood</button>
-      <button class="quick-btn" onclick="quickAdd('growth','growth-height')"><span>📏</span>Growth</button>
-      <button class="quick-btn" onclick="quickAdd('meds','med-name')"><span>💊</span>Medicine</button>
+      <button class="quick-btn" onclick="quickAdd('journal','journal-input')"><i class="ti ti-pencil"></i>Memory</button>
+      <button class="quick-btn" onclick="quickAdd('mood','mood-note')"><i class="ti ti-mood-smile"></i>Mood</button>
+      <button class="quick-btn" onclick="quickAdd('growth','growth-height')"><i class="ti ti-ruler"></i>Growth</button>
+      <button class="quick-btn" onclick="quickAdd('meds','med-name')"><i class="ti ti-pill"></i>Medicine</button>
     </div>`;
 
   const late = lateMilestone();
   if (late) {
     html += `
     <div class="card aa">
-      <div class="lbl a" style="margin-bottom:6px">Worth a look</div>
+      <div class="lbl" style="margin-bottom:6px">Worth a look</div>
       <p class="weekly-text">"${escHtml(late.text)}" isn't ticked off yet. If he's doing it, tick it in Milestones. If not, it's worth mentioning at his next checkup. Kids develop at different speeds.</p>
       <button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('milestones')"><i class="ti ti-star"></i> Open milestones</button>
     </div>`;
@@ -2144,10 +2238,10 @@ function renderThisWeek(justCheckedIn) {
   } else if (checkinDue()) {
     html += `
     <div class="card ba">
-      <div class="lbl b" style="margin-bottom:6px">Quick check-in for you</div>
+      <div class="lbl" style="margin-bottom:6px">Quick check-in for you</div>
       <p class="weekly-text" style="margin-bottom:10px">How have you been doing lately? Only you see this.</p>
       <div class="checkin-row">
-        ${CHECKIN_MOODS.map(([k, e, l]) => `<button class="checkin-btn" onclick="saveCheckin('${k}')"><span>${e}</span>${l}</button>`).join('')}
+        ${CHECKIN_MOODS.map(([k, e, l]) => `<button class="checkin-btn" onclick="saveCheckin('${k}')"><span>${ic(e)}</span>${l}</button>`).join('')}
       </div>
     </div>`;
   }
@@ -2207,7 +2301,7 @@ function momentCardHtml() {
   if (!m) return '';
   return `
     <div class="card moment-card">
-      <p class="moment-emoji">${m.emoji}</p>
+      <p class="moment-emoji">${ic(m.emoji)}</p>
       <p class="weekly-text"><strong>${escHtml(m.text)}</strong></p>
       <button class="ms-tool-btn" style="margin:8px auto 0" onclick="dismissMoment('${m.id}')">Nice</button>
     </div>`;
@@ -2282,7 +2376,7 @@ function checkinChart(list) {
   const X = i => left + i * (w - left - right) / (pts.length - 1);
   const Y = lv => y1 - (lv - 1) * (y1 - y0) / 4;
   const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(MOOD_LEVEL[p.mood] || 3).toFixed(1)).join(' ');
-  const faces = CHECKIN_MOODS.map(([k, e]) => `<text x="4" y="${Y(MOOD_LEVEL[k]) + 5}" font-size="13">${e}</text>`).join('');
+  const faces = CHECKIN_MOODS.map(([k, e, l]) => `<text x="0" y="${Y(MOOD_LEVEL[k]) + 3}" font-size="9" fill="var(--text3)">${l}</text>`).join('');
   const grid = [1, 2, 3, 4, 5].map(lv => `<line x1="${left}" x2="${w - right}" y1="${Y(lv)}" y2="${Y(lv)}" stroke="var(--border2)" stroke-width="0.5"/>`).join('');
   const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(MOOD_LEVEL[p.mood] || 3)}" r="3.5" fill="var(--blue)"/>`).join('');
   const d0 = new Date(pts[0].at), d1 = new Date(pts.at(-1).at);
@@ -2323,13 +2417,13 @@ function renderDadPage(justCheckedIn) {
       </div>
       ${recent.length ? `<div class="lbl b" style="margin:12px 0 4px">Your recent weeks</div>` + recent.map(w => {
         const d = done[w], n = NUDGES[d.idx];
-        return `<p class="weekly-text">✅ ${new Date(w + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })} · ${escHtml(n ? n.title : 'Weekly nudge')}${d.note ? ' · <em>' + escHtml(d.note) + '</em>' : ''}</p>`;
+        return `<p class="weekly-text"><i class="ti ti-check" style="color:var(--green)"></i> ${new Date(w + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })} · ${escHtml(n ? n.title : 'Weekly nudge')}${d.note ? ' · <em>' + escHtml(d.note) + '</em>' : ''}</p>`;
       }).join('') : '<p class="weekly-text" style="margin-top:10px">Tap "Did it" on This week and your weeks with Malachi will show up here.</p>'}
     </div>
 
     ${moments.length ? `<div class="card">
       <div class="lbl a" style="margin-bottom:6px">Moments</div>
-      ${moments.map(m => `<p class="weekly-text">${m.emoji} ${escHtml(m.text)}</p>`).join('')}
+      ${moments.map(m => `<p class="weekly-text coming-item">${ic(m.emoji)}<span>${escHtml(m.text)}</span></p>`).join('')}
     </div>` : ''}
 
     <div class="card ba">
@@ -2338,7 +2432,7 @@ function renderDadPage(justCheckedIn) {
       ${last ? `<div style="margin-top:10px">${low ? SUPPORT_HTML : ''}${(MOOD_TIPS[last] || []).map(t => `<p class="weekly-text">• ${escHtml(t)}</p>`).join('')}</div>` : ''}
       <p class="weekly-text" style="margin:12px 0 8px">Check in now:</p>
       <div class="checkin-row">
-        ${CHECKIN_MOODS.map(([k, e, l]) => `<button class="checkin-btn" onclick="saveCheckin('${k}')"><span>${e}</span>${l}</button>`).join('')}
+        ${CHECKIN_MOODS.map(([k, e, l]) => `<button class="checkin-btn" onclick="saveCheckin('${k}')"><span>${ic(e)}</span>${l}</button>`).join('')}
       </div>
     </div>
 
@@ -2519,7 +2613,7 @@ function renderSickDay() {
     <div class="card aa">
       <div class="card-head"><span class="lbl a">Sick day since ${fmtDay(s.start)}, ${fmtTime(s.start)}</span>
         <button class="refresh-btn" onclick="endSickDay()">He's better</button></div>
-      ${doses.length ? doses.map(d => `<p class="weekly-text">💊 <strong>${escHtml(d.med)}</strong>: ${d.at.getTime() <= now ? 'next dose allowed now' : 'next dose allowed at ' + fmtTime(d.at)}</p>`).join('') : '<p class="weekly-text">Log a dose to see when the next one is allowed.</p>'}
+      ${doses.length ? doses.map(d => `<p class="weekly-text"><i class="ti ti-pill"></i> <strong>${escHtml(d.med)}</strong>: ${d.at.getTime() <= now ? 'next dose allowed now' : 'next dose allowed at ' + fmtTime(d.at)}</p>`).join('') : '<p class="weekly-text">Log a dose to see when the next one is allowed.</p>'}
     </div>
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Temperature</div>
@@ -2540,7 +2634,7 @@ function renderSickDay() {
     </div>
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Timeline</div>
-      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${fmtTime(e.at)} · ${e.kind === 'temp' ? '🌡️ ' + e.value + '°F' : e.kind === 'dose' ? '💊 ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '🤒 ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
+      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${fmtTime(e.at)} · ${e.kind === 'temp' ? '<i class="ti ti-temperature"></i> ' + e.value + '°F' : e.kind === 'dose' ? '<i class="ti ti-pill"></i> ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '<i class="ti ti-thermometer"></i> ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
     </div>
     ${signs}`;
 }
@@ -2643,7 +2737,7 @@ function renderVisitReport() {
       const sym = [...new Set(s.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
       return `• ${fmtDay(s.start)}${s.end ? ' to ' + fmtDay(s.end) : ' (ongoing)'}${temps.length ? ', highest ' + Math.max(...temps) + '°F' : ''}${sym.length ? ', ' + escHtml(sym.join(', ')) : ''}`;
     }).join('<br>') : 'None')}
-    ${row('Mood, last 30 days', recentMoods.length ? Object.entries(moodCounts).map(([e, n]) => e + ' ' + n).join('  ') : 'Nothing logged')}
+    ${row('Mood, last 30 days', recentMoods.length ? Object.entries(moodCounts).map(([e, n]) => ic(e) + ' ' + n).join(' &nbsp; ') : 'Nothing logged')}
     ${row('Vaccines', (Object.keys(shots).length ? 'Given: ' + Object.entries(shots).map(([id, d]) => escHtml((VACCINES.find(v => v.id === id) || { name: 'Flu ' + id.replace('flu-', '') }).name) + ' (' + escHtml(d) + ')').join(', ') : 'None logged here') + (due.length ? '<br>Due: ' + due.map(escHtml).join(', ') : ''))}
     ${row('Questions', q ? escHtml(q).replace(/\n/g, '<br>') : 'None written')}`;
 }
@@ -2780,8 +2874,8 @@ function renderMeals() {
       <div class="lbl g" style="margin-bottom:6px">Week of ${new Date(plan.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}</div>
       ${plan.days.map(d => `<div class="meal-day">
         <p class="lbl b">${escHtml(d.day)}</p>
-        <p class="weekly-text">🍳 ${escHtml(d.breakfast)}</p><p class="weekly-text">🥪 ${escHtml(d.lunch)}</p><p class="weekly-text">🍽️ ${escHtml(d.dinner)}</p>
-        ${d.toddlerTip ? `<p class="dad-stat-lbl">👶 ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
+        <p class="weekly-text"><i class="ti ti-egg-fried"></i> ${escHtml(d.breakfast)}</p><p class="weekly-text"><i class="ti ti-bread"></i> ${escHtml(d.lunch)}</p><p class="weekly-text"><i class="ti ti-tools-kitchen-2"></i> ${escHtml(d.dinner)}</p>
+        ${d.toddlerTip ? `<p class="dad-stat-lbl"><i class="ti ti-baby-carriage"></i> ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
       <p class="dad-stat-lbl" style="margin-top:8px">Always check labels for allergies. Cut food small for toddlers.</p>
     </div>
     <div class="card">
@@ -2840,7 +2934,7 @@ function renderBedtime() {
       ${steps.includes('Lights out') ? '' : '<p class="dad-stat-lbl" style="margin-top:6px">Add a "Lights out" step to track bedtime.</p>'}
     </div>
     <div class="card">
-      <button class="save-btn" onclick="logWake()" ${waiting ? '' : 'disabled'}>☀️ He's up</button>
+      <button class="save-btn" onclick="logWake()" ${waiting ? '' : 'disabled'}>He's up</button>
       <p class="dad-stat-lbl" style="margin-top:6px">${waiting ? 'Lights out was ' + fmtTime(waiting.bedtime) + '. Tap when he wakes up.' : 'Tick "Lights out" tonight, then tap this when he wakes up.'}</p>
     </div>
     <div class="card">
@@ -2976,6 +3070,35 @@ function renderCalendar() {
 
 
 
+// ── FIRST RUN ─────────────────────────────────
+// Shown once, on a phone that has no name saved yet.
+function maybeShowWelcome() {
+  if (localStorage.getItem('setup-done') || localStorage.getItem('dad-name')) return;
+  document.getElementById('welcome').hidden = false;
+  setTimeout(() => document.getElementById('welcome-name').focus(), 100);
+}
+function welcomePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    localStorage.setItem('malachiPhoto', e.target.result);
+    showMalachiPhoto(e.target.result);
+    const img = document.getElementById('welcome-photo-img');
+    img.src = e.target.result; img.hidden = false;
+    document.getElementById('welcome-photo-ph').hidden = true;
+  };
+  reader.readAsDataURL(file);
+}
+function finishWelcome(skip) {
+  const name = document.getElementById('welcome-name').value.trim();
+  if (!skip && name) localStorage.setItem('dad-name', name);
+  localStorage.setItem('setup-done', '1');
+  document.getElementById('welcome').hidden = true;
+  updateYouBtn();
+  renderThisWeek();
+}
+
 // ── BACKUP ────────────────────────────────────
 // Saves everything this app keeps in the browser to a JSON file.
 function downloadBackup() {
@@ -3007,6 +3130,7 @@ renderAskIdeas();
 showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
 updateHeader();
 showTab('thisweek');
+maybeShowWelcome();
 loadNudges().then(() => { if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); });
 loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
 loadGrowth();
