@@ -6,10 +6,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dad Tracker" />
-  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="theme-color" content="#0E0F0E" />
   <title>Dad Tracker</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
     :root {
@@ -348,8 +348,92 @@
     .sick-entry .t { color:var(--text3); min-width:64px; }
     .warn-box { background:rgba(255,69,58,0.12); border:0.5px solid var(--red); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--text); line-height:1.55; margin-bottom:10px; }
     .nav-groups .group-btn { padding:12px 4px; font-size:12px; }
+    /* ── Quiet night theme ──
+       One green accent for the main action. Other old accent colors fall back to quiet greys.
+       Red stays only for real warnings. */
+    :root {
+      --bg:#0E0F0E; --bg2:#121312; --bg3:#181A19; --bg4:#222523;
+      --green:#4ADE80; --green-dim:#13291B;
+      --amber:#D6D5CF; --amber-dim:#222523;
+      --blue:#4ADE80; --blue-dim:#13291B;
+      --purple:#D6D5CF; --purple-dim:#222523;
+      --red:#FF6B5E; --red-dim:#3A1714;
+      --text:#F2F1EC; --text2:#D6D5CF; --text3:#A3A69F;
+      --border:#262927; --border2:#2C302D;
+    }
+    body { -webkit-font-smoothing:antialiased; }
+    .header { background:var(--bg); border-bottom:none; padding:calc(env(safe-area-inset-top) + 14px) 20px 10px; }
+    .header-row { align-items:center; }
+    .child-name { font-family:'Fraunces',serif; font-size:26px; font-weight:600; letter-spacing:-0.01em; }
+    .sub-line { font-size:13px; color:var(--text3); margin-top:2px; }
+    .you-btn { width:44px; height:44px; border-radius:22px; border:1px solid var(--border2); background:var(--bg3); color:var(--text); font:600 16px 'DM Sans',sans-serif; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .you-btn i { font-size:20px; }
+    .you-btn.active { border:2px solid var(--green); }
+
+    .tabbar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg2); border-top:1px solid var(--border); padding:6px 4px calc(env(safe-area-inset-bottom) + 6px); flex-shrink:0; }
+    .tabbar .group-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:52px; padding:4px 2px; background:none; border:none; color:var(--text3); font:500 11px 'DM Sans',sans-serif; cursor:pointer; }
+    .tabbar .group-btn i { font-size:23px; margin:0; }
+    .tabbar .group-btn.active { color:var(--green); font-weight:600; }
+    .subnav { background:var(--bg); border-bottom:none; padding:0 8px; }
+    .back-btn { display:flex; align-items:center; gap:2px; min-height:44px; padding:0 8px; background:none; border:none; color:var(--green); font:500 15px 'DM Sans',sans-serif; cursor:pointer; }
+    .back-btn i { font-size:20px; }
+
+    .age-selector { background:var(--bg); border-bottom:none; padding:4px 16px 8px; }
+    .age-btn { padding:8px 14px; font-size:13px; }
+    .section { padding:4px 16px 20px; }
+    .section-title { font-family:'Fraunces',serif; font-size:24px; font-weight:500; margin-bottom:4px; }
+    .section-sub { font-size:14px; color:var(--text3); margin-bottom:14px; line-height:1.45; }
+    .card, .tab-card { background:var(--bg3); border:1px solid var(--border); border-radius:20px; padding:18px; margin-bottom:12px; }
+    .card.ga, .card.aa, .card.ba, .card.ra, .card.pa, .tab-card.ga, .tab-card.aa { border-left:1px solid var(--border); border-radius:20px; }
+    .lbl { font-size:12px; font-weight:600; letter-spacing:0.08em; color:var(--text3); }
+    .lbl.g { color:var(--green); }
+    .lbl.r { color:var(--red); }
+    .weekly-title { font-size:28px; font-weight:500; line-height:1.15; }
+    .weekly-text { font-size:15px; line-height:1.5; }
+    .empty-state { font-size:14px; }
+    .form-label, .growth-label, .ms-date-label { font-size:13px; color:var(--text3); }
+    .form-input, .form-textarea, .growth-input, .j-textarea { background:var(--bg); border:1px solid var(--border2); border-radius:12px; font-size:16px; padding:11px 12px; }
+    .form-input:focus, .form-textarea:focus { border-color:var(--green); }
+    .save-btn, .add-btn, .growth-add-btn { min-height:48px; border-radius:14px; font-size:16px; font-weight:600; }
+    .save-btn, .add-btn.green, .add-btn.blue, .add-btn.purple, .growth-add-btn { background:var(--green); color:#0B1F12; }
+    #weekly-done-btn { width:100%; min-height:54px; font-size:17px; }
+    .photo-btn, .refresh-btn, .ms-tool-btn, .filter-btn { min-height:40px; border-radius:12px; font-size:14px; padding:8px 12px; }
+    .sub-btn { min-height:40px; padding:8px 14px; font-size:14px; border-radius:20px; color:var(--text2); }
+    .quick-btn { font-size:13px; border-radius:16px; min-height:64px; }
+    .msg { font-size:15px; border-radius:18px; padding:11px 14px; }
+    .msg.user { background:var(--green-dim); color:var(--text); border:1px solid #1F4A2E; }
+    .msg.bot { background:var(--bg4); color:var(--text); }
+    .chat-messages { border-radius:20px; max-height:none; min-height:160px; }
+    .sq { font-size:14px; padding:8px 14px; border-radius:18px; }
+    .more-btn { display:block; margin-top:8px; background:none; border:none; padding:0; color:var(--green); font:600 14px 'DM Sans',sans-serif; cursor:pointer; }
+    .chat-note { font-size:12px; color:var(--text3); margin:-4px 0 10px; }
+
+    .hub-list { display:flex; flex-direction:column; background:var(--bg3); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
+    .hub-row { display:flex; align-items:center; gap:14px; min-height:64px; padding:12px 16px; background:none; border:none; border-top:1px solid var(--border); color:var(--text); text-align:left; cursor:pointer; font-family:'DM Sans',sans-serif; }
+    .hub-row:first-child { border-top:none; }
+    .hub-icon { font-size:22px; color:var(--green); width:24px; }
+    .hub-text { flex:1; display:flex; flex-direction:column; gap:2px; }
+    .hub-title { font-size:16px; font-weight:600; }
+    .hub-sub { font-size:13px; color:var(--text3); }
+    .hub-chev { color:var(--text3); font-size:18px; }
+    .chip-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; }
+    .chip-lbl { width:100%; font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--text3); }
+
+    .set-lbl { font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--text3); margin:18px 4px 8px; }
+    .set-note { font-size:13px; color:var(--text3); margin-top:10px; line-height:1.45; }
+    .seg { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:var(--bg); border-radius:14px; }
+    .seg .parent-btn { min-height:42px; border:none; border-radius:10px; background:none; color:var(--text2); font:600 15px 'DM Sans',sans-serif; cursor:pointer; }
+    .seg .parent-btn.active { background:var(--green); color:#0B1F12; }
+    .set-row { display:flex; align-items:center; justify-content:space-between; font-size:16px; cursor:pointer; }
+    .set-row .malachi-avatar { position:relative; width:56px; height:56px; border-radius:28px; overflow:hidden; background:var(--bg4); display:flex; align-items:center; justify-content:center; color:var(--text3); font-size:22px; }
+    .set-row .malachi-avatar img { width:100%; height:100%; object-fit:cover; }
+    .set-row .malachi-avatar input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+
+    .ms-comparison.on-track { background:var(--bg4); color:var(--text2); }
+    .ms-comparison.watch { background:#2E2A1A; color:#F2E3A6; }
+    .ms-comparison.early { background:var(--green-dim); color:var(--green); }
     @media print {
-      body.printing-report .header, body.printing-report .nav, body.printing-report .nav-groups,
+      body.printing-report .header, body.printing-report .nav, body.printing-report .nav-groups, body.printing-report .tabbar,
       body.printing-report #subnav, body.printing-report .no-print { display:none !important; }
       body.printing-report .section { display:none !important; }
       body.printing-report #doctor { display:block !important; }
@@ -365,27 +449,15 @@
   <div class="header">
     <div class="header-row">
       <div>
-        <div class="child-name"><em>Malachi</em></div>
-        <div class="sub-line">Born June 15, 2024 · <span id="exact-age">loading...</span></div>
+        <h1 class="child-name">Malachi</h1>
+        <div class="sub-line"><span id="exact-age">loading...</span></div>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-        <div class="age-pill" id="age-pill">2 yr</div>
-        <label class="malachi-avatar" title="Tap to set a photo">
-          <img id="malachi-photo" src="" style="display:none" />
-          <span class="avatar-placeholder" id="avatar-placeholder">👦</span>
-          <input type="file" accept="image/*" onchange="updateMalachiPhoto(this)" />
-        </label>
-      </div>
+      <button class="you-btn" id="you-btn" onclick="showTab('dad')" aria-label="Your page"><i class="ti ti-user"></i></button>
     </div>
-    <div class="age-countdown" id="age-countdown" style="display:none"></div>
-    <div class="parent-switch">
-      <span class="parent-bar-label">Logging as</span>
-      <button class="parent-btn dad" id="pbtn-dad" onclick="setParent('dad')">👨 Dad</button>
-      <button class="parent-btn mom" id="pbtn-mom" onclick="setParent('mom')">👩 Mom</button>
-      <span id="parent-indicator" style="display:none"></span>
-    </div>
+    <span id="age-pill" hidden></span><div id="age-countdown" hidden></div>
   </div>
 
+  <nav class="subnav" id="subnav"></nav>
   <div class="age-selector" id="age-selector">
     <span class="age-selector-label">Age:</span>
     <button class="age-btn" onclick="setAgeBand('2')" id="band-2">Age 2</button>
@@ -394,16 +466,54 @@
     <button class="age-btn" onclick="setAgeBand('5')" id="band-5">Age 5</button>
   </div>
 
-  <nav class="nav nav-groups">
-    <button class="nav-btn group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-home"></i>Home</button>
-    <button class="nav-btn group-btn" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-user"></i>Malachi</button>
-    <button class="nav-btn group-btn" data-group="plan" onclick="showGroup('plan')"><i class="ti ti-calendar-event"></i>Plan</button>
-    <button class="nav-btn group-btn" data-group="story" onclick="showGroup('story')"><i class="ti ti-timeline"></i>Story</button>
-    <button class="nav-btn group-btn" data-group="ask" onclick="showGroup('ask')"><i class="ti ti-message-question"></i>Ask</button>
-  </nav>
-  <nav class="subnav" id="subnav"></nav>
 
   <div class="content">
+
+    <!-- HUBS: landing pages for Malachi and Plan -->
+    <div id="malachi-hub" class="section">
+      <p class="section-title">Malachi</p>
+      <p class="section-sub">Health, growth and everything to keep handy</p>
+      <div class="hub-list" id="malachi-hub-list"></div>
+    </div>
+    <div id="plan-hub" class="section">
+      <p class="section-title">Plan</p>
+      <p class="section-sub">Play, meals, bedtime and the family calendar</p>
+      <div class="hub-list" id="plan-hub-list"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settings" class="section">
+      <p class="section-title">Settings</p>
+      <p class="set-lbl">This phone belongs to</p>
+      <div class="card">
+        <div class="seg" role="group" aria-label="Who uses this phone">
+          <button class="parent-btn dad" id="pbtn-dad" onclick="setParent('dad')">Dad</button>
+          <button class="parent-btn mom" id="pbtn-mom" onclick="setParent('mom')">Mom</button>
+        </div>
+        <label class="form-label" for="settings-name" style="display:block;margin-top:14px">Your name</label>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="settings-name" placeholder="Your first name" />
+          <button class="save-btn" style="margin-top:0" onclick="saveSettingsName()">Save</button>
+        </div>
+        <p class="set-note" id="parent-indicator"></p>
+      </div>
+      <p class="set-lbl">Malachi</p>
+      <div class="card">
+        <label class="set-row">
+          <span>Photo</span>
+          <span class="malachi-avatar">
+            <img id="malachi-photo" src="" alt="Malachi" style="display:none" />
+            <span class="avatar-placeholder" id="avatar-placeholder"><i class="ti ti-camera"></i></span>
+            <input type="file" accept="image/*" onchange="updateMalachiPhoto(this)" />
+          </span>
+        </label>
+      </div>
+      <p class="set-lbl">Your data</p>
+      <div class="card">
+        <p class="set-note" style="margin:0 0 12px">Everything is saved on this phone only. Download a backup now and then so nothing is lost.</p>
+        <button class="save-btn" style="margin-top:0" onclick="downloadBackup()">Download backup</button>
+      </div>
+    </div>
 
     <!-- THIS WEEK -->
     <div id="thisweek" class="section active">
@@ -659,12 +769,12 @@
     <!-- TIMELINE / STORY -->
     <div id="timeline" class="section">
       <p class="section-title">Malachi's story</p>
-      <p class="section-sub">Everything in one place, chronologically</p>
-      <div id="timeline-list"><p class="empty-state">Your entries will appear here as you add them across all tabs.</p></div>
-      <div class="card" style="margin-top:16px">
-        <p class="section-sub" style="margin-bottom:8px">Everything is saved on this phone only. Download a backup file now and then so nothing is lost.</p>
-        <button class="save-btn" onclick="downloadBackup()">Download backup</button>
+      <p class="section-sub">Everything about Malachi, newest first</p>
+      <div class="chip-links">
+        <button class="sub-btn" onclick="showTab('journal')"><i class="ti ti-pencil"></i>Write a memory</button>
+        <button class="sub-btn" onclick="showTab('mood')"><i class="ti ti-mood-smile"></i>Log his mood</button>
       </div>
+      <div id="timeline-list"><p class="empty-state">Nothing here yet. Tap "Did it" on This week, write a memory or log his mood, and it shows up here.</p></div>
     </div>
 
 
@@ -747,14 +857,9 @@
     <!-- CHAT -->
     <div id="chat" class="section">
       <p class="section-title">Ask about Malachi</p>
-      <p class="section-sub">Built-in answers · live AI chat</p>
-      <div class="chat-mode-bar">
-        <button class="mode-btn active" id="mode-local" onclick="setMode('local')"><i class="ti ti-database" style="margin-right:4px"></i>Built-in Q&amp;A</button>
-        <button class="mode-btn" id="mode-ai" onclick="setMode('ai')"><i class="ti ti-sparkles" style="margin-right:4px"></i>Live AI</button>
-      </div>
-      <div id="local-notice" class="chat-notice">Instant answers — works offline</div>
-      <div id="ai-notice" class="chat-notice" style="display:none">Live Claude AI · requires internet</div>
-      <div class="suggested-qs" id="suggested-qs"></div>
+      <p class="section-sub">One chat. Saved answers work offline.</p>
+      <div class="chip-links" id="ask-ideas"></div>
+<div class="suggested-qs" id="suggested-qs"></div>
       <div class="chat-messages" id="chat-messages">
         <div class="msg bot">Hi! Ask me anything about Malachi's development — sleep, tantrums, food, learning, or anything on your mind.</div>
       </div>
@@ -765,6 +870,13 @@
     </div>
 
   </div>
+  <nav class="tabbar nav-groups" aria-label="Main">
+    <button class="group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-sun"></i>This week</button>
+    <button class="group-btn" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-mood-kid"></i>Malachi</button>
+    <button class="group-btn" data-group="plan" onclick="showGroup('plan')"><i class="ti ti-calendar-event"></i>Plan</button>
+    <button class="group-btn" data-group="story" onclick="showGroup('story')"><i class="ti ti-book-2"></i>Story</button>
+    <button class="group-btn" data-group="ask" onclick="showGroup('ask')"><i class="ti ti-message-circle"></i>Ask</button>
+  </nav>
 </div>
 
 <script>
@@ -776,7 +888,6 @@ const MEMORIES_API = SUPABASE_URL + '/rest/v1/memories';
 const BIRTH = new Date(2024, 5, 15); // local date (June 15, 2024)
 let currentBand = '2';
 let activeTab = 'thisweek';
-let chatMode = 'local';
 let selectedMood = '';
 let pendingPhotoBase64 = '';
 const tabCache = {};
@@ -793,7 +904,23 @@ function setParent(p) {
   localStorage.setItem('currentParent', p);
   document.querySelectorAll('.parent-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('pbtn-' + p).classList.add('active');
-  document.getElementById('parent-indicator').textContent = p === 'dad' ? 'Your entries will be tagged 👨 Dad' : 'Your entries will be tagged 👩 Mom';
+  document.getElementById('parent-indicator').textContent = 'New entries in Story are tagged ' + (p === 'dad' ? 'Dad.' : 'Mom.');
+  updateYouBtn();
+}
+// The round button top right opens Your page. It shows the first letter of the name when there is one.
+function updateYouBtn() {
+  const btn = document.getElementById('you-btn');
+  if (!btn) return;
+  const name = currentParent === 'dad' ? getDadName() : '';
+  btn.innerHTML = name && name !== 'Dad' ? escHtml(name[0].toUpperCase()) : '<i class="ti ti-user"></i>';
+}
+function saveSettingsName() {
+  const v = document.getElementById('settings-name').value.trim();
+  localStorage.setItem('dad-name', v || 'Dad');
+  updateYouBtn();
+  const note = document.getElementById('parent-indicator');
+  note.textContent = 'Saved.';
+  setTimeout(() => setParent(currentParent), 1500);
 }
 
 function setVisitFilter(f) {
@@ -1036,14 +1163,15 @@ function setAgeBand(band, silent) {
 // ── TABS ──────────────────────────────────────
 // Four groups on top; each group's sections show as chips underneath.
 const TAB_GROUPS = {
-  week: [['thisweek','ti-calendar-week','This week'], ['dad','ti-user','Dad']],
+  week: [['thisweek','ti-sun','This week'], ['dad','ti-user','Your page'], ['settings','ti-settings','Settings']],
   malachi: [
+    ['malachi-hub','ti-mood-kid','Malachi'],
     ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
     ['meds','ti-pill','Meds'], ['sick','ti-thermometer','Sick day'], ['vaccines','ti-vaccine','Vaccines'],
     ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
   ],
   plan: [
-    ['play','ti-puzzle','Play'], ['meals','ti-tools-kitchen-2','Meals'], ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar']
+    ['plan-hub','ti-calendar-event','Plan'], ['play','ti-puzzle','Play'], ['meals','ti-tools-kitchen-2','Meals'], ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar']
   ],
   story: [
     ['timeline','ti-timeline','Story'], ['journal','ti-notebook','Journal'], ['mood','ti-mood-smile','Mood']
@@ -1053,26 +1181,54 @@ const TAB_GROUPS = {
     ['tips','ti-message-circle','Tips'], ['home','ti-home','Home']
   ]
 };
-const lastTabInGroup = { week:'thisweek', malachi:'milestones', plan:'play', story:'timeline', ask:'chat' };
+// Tapping a bottom tab always opens its landing page. Other pages show a back link.
+const LANDING = { week:'thisweek', malachi:'malachi-hub', plan:'plan-hub', story:'timeline', ask:'chat' };
+const BACK_TO = { settings:'dad' };
+const HUB_TEXT = {
+  milestones:'CDC checkpoints for his age', growth:'Height and weight over time', doctor:'Visits, questions and the visit report',
+  meds:'What you gave him and when', sick:'Fever, symptoms and doses', vaccines:'Shots done and coming up',
+  packing:'What to have ready', emergency:'Poison control, saved contacts, insurance',
+  play:'One easy idea a day', meals:'A week of meals and a grocery list', bedtime:"Tonight's routine and how he slept",
+  calendar:'Snap a flyer or add an event'
+};
+function tabLabel(id) { for (const g in TAB_GROUPS) { const t = TAB_GROUPS[g].find(x => x[0] === id); if (t) return t[2]; } return ''; }
+function renderHub(group) {
+  const el = document.getElementById(group + '-hub-list');
+  if (!el) return;
+  el.innerHTML = TAB_GROUPS[group].filter(t => t[0] !== LANDING[group]).map(([id, icon, label]) =>
+    `<button class="hub-row" onclick="showTab('${id}')"><i class="ti ${icon} hub-icon"></i><span class="hub-text"><span class="hub-title">${label}</span><span class="hub-sub">${HUB_TEXT[id] || ''}</span></span><i class="ti ti-chevron-right hub-chev"></i></button>`
+  ).join('');
+}
+function renderAskIdeas() {
+  const el = document.getElementById('ask-ideas');
+  if (!el) return;
+  el.innerHTML = `<span class="chip-lbl">Ideas for age ${currentBand}</span>` + TAB_GROUPS.ask.filter(t => t[0] !== 'chat').map(([id, icon, label]) =>
+    `<button class="sub-btn" onclick="showTab('${id}')"><i class="ti ${icon}"></i>${label}</button>`).join('');
+}
 
 function groupOf(tab) {
   return Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(t => t[0] === tab));
 }
 
 function showGroup(group) {
-  showTab(lastTabInGroup[group]);
+  showTab(LANDING[group]);
 }
 
 function showTab(tab) {
   activeTab = tab;
   const group = groupOf(tab);
-  lastTabInGroup[group] = tab;
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById(tab).classList.add('active');
   document.querySelectorAll('.group-btn').forEach(b => b.classList.toggle('active', b.dataset.group === group));
-  document.getElementById('subnav').innerHTML = TAB_GROUPS[group].length < 2 ? '' : TAB_GROUPS[group].map(([id, icon, label]) =>
-    `<button class="sub-btn${id === tab ? ' active' : ''}" onclick="showTab('${id}')"><i class="ti ${icon}"></i>${label}</button>`
-  ).join('');
+  const back = tab === LANDING[group] ? null : (BACK_TO[tab] || LANDING[group]);
+  document.getElementById('subnav').innerHTML = back
+    ? `<button class="back-btn" onclick="showTab('${back}')"><i class="ti ti-chevron-left"></i>${tabLabel(back)}</button>` : '';
+  document.getElementById('you-btn').classList.toggle('active', tab === 'dad' || tab === 'settings');
+  if (tab === 'malachi-hub') renderHub('malachi');
+  if (tab === 'plan-hub') renderHub('plan');
+  if (tab === 'chat') renderAskIdeas();
+  if (tab === 'settings') document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
+  document.querySelector('.content').scrollTop = 0;
   if (['research','toys','tips'].includes(tab)) loadTab(tab);
   if (tab === 'home') { loadTab('lifestyle'); loadTab('health'); }
   if (tab === 'timeline') renderTimeline();
@@ -1614,7 +1770,7 @@ function renderTimeline() {
     });
   });
   allItems.sort((a,b) => new Date(b.date) - new Date(a.date));
-  if (!allItems.length) { el.innerHTML = '<p class="empty-state">Your entries will appear here as you add them across all tabs.</p>'; return; }
+  if (!allItems.length) { el.innerHTML = '<p class="empty-state">Nothing here yet. Tap "Did it" on This week, write a memory or log his mood, and it shows up here.</p>'; return; }
   el.innerHTML = allItems.slice(0, 50).map(item => `
     <div class="timeline-item">
       <div class="timeline-dot ${item.type}" style="font-size:16px;background:var(--bg3)">${item.icon}</div>
@@ -1657,13 +1813,6 @@ function renderContacts() {
 function saveInsurance() { localStorage.setItem('insurance', document.getElementById('insurance-info').value); }
 
 // ── CHATBOT ───────────────────────────────────
-function setMode(mode) {
-  chatMode = mode;
-  document.getElementById('mode-local').classList.toggle('active', mode==='local');
-  document.getElementById('mode-ai').classList.toggle('active', mode==='ai');
-  document.getElementById('local-notice').style.display = mode==='local' ? 'block' : 'none';
-  document.getElementById('ai-notice').style.display = mode==='ai' ? 'block' : 'none';
-}
 function renderSuggestedQs() {
   document.getElementById('suggested-qs').innerHTML = SUGGESTED.map(q =>
     `<div class="sq" onclick="askQ('${q.replace(/'/g,"\\'")}'">${q}</div>`).join('');
@@ -1681,14 +1830,30 @@ function localAnswer(query) {
     const score = item.tags.filter(t => q.includes(t)).length;
     if (score > bestScore) { bestScore = score; best = item; }
   }
-  if (best && bestScore > 0) return best.a;
-  return `I don't have a built-in answer for that. Switch to <strong>Live AI</strong> mode for a detailed response.`;
+  return best && bestScore > 0 ? best.a : null;
 }
 async function sendChat() {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   const query = input.value.trim(); if (!query) return;
   input.value = ''; addMsg(query, 'user');
-  if (chatMode === 'local') { addMsg(localAnswer(query), 'bot'); return; }
+  // One chat: a saved answer comes back at once and works offline.
+  // Anything else, or "Ask for more", goes to the live AI.
+  const saved = localAnswer(query);
+  if (saved) {
+    const m = addMsg(saved, 'bot');
+    if (navigator.onLine) {
+      const more = document.createElement('button');
+      more.className = 'more-btn'; more.textContent = 'Ask for more';
+      more.onclick = () => { more.remove(); askAI(query); };
+      m.appendChild(more);
+    }
+    return;
+  }
+  if (!navigator.onLine) { addMsg("You're offline, and I don't have a saved answer for that. Try again when you're back online.", 'bot'); return; }
+  askAI(query);
+}
+async function askAI(query) {
+  const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   send.disabled = true; input.disabled = true;
   const typing = addMsg('<em>Thinking...</em>', 'bot typing');
   try {
@@ -1702,7 +1867,7 @@ async function sendChat() {
     const text = data.content?.map(c=>c.text||'').join('') || 'Sorry, no response received.';
     typing.classList.remove('typing'); typing.innerHTML = text;
   } catch(e) {
-    typing.classList.remove('typing'); typing.innerHTML = 'Could not reach AI — switch to <strong>Built-in Q&A</strong> for an offline answer.';
+    typing.classList.remove('typing'); typing.innerHTML = "Couldn't reach the AI just now. Try again in a minute.";
   }
   send.disabled = false; input.disabled = false; input.focus();
 }
@@ -1995,11 +2160,7 @@ function renderThisWeek(justCheckedIn) {
 // goals, private notes, and small celebrations. All of it stays on this phone.
 
 function getDadName() { return localStorage.getItem('dad-name') || 'Dad'; }
-function saveDadName() {
-  const v = document.getElementById('dad-name-input').value.trim();
-  localStorage.setItem('dad-name', v || 'Dad');
-  renderDadPage();
-}
+
 
 // Weeks with a "Did it", oldest first, and the longest run of back-to-back weeks.
 function doneWeeks() { return Object.keys(getWeeklyDone()).sort(); }
@@ -2154,11 +2315,7 @@ function renderDadPage(justCheckedIn) {
   el.innerHTML = `
     <div class="card ga">
       <div class="card-head"><span class="lbl g">Hi, ${escHtml(name)}</span>
-        <button class="refresh-btn" onclick="document.getElementById('dad-name-edit').style.display='flex'"><i class="ti ti-pencil"></i> Name</button></div>
-      <div id="dad-name-edit" style="display:none;gap:8px;margin-bottom:10px">
-        <input class="form-input" id="dad-name-input" value="${escHtml(name === 'Dad' ? '' : name)}" placeholder="Your first name" />
-        <button class="save-btn" onclick="saveDadName()">Save</button>
-      </div>
+        <button class="refresh-btn" onclick="showTab('settings')"><i class="ti ti-settings"></i> Settings</button></div>
       <div class="dad-stats">
         <div><p class="dad-stat">${s.recent}<span>/4</span></p><p class="dad-stat-lbl">last 4 weeks</p></div>
         <div><p class="dad-stat">${total}</p><p class="dad-stat-lbl">weeks done</p></div>
@@ -2846,6 +3003,7 @@ document.getElementById('visit-date').value = new Date().toISOString().split('T'
 document.getElementById('med-date').value = new Date().toISOString().split('T')[0];
 document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
 setParent(currentParent);
+renderAskIdeas();
 showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
 updateHeader();
 showTab('thisweek');
