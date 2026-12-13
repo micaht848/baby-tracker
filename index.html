@@ -238,6 +238,19 @@
     .pack-text { font-size:13px; color:var(--text); flex:1; }
     .pack-text.done { text-decoration:line-through; color:var(--text3); }
     .pack-category { font-size:10px; color:var(--text3); margin-left:auto; flex-shrink:0; }
+    .pack-text { cursor:text; }
+    .pack-src { font-size:10px; color:var(--text3); border:0.5px solid var(--border2); border-radius:4px; padding:0 4px; margin-left:4px; }
+    .pack-btn { background:none; border:none; color:var(--text3); width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; flex-shrink:0; }
+    .pack-btn-gap { width:32px; flex-shrink:0; }
+    .sq.sq-on { background:var(--green); color:#0B1F12; border-color:var(--green); }
+    .seg.seg-4 { grid-template-columns:1fr 1fr; }
+    .potty-week { display:flex; gap:6px; align-items:flex-end; }
+    .potty-day { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; color:var(--text3); }
+    .potty-bar { width:100%; height:56px; background:var(--bg4); border-radius:6px; display:flex; flex-direction:column-reverse; overflow:hidden; }
+    .potty-bar .pb-win { background:var(--green); display:block; }
+    .potty-bar .pb-acc { background:#8A7A3A; display:block; }
+    .pb-key { display:inline-block; width:9px; height:9px; border-radius:2px; margin:0 3px 0 6px; vertical-align:middle; }
+    .pb-key.win { background:var(--green); } .pb-key.acc { background:#8A7A3A; }
 
     /* MOOD LOG */
     .mood-row { display:flex; gap:8px; margin-bottom:8px; justify-content:space-between; }
@@ -737,13 +750,16 @@
 
     <!-- PACKING LIST -->
     <div id="packing" class="section">
-      <p class="section-title">Packing list</p>
-      <p class="section-sub" id="packing-sub">What to have ready at your house — age 2</p>
-      <div style="display:flex;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap">
-        <button class="refresh-btn" onclick="resetPacking()"><i class="ti ti-refresh"></i> Reset list</button>
-        <button class="refresh-btn" onclick="checkAllPacking()"><i class="ti ti-check"></i> Check all</button>
-      </div>
-      <div class="card" id="packing-list"></div>
+      <p class="section-title">Pack</p>
+      <p class="section-sub">Your lists. Tap an item to edit it.</p>
+      <div id="packing-content"></div>
+    </div>
+
+    <!-- POTTY -->
+    <div id="potty" class="section">
+      <p class="section-title">Potty</p>
+      <p class="section-sub">Where he is, a quick log, and what the AAP suggests</p>
+      <div id="potty-content"></div>
     </div>
 
     <!-- MOOD LOG -->
@@ -1244,7 +1260,6 @@ function setAgeBand(band, silent) {
   document.getElementById('tips-sub').textContent = 'AI tips for age ' + band;
   document.getElementById('tips-lbl').textContent = 'Age ' + band + ' · tips';
   document.getElementById('home-sub').textContent = 'AI recommendations for age ' + band;
-  document.getElementById('packing-sub').textContent = 'What to have ready at your house — age ' + band;
   renderMilestones();
   renderPacking();
   if (!silent) loadTab(activeTab);
@@ -1258,7 +1273,7 @@ const TAB_GROUPS = {
     ['malachi-hub','ti-mood-kid','Malachi'],
     ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
     ['meds','ti-pill','Meds'], ['sick','ti-thermometer','Sick day'], ['vaccines','ti-vaccine','Vaccines'],
-    ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
+    ['potty','ti-toilet-paper','Potty'], ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
   ],
   plan: [
     ['plan-hub','ti-calendar-event','Plan'], ['play','ti-puzzle','Play'], ['meals','ti-tools-kitchen-2','Meals'], ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar']
@@ -1277,7 +1292,7 @@ const BACK_TO = { settings:'dad' };
 const HUB_TEXT = {
   milestones:'CDC checkpoints for his age', growth:'Height and weight over time', doctor:'Visits, questions and the visit report',
   meds:'What you gave him and when', sick:'Fever, symptoms and doses', vaccines:'Shots done and coming up',
-  packing:'What to have ready', emergency:'Poison control, saved contacts, insurance',
+  potty:'Readiness, a quick log and tips', packing:'Your lists for the bag, trips and visits', emergency:'Poison control, saved contacts, insurance',
   play:'One easy idea a day', meals:'A week of meals and a grocery list', bedtime:"Tonight's routine and how he slept",
   calendar:'Snap a flyer or add an event'
 };
@@ -1301,6 +1316,8 @@ function hubSummary(id) {
     if (id === 'meds' && meds.length) { const m = latest(meds); return `Last: ${escHtml(m.name)} · ${day(m.date)}`; }
     if (id === 'sick') { const sd = activeSickDay(); if (sd) return `In progress since ${fmtDay(sd.start)}`; }
     if (id === 'vaccines') { const due = shotsDue(); return due.length ? `Due now: ${due.map(escHtml).join(', ')}` : 'Nothing due right now'; }
+    if (id === 'potty') return pottySummary();
+    if (id === 'packing') { const ls = getPackLists(); return `${ls.length} lists · ${ls.map(l => l.name).slice(0, 3).join(', ')}`; }
     if (id === 'emergency' && contacts.length) return `${contacts.length} saved contact${contacts.length > 1 ? 's' : ''} · Poison control`;
     if (id === 'calendar') { const e = upcomingEvents(30)[0]; if (e) return `Next: ${escHtml(e.title)} · ${fmtDay(parseLocalDate(e.date))}`; }
   } catch (e) { /* fall back to the plain description */ }
@@ -1350,6 +1367,8 @@ function showTab(tab) {
   if (tab === 'dad') renderDadPage();
   if (tab === 'sick') renderSickDay();
   if (tab === 'vaccines') renderVaccines();
+  if (tab === 'potty') renderPotty();
+  if (tab === 'packing') renderPacking();
   if (tab === 'doctor') { const q = document.getElementById('visit-questions'); if (q && !q.value) q.value = localStorage.getItem('visit-questions') || ''; }
   if (tab === 'play') renderPlayPlan();
   if (tab === 'meals') renderMeals();
@@ -1358,7 +1377,7 @@ function showTab(tab) {
   // The age picker only matters for age-based content, so hide it elsewhere.
   document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) ? '' : 'none';
 }
-const AGE_TABS = ['milestones','packing','research','toys','tips','home'];
+const AGE_TABS = ['milestones','research','toys','tips','home'];
 
 function spin() { return '<div class="ai-loading"><div class="dots"><span></span><span></span><span></span></div>Loading...</div>'; }
 
@@ -1720,31 +1739,273 @@ function renderMeds() {
     </div>`).join('');
 }
 
-// ── PACKING LIST ──────────────────────────────
-function getPackingState() { return JSON.parse(localStorage.getItem('packing-' + currentBand) || '{}'); }
-function savePackingState(s) { localStorage.setItem('packing-' + currentBand, JSON.stringify(s)); }
-function renderPacking() {
-  const items = PACKING_LISTS[currentBand] || [];
-  const state = getPackingState();
-  const cats = [...new Set(items.map(i => i.cat))];
-  const list = document.getElementById('packing-list');
-  list.innerHTML = cats.map(cat => {
-    const catItems = items.filter(i => i.cat === cat);
-    return `<div class="section-divider">${cat}</div>` + catItems.map((item, rawIdx) => {
-      const idx = items.indexOf(item);
-      const done = state[idx] || false;
-      return `<div class="pack-item">
-        <div class="pack-check${done ? ' done' : ''}" onclick="togglePack(${idx})"><i class="ti ti-check"></i></div>
-        <div class="pack-text${done ? ' done' : ''}">${item.text}</div>
-        <div class="pack-category">${item.cat}</div>
-      </div>`;}).join('');
-  }).join('');
+// ── PACK LISTS ────────────────────────────────
+// Your own saved lists (Daily bag, Overnight, Doctor visit, Car, At my house). Each starts
+// from suggestions for his age and potty stage, and you can add, edit, reorder and delete.
+// Items marked auto:'potty' are swapped when his potty stage changes, unless you edited them.
+const HC_URL = 'https://www.healthychildren.org/English/';
+const PACK_SRC = {
+  sun: ['AAP: Sun safety', HC_URL + 'safety-prevention/at-play/Pages/Sun-Safety.aspx'],
+  fever: ['AAP: Fever, when to call the pediatrician', HC_URL + 'health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx']
+};
+function pottyPackItems(kind) {
+  const stage = getPottyStage();
+  const lists = {
+    none: ['Diapers and wipes', 'Diaper cream', 'Changing pad'],
+    starting: ['Underwear (4 or more)', 'Pull-ups for naps and car rides', 'Travel potty seat', 'Wet bag for wet clothes', 'Wipes', 'Extra pants and socks'],
+    day: ['Spare underwear (2)', 'Pull-up or diaper for sleep', 'Travel potty seat', 'Wet bag for wet clothes'],
+    night: ['Spare underwear']
+  };
+  let items = lists[stage] || lists.none;
+  if (kind === 'doctor' || kind === 'car') items = items.slice(0, 2).concat(stage === 'starting' && kind === 'car' ? ['Travel potty seat'] : []);
+  if (kind === 'overnight' && stage === 'night') items = items.concat(['Waterproof mattress pad, just in case']);
+  return items.map(text => ({ text, auto:'potty' }));
 }
-function togglePack(idx) { const s = getPackingState(); s[idx] = !s[idx]; savePackingState(s); renderPacking(); }
-function resetPacking() { savePackingState({}); renderPacking(); }
-function checkAllPacking() {
-  const items = PACKING_LISTS[currentBand] || [], s = {};
-  items.forEach((_, i) => { s[i] = true; }); savePackingState(s); renderPacking();
+const PACK_KINDS = [
+  ['daily', 'Daily bag'], ['overnight', 'Overnight'], ['doctor', 'Doctor visit'], ['car', 'Car'], ['home', 'At my house']
+];
+function packSuggestions(kind) {
+  const band = realBand(), little = band === '2';
+  const potty = pottyPackItems(kind);
+  const s = {
+    daily: [...potty, { text:'Change of clothes' }, { text:'Water bottle' }, { text:'Snacks' }, { text:'Comfort item' },
+      { text:'Sunscreen (SPF 15 or higher)', src:'sun' }, { text:'Hat with a brim', src:'sun' }, { text:'Hand wipes' }, { text:'Small toy or book' }],
+    overnight: [...potty, { text:'Pajamas' }, { text:'Clothes for each day, plus one extra' }, { text:'Toothbrush and toothpaste' },
+      { text:'Comfort item' }, { text:'Bedtime book' }, { text:'Night-light' }, { text:'His medicines, if he takes any' },
+      { text:'Thermometer', src:'fever' }, ...(little ? [{ text:'Sound machine or app' }] : [])],
+    doctor: [{ text:'Insurance card' }, { text:'Visit report (from Doctor)' }, { text:'Your questions' }, { text:'List of his medicines' },
+      ...potty, { text:'Snack and water' }, { text:'Small toy or book' }],
+    car: [{ text:'Water bottle' }, { text:'Snacks' }, { text:'Wipes and paper towels' }, { text:'Bag for trash or car sickness' },
+      { text:'Books or small toys' }, ...potty],
+    home: [...potty, ...(PACKING_LISTS[band] || []).filter(i => !/diaper|pull-up|underwear/i.test(i.text))
+      .map(i => /sunscreen/i.test(i.text) ? { text:'Sunscreen (SPF 15 or higher)', src:'sun' } : /thermometer/i.test(i.text) ? { text:'Thermometer', src:'fever' } : { text:i.text })]
+  };
+  return s[kind] || [];
+}
+function packId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function newPackItem(x) { return { id: packId(), text: x.text, done: false, ...(x.src ? { src: x.src } : {}), ...(x.auto ? { auto: x.auto } : {}) }; }
+function getPackLists() {
+  let lists = getJSON('pack-lists', null);
+  if (!lists) {
+    lists = PACK_KINDS.map(([kind, name]) => ({ id: kind, kind, name, items: packSuggestions(kind).map(newPackItem) }));
+    // Keep ticks from the old fixed list on "At my house".
+    const old = getJSON('packing-' + realBand(), {}), oldItems = PACKING_LISTS[realBand()] || [];
+    const home = lists.find(l => l.kind === 'home');
+    oldItems.forEach((it, i) => { if (old[i]) { const m = home.items.find(x => x.text === it.text); if (m) m.done = true; } });
+    setJSON('pack-lists', lists);
+  }
+  return lists;
+}
+function savePackLists(lists) { setJSON('pack-lists', lists); renderPacking(); }
+let packActive = null, packEditing = null, packConfirmDelete = false;
+function activePackList(lists) {
+  lists = lists || getPackLists();
+  packActive = packActive || localStorage.getItem('pack-active') || (lists[0] && lists[0].id);
+  return lists.find(l => l.id === packActive) || lists[0];
+}
+// When his potty stage changes, swap the potty items you haven't edited.
+function refreshPottyPackItems() {
+  const lists = getJSON('pack-lists', null);
+  if (!lists) return;
+  lists.forEach(l => {
+    const at = l.items.findIndex(i => i.auto === 'potty');
+    const kept = l.items.filter(i => i.auto !== 'potty');
+    if (at < 0 && !l.kind) return;
+    const fresh = l.kind ? pottyPackItems(l.kind).filter(p => !kept.some(k => k.text.toLowerCase() === p.text.toLowerCase())).map(newPackItem) : [];
+    kept.splice(at < 0 ? 0 : Math.min(at, kept.length), 0, ...fresh);
+    l.items = kept;
+  });
+  setJSON('pack-lists', lists);
+}
+function renderPacking() {
+  const el = document.getElementById('packing-content');
+  if (!el) return;
+  const lists = getPackLists(), list = activePackList(lists);
+  if (!list) { el.innerHTML = ''; return; }
+  const have = new Set(list.items.map(i => i.text.toLowerCase()));
+  const sugg = list.kind ? packSuggestions(list.kind).filter(x => !have.has(x.text.toLowerCase())) : [];
+  const srcs = [...new Set(list.items.filter(i => i.src).map(i => i.src))];
+  const done = list.items.filter(i => i.done).length;
+  el.innerHTML = `
+    <div class="chip-row">
+      ${lists.map(l => `<button class="sq${l.id === list.id ? ' sq-on' : ''}" onclick="pickPackList('${l.id}')">${escHtml(l.name)}</button>`).join('')}
+      <button class="sq" onclick="addPackList()"><i class="ti ti-plus"></i> New list</button>
+    </div>
+    <div class="card">
+      <div class="card-head" style="margin-bottom:6px">
+        ${packEditing === 'name'
+          ? `<input class="form-input" id="pack-name" value="${escHtml(list.name)}" onkeydown="if(event.key==='Enter')this.blur()" onblur="renamePackList(this.value)" />`
+          : `<span class="lbl g" onclick="packEditing='name';renderPacking();setTimeout(()=>document.getElementById('pack-name').focus(),0)" style="cursor:pointer">${escHtml(list.name)} <i class="ti ti-pencil"></i></span>
+             <span class="weekly-count">${done} of ${list.items.length} packed</span>`}
+      </div>
+      ${list.items.length ? list.items.map((it, i) => `
+        <div class="pack-item">
+          <div class="pack-check${it.done ? ' done' : ''}" onclick="togglePack('${it.id}')" role="checkbox" aria-checked="${it.done}" aria-label="${escHtml(it.text)}"><i class="ti ti-check"></i></div>
+          ${packEditing === it.id
+            ? `<input class="form-input" id="pack-edit" value="${escHtml(it.text)}" onkeydown="if(event.key==='Enter')this.blur()" onblur="editPackItem('${it.id}', this.value)" />`
+            : `<div class="pack-text${it.done ? ' done' : ''}" onclick="packEditing='${it.id}';renderPacking();setTimeout(()=>document.getElementById('pack-edit').focus(),0)">${escHtml(it.text)}${it.src ? ' <span class="pack-src">AAP</span>' : ''}</div>`}
+          ${i ? `<button class="pack-btn" onclick="movePackItem('${it.id}')" aria-label="Move up"><i class="ti ti-arrow-up"></i></button>` : '<span class="pack-btn-gap"></span>'}
+          <button class="pack-btn" onclick="deletePackItem('${it.id}')" aria-label="Remove"><i class="ti ti-x"></i></button>
+        </div>`).join('') : '<p class="empty-state">Nothing on this list yet. Add an item below or tap a suggestion.</p>'}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input class="form-input" id="pack-new" placeholder="Add an item" onkeydown="if(event.key==='Enter')addPackItem()" />
+        <button class="save-btn" style="margin-top:0" onclick="addPackItem()">Add</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="refresh-btn" onclick="clearPackTicks()"><i class="ti ti-refresh"></i> Clear ticks</button>
+        ${lists.length > 1 ? `<button class="refresh-btn" onclick="deletePackList()"><i class="ti ti-trash"></i> ${packConfirmDelete ? 'Tap again to delete this list' : 'Delete list'}</button>` : ''}
+      </div>
+    </div>
+    ${sugg.length ? `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">Suggestions for age ${realBand()}${getPottyStage() !== 'none' ? ' · ' + POTTY_STAGES.find(s => s[0] === getPottyStage())[1].toLowerCase() : ''}</div>
+      <div class="chip-row">${sugg.map((x, i) => `<button class="sq" onclick="addPackSuggestion(${i})"><i class="ti ti-plus"></i> ${escHtml(x.text)}</button>`).join('')}</div>
+    </div>` : ''}
+    <p class="src-line">Potty items follow his potty stage, set on the <a href="#" onclick="showTab('potty');return false">Potty</a> page.
+      ${srcs.length ? 'Items marked AAP: ' + srcs.map(k => `<a href="${PACK_SRC[k][1]}" target="_blank" rel="noopener">${PACK_SRC[k][0]}</a>`).join(', ') + '. ' : ''}Everything else is a tip, not medical advice.</p>`;
+}
+function updatePackList(fn) { const lists = getPackLists(); const l = activePackList(lists); fn(l, lists); savePackLists(lists); }
+function pickPackList(id) { packActive = id; packEditing = null; packConfirmDelete = false; localStorage.setItem('pack-active', id); renderPacking(); }
+function addPackList() {
+  const lists = getPackLists(), id = packId();
+  lists.push({ id, name:'New list', items:[] }); packActive = id; localStorage.setItem('pack-active', id);
+  packEditing = 'name'; savePackLists(lists); setTimeout(() => { const f = document.getElementById('pack-name'); if (f) { f.focus(); f.select(); } }, 0);
+}
+function renamePackList(v) { packEditing = null; updatePackList(l => { if (v.trim()) l.name = v.trim().slice(0, 40); }); }
+function deletePackList() {
+  if (!packConfirmDelete) { packConfirmDelete = true; renderPacking(); return; }
+  packConfirmDelete = false;
+  const lists = getPackLists(), l = activePackList(lists);
+  const rest = lists.filter(x => x.id !== l.id); packActive = rest[0] && rest[0].id; localStorage.setItem('pack-active', packActive || '');
+  savePackLists(rest);
+}
+function togglePack(id) { updatePackList(l => { const it = l.items.find(x => x.id === id); if (it) it.done = !it.done; }); }
+function editPackItem(id, v) {
+  packEditing = null;
+  updatePackList(l => {
+    const it = l.items.find(x => x.id === id); if (!it) return;
+    if (!v.trim()) { l.items = l.items.filter(x => x.id !== id); return; }
+    if (v.trim() !== it.text) { it.text = v.trim().slice(0, 80); delete it.auto; delete it.src; }
+  });
+}
+function movePackItem(id) { updatePackList(l => { const i = l.items.findIndex(x => x.id === id); if (i > 0) [l.items[i - 1], l.items[i]] = [l.items[i], l.items[i - 1]]; }); }
+function deletePackItem(id) { updatePackList(l => { l.items = l.items.filter(x => x.id !== id); }); }
+function addPackItem() {
+  const f = document.getElementById('pack-new'), v = f && f.value.trim();
+  if (!v) return;
+  updatePackList(l => l.items.push(newPackItem({ text: v.slice(0, 80) })));
+  setTimeout(() => { const g = document.getElementById('pack-new'); if (g) g.focus(); }, 0);
+}
+function addPackSuggestion(i) {
+  updatePackList(l => {
+    const have = new Set(l.items.map(x => x.text.toLowerCase()));
+    const x = packSuggestions(l.kind).filter(s => !have.has(s.text.toLowerCase()))[i];
+    if (x) l.items.push(newPackItem(x));
+  });
+}
+function clearPackTicks() { updatePackList(l => l.items.forEach(x => { x.done = false; })); }
+
+// ── POTTY ─────────────────────────────────────
+// His potty stage, the AAP's readiness signs, a one-tap log and AAP tips. The AAP advises
+// precise praise rather than treats or rewards, so there is no sticker chart.
+const POTTY_STAGES = [['none', 'Not started'], ['starting', 'Just starting'], ['day', 'Dry in the day'], ['night', 'Dry day and night']];
+const POTTY_SRC = {
+  ready: ['AAP: The right age to potty train', HC_URL + 'ages-stages/toddler/toilet-training/Pages/the-right-age-to-toilet-train.aspx'],
+  tips: ['AAP: 12 tips to keep potty training positive', HC_URL + 'ages-stages/toddler/toilet-training/Pages/Praise-and-Reward-Your-Childs-Success.aspx'],
+  stages: ['AAP: Stages of toilet training', HC_URL + 'ages-stages/toddler/toilet-training/Pages/Stages-of-Toilet-Training-Different-Skills-Different-Schedules.aspx'],
+  accidents: ['AAP: Are accidents normal?', HC_URL + 'tips-tools/ask-the-pediatrician/Pages/Are-accidents-normal-or-the-sign-of-a-problem.aspx']
+};
+const POTTY_READY = [
+  'Stays dry at least 2 hours at a time during the day, or is dry after naps',
+  'Shows signs he is about to pee or poop, like grunting, freezing or squatting',
+  'Can follow simple instructions',
+  'Can walk to and from the bathroom and help undress himself',
+  "Doesn't like being in a wet diaper and wants to be changed",
+  'Asks to use the toilet or potty chair',
+  'Asks to wear big-kid underwear'
+];
+const POTTY_TIPS = [
+  ['Use plain, positive words for pee, poop and body parts. Skip words like "dirty" or "stinky".', 'tips'],
+  ['Pick a small potty chair where his feet reach the floor. A book or toy can make sitting fun.', 'tips'],
+  ['Let him see you use the toilet and wash your hands.', 'tips'],
+  ['Make the potty part of the routine, like first thing in the morning.', 'tips'],
+  ['Praise exactly what he did ("You felt it coming and went to the potty!"). The AAP advises against treats, prizes and punishment.', 'tips'],
+  ['Stay calm about accidents and let him help clean up. Daytime accidents are normal, even at 3 or 4.', 'accidents'],
+  ['Staying dry at night usually comes months or years after daytime training. Bedwetting is common through age 5.', 'stages'],
+  ['If accidents are frequent and not getting better, talk with his doctor.', 'accidents']
+];
+const POTTY_KINDS = { pee:['Pee in the potty','ti-droplet'], poop:['Poop in the potty','ti-poo'], accident:['Accident','ti-x'] };
+function getPottyStage() { return localStorage.getItem('potty-stage') || 'none'; }
+function setPottyStage(s) {
+  localStorage.setItem('potty-stage', s);
+  refreshPottyPackItems(); renderPotty(); renderPacking();
+}
+function getPottyLog() { return getJSON('potty-log', []); }
+function logPotty(kind) {
+  const log = getPottyLog(); log.unshift({ at: new Date().toISOString(), kind, parent: currentParent });
+  setJSON('potty-log', log.slice(0, 2000)); renderPotty();
+}
+function undoPotty() { const log = getPottyLog(); log.shift(); setJSON('potty-log', log); renderPotty(); }
+function togglePottyReady(i) { const r = getJSON('potty-ready', {}); r[i] = !r[i]; setJSON('potty-ready', r); renderPotty(); }
+function pottyDays(n) {
+  const log = getPottyLog(), out = [];
+  for (let d = n - 1; d >= 0; d--) {
+    const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - d);
+    const next = new Date(day); next.setDate(day.getDate() + 1);
+    const on = log.filter(e => { const t = new Date(e.at); return t >= day && t < next; });
+    out.push({ day, wins: on.filter(e => e.kind !== 'accident').length, accidents: on.filter(e => e.kind === 'accident').length });
+  }
+  return out;
+}
+function pottySummary() {
+  const stage = getPottyStage(), label = POTTY_STAGES.find(s => s[0] === stage)[1];
+  if (stage === 'starting' || stage === 'day') { const t = pottyDays(1)[0]; return `${label} · today ${t.wins} in the potty, ${t.accidents} accident${t.accidents === 1 ? '' : 's'}`; }
+  return label;
+}
+function potSrc(k) { return `<a href="${POTTY_SRC[k][1]}" target="_blank" rel="noopener">${POTTY_SRC[k][0]}</a>`; }
+function renderPotty() {
+  const el = document.getElementById('potty-content');
+  if (!el) return;
+  const stage = getPottyStage(), training = stage === 'starting' || stage === 'day';
+  const ready = getJSON('potty-ready', {}), readyCount = POTTY_READY.filter((_, i) => ready[i]).length;
+  const days = pottyDays(7), max = Math.max(1, ...days.map(d => d.wins + d.accidents));
+  const last = getPottyLog()[0];
+  const readyCard = `
+    <div class="card">
+      <div class="card-head" style="margin-bottom:6px"><span class="lbl g">Signs he's ready</span><span class="weekly-count">${readyCount} of ${POTTY_READY.length}</span></div>
+      <p class="weekly-text" style="margin-bottom:6px">Most kids in the US start between 2 and 3. He doesn't need every sign. Tick the ones you see.</p>
+      ${POTTY_READY.map((t, i) => `<div class="pack-item"><div class="pack-check${ready[i] ? ' done' : ''}" onclick="togglePottyReady(${i})" role="checkbox" aria-checked="${!!ready[i]}"><i class="ti ti-check"></i></div><div class="pack-text">${t}</div></div>`).join('')}
+      <p class="src-line">Source: ${potSrc('ready')}</p>
+    </div>`;
+  el.innerHTML = `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:8px">Where he is now</div>
+      <div class="seg seg-4">${POTTY_STAGES.map(([k, l]) => `<button class="parent-btn${k === stage ? ' active' : ''}" onclick="setPottyStage('${k}')">${l}</button>`).join('')}</div>
+      <p class="set-note">Your Pack lists switch between diapers, training items and underwear to match.</p>
+    </div>
+    ${training ? `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:8px">Log it</div>
+      <div class="checkin-row">${Object.entries(POTTY_KINDS).map(([k, [l, icon]]) => `<button class="checkin-btn" onclick="logPotty('${k}')"><span><i class="ti ${icon}"></i></span>${l}</button>`).join('')}</div>
+      ${last ? `<p class="dad-stat-lbl" style="margin-top:8px">Last: ${POTTY_KINDS[last.kind][0].toLowerCase()} at ${fmtTime(last.at)} · <a href="#" onclick="undoPotty();return false" style="color:var(--text2)">Undo</a></p>` : ''}
+      <div class="lbl" style="margin:14px 0 6px">Last 7 days</div>
+      <div class="potty-week">${days.map(d => `<div class="potty-day" title="${d.wins} in the potty, ${d.accidents} accidents">
+        <div class="potty-bar"><span class="pb-acc" style="height:${d.accidents / max * 100}%"></span><span class="pb-win" style="height:${d.wins / max * 100}%"></span></div>
+        <span>${d.day.toLocaleDateString('en-US', { weekday:'narrow' })}</span></div>`).join('')}</div>
+      <p class="dad-stat-lbl" style="margin-top:6px"><span class="pb-key win"></span> in the potty <span class="pb-key acc"></span> accidents</p>
+    </div>
+    <div class="card ga">
+      <div class="lbl g" style="margin-bottom:6px">Praise, not prizes</div>
+      <p class="weekly-text">Say exactly what he did: "You stopped playing and went to the potty all by yourself!" The AAP suggests precise praise instead of treats, stickers or punishment, so the win feels like his.</p>
+      <p class="src-line">Source: ${potSrc('tips')}</p>
+    </div>` : ''}
+    ${stage === 'none' || stage === 'starting' ? readyCard : ''}
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">What helps</div>
+      ${POTTY_TIPS.map(([t]) => `<p class="weekly-text">• ${t}</p>`).join('')}
+      <p class="src-line">Sources: ${potSrc('tips')}, ${potSrc('accidents')}, ${potSrc('stages')}. Not a substitute for your doctor's advice.</p>
+    </div>
+    ${stage === 'day' || stage === 'night' ? readyCard.replace("Signs he's ready", 'Readiness signs') : ''}`;
 }
 
 // ── MOOD LOG (Supabase) ───────────────────────
@@ -2033,6 +2294,13 @@ function malachiContext() {
   const recentMeds = meds.filter(m => daysAgo(parseLocalDate(m.date)) <= 30);
   if (recentMeds.length) lines.push('Medicine in the last 30 days: ' + [...new Set(recentMeds.map(m =>
     m.name + (m.reason ? ' for ' + clip(m.reason, 30) : '')))].slice(0, 5).join('; ') + '.');
+
+  // Potty training.
+  const ps = getPottyStage();
+  if (ps !== 'none') {
+    const wk = pottyDays(7), wins = wk.reduce((n, d) => n + d.wins, 0), acc = wk.reduce((n, d) => n + d.accidents, 0);
+    lines.push(`Potty: ${POTTY_STAGES.find(x => x[0] === ps)[1].toLowerCase()}` + (wins + acc ? `; last 7 days ${wins} in the potty, ${acc} accidents` : '') + '.');
+  }
 
   // Latest growth.
   const g = [...growthData].filter(x => x.height || x.weight).sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
@@ -2365,6 +2633,7 @@ function renderThisWeek(justCheckedIn) {
       <button class="quick-btn" onclick="quickAdd('mood','mood-note')"><i class="ti ti-mood-smile"></i>Mood</button>
       <button class="quick-btn" onclick="quickAdd('growth','growth-height')"><i class="ti ti-ruler"></i>Growth</button>
       <button class="quick-btn" onclick="quickAdd('meds','med-name')"><i class="ti ti-pill"></i>Medicine</button>
+      ${['starting','day'].includes(getPottyStage()) ? `<button class="quick-btn" onclick="showTab('potty')"><i class="ti ti-toilet-paper"></i>Potty</button>` : ''}
     </div>`;
 
   const late = lateMilestone();
@@ -3045,8 +3314,20 @@ function renderMeals() {
 }
 
 // ── BEDTIME ───────────────────────────────────
-const DEFAULT_BED_STEPS = ['Bath','Pajamas','Brush teeth','Book','Song','Lights out'];
-function getBedSteps() { return getJSON('bed-steps', DEFAULT_BED_STEPS); }
+const DEFAULT_BED_STEPS = ['Bath','Pajamas','Brush teeth','Turn on lamp','Book','Song','Lights out'];
+function getBedSteps() {
+  const steps = getJSON('bed-steps', DEFAULT_BED_STEPS);
+  // One time: add the lamp step to a routine saved before it existed (before the book, if there is one).
+  if (!localStorage.getItem('bed-lamp-added')) {
+    localStorage.setItem('bed-lamp-added', '1');
+    if (localStorage.getItem('bed-steps') && !steps.some(x => /lamp/i.test(x))) {
+      const at = steps.findIndex(x => /book|story|read/i.test(x));
+      steps.splice(at < 0 ? Math.max(0, steps.length - 1) : at, 0, 'Turn on lamp');
+      setJSON('bed-steps', steps);
+    }
+  }
+  return steps;
+}
 // Tonight's date: before 5 AM still counts as last night.
 function nightKey(d) { d = new Date(d || Date.now()); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return ymd(d); }
 function getSleepLog() { return getJSON('sleep-log', []); }
