@@ -61,6 +61,11 @@
     .weekly-text { font-size:14px; color:var(--text2); line-height:1.55; }
     .weekly-text strong { color:var(--text); }
     .checkin-row { display:flex; gap:6px; }
+    .weekly-streak { font-size:12px; color:var(--amber); margin:-4px 0 6px; }
+    .coming-up .weekly-text { font-size:13px; margin-bottom:3px; }
+    .quick-add { display:flex; gap:6px; margin-bottom:0.75rem; }
+    .quick-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--text2); background:var(--bg3); border:0.5px solid var(--border2); border-radius:12px; cursor:pointer; }
+    .quick-btn span { font-size:20px; }
     .checkin-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--text2); background:var(--bg4); border:0.5px solid var(--border2); border-radius:10px; cursor:pointer; }
     .checkin-btn span { font-size:22px; }
     #thisweek .contact-phone { display:block; margin:6px 0; }
@@ -302,6 +307,8 @@
 
     /* PARENT SELECTOR */
     .parent-bar { background:var(--bg2); padding:6px 1.25rem; border-bottom:0.5px solid var(--border); flex-shrink:0; display:flex; align-items:center; gap:8px; }
+    .parent-switch { display:flex; align-items:center; gap:6px; margin-top:8px; }
+    .parent-switch .parent-btn { padding:3px 10px; font-size:11px; }
     .parent-bar-label { font-size:11px; color:var(--text3); white-space:nowrap; flex-shrink:0; }
     .parent-btn { flex:none; padding:5px 14px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; color:var(--text3); background:var(--bg3); border:0.5px solid var(--border2); border-radius:20px; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
     .parent-btn.active.dad { background:#0a2a4a; color:#0a84ff; border-color:#0a84ff; }
@@ -334,22 +341,21 @@
         </label>
       </div>
     </div>
-    <div class="age-countdown" id="age-countdown"></div>
+    <div class="age-countdown" id="age-countdown" style="display:none"></div>
+    <div class="parent-switch">
+      <span class="parent-bar-label">Logging as</span>
+      <button class="parent-btn dad" id="pbtn-dad" onclick="setParent('dad')">👨 Dad</button>
+      <button class="parent-btn mom" id="pbtn-mom" onclick="setParent('mom')">👩 Mom</button>
+      <span id="parent-indicator" style="display:none"></span>
+    </div>
   </div>
 
-  <div class="age-selector">
+  <div class="age-selector" id="age-selector">
     <span class="age-selector-label">Age:</span>
     <button class="age-btn" onclick="setAgeBand('2')" id="band-2">Age 2</button>
     <button class="age-btn" onclick="setAgeBand('3')" id="band-3">Age 3</button>
     <button class="age-btn" onclick="setAgeBand('4')" id="band-4">Age 4</button>
     <button class="age-btn" onclick="setAgeBand('5')" id="band-5">Age 5</button>
-  </div>
-
-  <div class="parent-bar">
-    <span class="parent-bar-label">Logging as:</span>
-    <button class="parent-btn dad" id="pbtn-dad" onclick="setParent('dad')">👨 Dad</button>
-    <button class="parent-btn mom" id="pbtn-mom" onclick="setParent('mom')">👩 Mom</button>
-    <span id="parent-indicator" style="font-size:11px;color:var(--text3);margin-left:4px"></span>
   </div>
 
   <nav class="nav nav-groups">
@@ -364,8 +370,7 @@
 
     <!-- THIS WEEK -->
     <div id="thisweek" class="section active">
-      <p class="section-title">This week with Malachi</p>
-      <p class="section-sub">One thing to know, one thing to do, one thing to ask</p>
+      <p class="section-title" style="margin-bottom:12px">This week with Malachi</p>
       <div id="thisweek-content"></div>
     </div>
 
@@ -671,7 +676,7 @@ const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
 const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
 const MEMORIES_API = SUPABASE_URL + '/rest/v1/memories';
 
-const BIRTH = new Date('2024-06-15');
+const BIRTH = new Date(2024, 5, 15); // local date (June 15, 2024)
 let currentBand = '2';
 let activeTab = 'thisweek';
 let chatMode = 'local';
@@ -971,7 +976,10 @@ function showTab(tab) {
   if (tab === 'home') { loadTab('lifestyle'); loadTab('health'); }
   if (tab === 'timeline') renderTimeline();
   if (tab === 'thisweek') renderThisWeek();
+  // The age picker only matters for age-based content, so hide it elsewhere.
+  document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) ? '' : 'none';
 }
+const AGE_TABS = ['milestones','packing','research','toys','tips','home'];
 
 function spin() { return '<div class="ai-loading"><div class="dots"><span></span><span></span><span></span></div>Loading...</div>'; }
 
@@ -1819,6 +1827,63 @@ const SUPPORT_HTML = `
   <a class="contact-phone" href="tel:18009444773"><i class="ti ti-phone"></i> 1-800-944-4773 · Postpartum Support International, help for dads too</a>
   <p class="weekly-text" style="margin-top:8px">Talking to your own doctor is a good step too. In an emergency, call 911.</p>`;
 
+// Weeks with a "Did it" among this week and the 3 before it.
+function weeklyStreak() {
+  const done = getWeeklyDone();
+  let count = 0;
+  for (let i = 0; i < 4; i++) {
+    if (done[weekKey(new Date(Date.now() - i * 7 * 864e5))]) count++;
+  }
+  return { recent: count, total: Object.keys(done).length };
+}
+
+// Well-child checkups recommended by the AAP (Bright Futures) for ages 2 to 5, in months.
+const WELL_VISIT_MONTHS = [24, 30, 36, 48, 60];
+
+function addMonths(d, m) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setMonth(x.getMonth() + m); return x; }
+function shortDate(d) { return d.toLocaleDateString('en-US', { month:'short', day:'numeric' }); }
+function parseLocalDate(s) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s || '')) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+  return new Date(s);
+}
+
+function comingUpItems() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const items = [];
+
+  // Next well-child checkup that hasn't been logged yet.
+  for (const m of WELL_VISIT_MONTHS) {
+    const due = addMonths(BIRTH, m);
+    const logged = visits.some(v => v.type === 'well' && parseLocalDate(v.date) >= addMonths(due, -2));
+    if (logged) continue;
+    if (due < addMonths(today, -3)) continue; // long past, skip
+    const label = m < 36 ? m + '-month' : (m / 12) + '-year';
+    items.push({ icon:'🩺', text: due <= today ? `${label} checkup is due now` : `${label} checkup around ${shortDate(due)}` });
+    break;
+  }
+
+  // Most recent follow-up note from the last 60 days.
+  const recent = visits
+    .filter(v => v.followup && (today - parseLocalDate(v.date)) <= 60 * 864e5)
+    .sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  if (recent) items.push({ icon:'⏰', text: `Follow-up: ${escHtml(recent.followup)} (from ${shortDate(parseLocalDate(recent.date))} visit)` });
+
+  // Birthday countdown.
+  let bday = new Date(today.getFullYear(), BIRTH.getMonth(), BIRTH.getDate());
+  if (bday < today) bday.setFullYear(bday.getFullYear() + 1);
+  const days = Math.round((bday - today) / 864e5);
+  const turns = bday.getFullYear() - BIRTH.getFullYear();
+  items.push({ icon:'🎂', text: days === 0 ? `Happy birthday! Malachi turns ${turns} today` :
+    `Turns ${turns} on ${shortDate(bday)} · ${days <= 45 ? 'in ' + days + ' days' : 'in about ' + Math.round(days / 30.4) + ' months'}` });
+  return items;
+}
+
+function quickAdd(tab, fieldId) {
+  showTab(tab);
+  const f = document.getElementById(fieldId);
+  if (f) setTimeout(() => f.focus(), 50);
+}
+
 function renderThisWeek(justCheckedIn) {
   const el = document.getElementById('thisweek-content');
   if (!el) return;
@@ -1826,10 +1891,12 @@ function renderThisWeek(justCheckedIn) {
   const wk = weekKey(new Date());
   const doneThisWeek = getWeeklyDone()[wk];
   const weekLabel = new Date(wk + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  const streak = weeklyStreak();
 
   let html = `
     <div class="card ga">
       <div class="card-head"><span class="lbl g">Week of ${weekLabel}</span><span class="weekly-count">${idx + 1} of ${NUDGES.length}</span></div>
+      ${streak.total ? `<p class="weekly-streak">🔥 You did ${streak.recent} of the last 4 weeks</p>` : ''}
       <p class="weekly-title">${escHtml(n.title)}</p>
       <div class="weekly-block"><div class="lbl b">Know</div><p class="weekly-text">${escHtml(n.know)}</p></div>
       <div class="weekly-block"><div class="lbl a">Do · 10 minutes</div><p class="weekly-text">${escHtml(n.do)}</p></div>
@@ -1853,6 +1920,18 @@ function renderThisWeek(justCheckedIn) {
       <div id="weekly-photo-preview"></div>
     </div>`;
   }
+
+  html += `
+    <div class="card coming-up">
+      <div class="lbl g" style="margin-bottom:6px">Coming up</div>
+      ${comingUpItems().map(i => `<p class="weekly-text">${i.icon} ${i.text}</p>`).join('')}
+    </div>
+    <div class="quick-add">
+      <button class="quick-btn" onclick="quickAdd('journal','journal-input')"><span>📝</span>Memory</button>
+      <button class="quick-btn" onclick="quickAdd('mood','mood-note')"><span>🙂</span>Mood</button>
+      <button class="quick-btn" onclick="quickAdd('growth','growth-height')"><span>📏</span>Growth</button>
+      <button class="quick-btn" onclick="quickAdd('meds','med-name')"><span>💊</span>Medicine</button>
+    </div>`;
 
   const late = lateMilestone();
   if (late) {
@@ -1917,7 +1996,7 @@ updateHeader();
 showTab('thisweek');
 loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
 loadGrowth();
-loadVisits();
+loadVisits().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
 loadMeds();
 loadMoods();
 loadMemories();
