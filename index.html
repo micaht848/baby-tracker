@@ -2295,6 +2295,13 @@ function malachiContext() {
   if (recentMeds.length) lines.push('Medicine in the last 30 days: ' + [...new Set(recentMeds.map(m =>
     m.name + (m.reason ? ' for ' + clip(m.reason, 30) : '')))].slice(0, 5).join('; ') + '.');
 
+  // Potty training.
+  const ps = getPottyStage();
+  if (ps !== 'none') {
+    const wk = pottyDays(7), wins = wk.reduce((n, d) => n + d.wins, 0), acc = wk.reduce((n, d) => n + d.accidents, 0);
+    lines.push(`Potty: ${POTTY_STAGES.find(x => x[0] === ps)[1].toLowerCase()}` + (wins + acc ? `; last 7 days ${wins} in the potty, ${acc} accidents` : '') + '.');
+  }
+
   // Latest growth.
   const g = [...growthData].filter(x => x.height || x.weight).sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
   if (g) lines.push(`Last measured ${g.date}:` + (g.height ? ` ${g.height} in tall` : '') + (g.weight ? `${g.height ? ',' : ''} ${g.weight} lb` : '') + '.');
