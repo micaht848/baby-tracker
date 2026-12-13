@@ -332,6 +332,31 @@
     .filter-btn.active { background:var(--green-dim); color:var(--green); border-color:var(--green); }
     .empty-state { font-size:13px; color:var(--text3); padding:8px 0; line-height:1.6; }
     .section-divider { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; font-weight:500; margin:12px 0 8px; }
+
+    /* ── Family tools (sick day, vaccines, report, plan tab) ── */
+    .report-title { font-family:'Fraunces',serif; font-size:18px; color:var(--text); margin-bottom:2px; }
+    .report-row { padding:9px 0; border-top:0.5px solid var(--border); }
+    .report-k { font-size:10px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text3); font-weight:500; margin-bottom:3px; }
+    .report-v { font-size:13px; color:var(--text); line-height:1.6; }
+    .meal-day { padding:10px 0; border-top:0.5px solid var(--border); font-size:13px; line-height:1.6; color:var(--text); }
+    .meal-day:first-child { border-top:none; }
+    .meal-day b { color:var(--text2); font-weight:500; }
+    .grocery-item { display:flex; gap:10px; align-items:center; padding:7px 0; font-size:13px; color:var(--text); cursor:pointer; border-top:0.5px solid var(--border); }
+    .grocery-item.got { color:var(--text3); text-decoration:line-through; }
+    .chip-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+    .sick-entry { display:flex; gap:10px; padding:7px 0; border-top:0.5px solid var(--border); font-size:13px; color:var(--text); }
+    .sick-entry .t { color:var(--text3); min-width:64px; }
+    .warn-box { background:rgba(255,69,58,0.12); border:0.5px solid var(--red); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--text); line-height:1.55; margin-bottom:10px; }
+    .nav-groups .group-btn { padding:12px 4px; font-size:12px; }
+    @media print {
+      body.printing-report .header, body.printing-report .nav, body.printing-report .nav-groups,
+      body.printing-report #subnav, body.printing-report .no-print { display:none !important; }
+      body.printing-report .section { display:none !important; }
+      body.printing-report #doctor { display:block !important; }
+      body.printing-report #doctor > *:not(#visit-report-card) { display:none !important; }
+      body.printing-report #visit-report { display:block !important; }
+      body.printing-report, body.printing-report * { background:#fff !important; color:#000 !important; border-color:#ccc !important; }
+    }
   </style>
 </head>
 <body>
@@ -372,6 +397,7 @@
   <nav class="nav nav-groups">
     <button class="nav-btn group-btn active" data-group="week" onclick="showGroup('week')"><i class="ti ti-home"></i>Home</button>
     <button class="nav-btn group-btn" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-user"></i>Malachi</button>
+    <button class="nav-btn group-btn" data-group="plan" onclick="showGroup('plan')"><i class="ti ti-calendar-event"></i>Plan</button>
     <button class="nav-btn group-btn" data-group="story" onclick="showGroup('story')"><i class="ti ti-timeline"></i>Story</button>
     <button class="nav-btn group-btn" data-group="ask" onclick="showGroup('ask')"><i class="ti ti-message-question"></i>Ask</button>
   </nav>
@@ -468,6 +494,17 @@
           <div><div class="form-label">Notes / what doctor said</div><textarea class="form-textarea" id="visit-notes" rows="3" placeholder="Growth looks great, ear infection, follow up in 2 weeks..."></textarea></div>
           <div><div class="form-label">Follow-up needed</div><input class="form-input" type="text" id="visit-followup" placeholder="e.g. Recheck ears in 2 weeks" /></div>
           <button class="add-btn blue" onclick="addVisit()"><i class="ti ti-plus"></i> Save visit</button>
+        </div>
+      </div>
+      <div class="card ga" id="visit-report-card">
+        <div class="card-head"><span class="lbl g">Visit report</span></div>
+        <p class="weekly-text no-print" style="margin-bottom:10px">One page for the doctor: growth, milestones, meds, sick days, vaccines and your questions.</p>
+        <div class="form-label no-print">Questions for the doctor</div>
+        <textarea class="j-textarea no-print" id="visit-questions" rows="3" oninput="saveVisitQuestions()" placeholder="One per line"></textarea>
+        <button class="save-btn no-print" style="margin-top:8px" onclick="toggleVisitReport()"><i class="ti ti-file-text"></i> Show report</button>
+        <div id="visit-report" style="display:none;margin-top:12px">
+          <div id="visit-report-body"></div>
+          <button class="ms-tool-btn no-print" style="margin-top:10px" onclick="printVisitReport()"><i class="ti ti-printer"></i> Print or save as PDF</button>
         </div>
       </div>
       <div class="card">
@@ -628,6 +665,49 @@
         <p class="section-sub" style="margin-bottom:8px">Everything is saved on this phone only. Download a backup file now and then so nothing is lost.</p>
         <button class="save-btn" onclick="downloadBackup()">Download backup</button>
       </div>
+    </div>
+
+
+    <!-- SICK DAY -->
+    <div id="sick" class="section">
+      <p class="section-title">Sick day</p>
+      <p class="section-sub">Fever, symptoms and doses on one timeline</p>
+      <div id="sick-content"></div>
+    </div>
+
+    <!-- VACCINES -->
+    <div id="vaccines" class="section">
+      <p class="section-title">Vaccines</p>
+      <p class="section-sub">AAP schedule for ages 2 to 6. Tick each shot as he gets it</p>
+      <div id="vaccines-content"></div>
+    </div>
+
+    <!-- PLAY PLAN -->
+    <div id="play" class="section">
+      <p class="section-title">Play plan</p>
+      <p class="section-sub">One easy idea a day, built around what he loves</p>
+      <div id="play-content"></div>
+    </div>
+
+    <!-- MEALS -->
+    <div id="meals" class="section">
+      <p class="section-title">Meals</p>
+      <p class="section-sub">A week of family meals plus a grocery list</p>
+      <div id="meals-content"></div>
+    </div>
+
+    <!-- BEDTIME -->
+    <div id="bedtime" class="section">
+      <p class="section-title">Bedtime</p>
+      <p class="section-sub">Tonight's routine and how he slept</p>
+      <div id="bedtime-content"></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div id="calendar" class="section">
+      <p class="section-title">Calendar</p>
+      <p class="section-sub">Snap a flyer or add an event</p>
+      <div id="calendar-content"></div>
     </div>
 
     <!-- EMERGENCY / SOS -->
@@ -959,7 +1039,11 @@ const TAB_GROUPS = {
   week: [['thisweek','ti-calendar-week','This week'], ['dad','ti-user','Dad']],
   malachi: [
     ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
-    ['meds','ti-pill','Meds'], ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
+    ['meds','ti-pill','Meds'], ['sick','ti-thermometer','Sick day'], ['vaccines','ti-vaccine','Vaccines'],
+    ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
+  ],
+  plan: [
+    ['play','ti-puzzle','Play'], ['meals','ti-tools-kitchen-2','Meals'], ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar']
   ],
   story: [
     ['timeline','ti-timeline','Story'], ['journal','ti-notebook','Journal'], ['mood','ti-mood-smile','Mood']
@@ -969,7 +1053,7 @@ const TAB_GROUPS = {
     ['tips','ti-message-circle','Tips'], ['home','ti-home','Home']
   ]
 };
-const lastTabInGroup = { week:'thisweek', malachi:'milestones', story:'timeline', ask:'chat' };
+const lastTabInGroup = { week:'thisweek', malachi:'milestones', plan:'play', story:'timeline', ask:'chat' };
 
 function groupOf(tab) {
   return Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(t => t[0] === tab));
@@ -994,6 +1078,13 @@ function showTab(tab) {
   if (tab === 'timeline') renderTimeline();
   if (tab === 'thisweek') renderThisWeek();
   if (tab === 'dad') renderDadPage();
+  if (tab === 'sick') renderSickDay();
+  if (tab === 'vaccines') renderVaccines();
+  if (tab === 'doctor') { const q = document.getElementById('visit-questions'); if (q && !q.value) q.value = localStorage.getItem('visit-questions') || ''; }
+  if (tab === 'play') renderPlayPlan();
+  if (tab === 'meals') renderMeals();
+  if (tab === 'bedtime') renderBedtime();
+  if (tab === 'calendar') renderCalendar();
   // The age picker only matters for age-based content, so hide it elsewhere.
   document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) ? '' : 'none';
 }
@@ -1791,6 +1882,18 @@ function comingUpItems() {
     .sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
   if (recent) items.push({ icon:'⏰', text: `Follow-up: ${escHtml(recent.followup)} (from ${shortDate(parseLocalDate(recent.date))} visit)` });
 
+  // Sick day in progress.
+  const sickNow = activeSickDay();
+  if (sickNow) items.unshift({ icon:'🤒', text: `Sick day in progress since ${fmtDay(sickNow.start)}. <a href="#" onclick="showTab('sick');return false">Open log</a>` });
+
+  // Events from the calendar in the next 2 weeks.
+  upcomingEvents(14).slice(0, 2).forEach(e => items.push({ icon:'📅',
+    text: `${escHtml(e.title)} · ${fmtDay(parseLocalDate(e.date))}${e.time ? ', ' + fmtClock(e.time) : ''}` }));
+
+  // Shots due now.
+  const due = shotsDue();
+  if (due.length) items.push({ icon:'💉', text: `Shots due: ${due.map(escHtml).join(', ')}` });
+
   // Birthday countdown.
   let bday = new Date(today.getFullYear(), BIRTH.getMonth(), BIRTH.getDate());
   if (bday < today) bday.setFullYear(bday.getFullYear() + 1);
@@ -2115,6 +2218,606 @@ function renderDadPage(justCheckedIn) {
     </div>
     <p class="dad-stat-lbl" style="text-align:center;margin:4px 0 16px">Weekly email start week: ${localStorage.getItem('weekly-start') || 'not set yet'}</p>`;
 }
+
+// ── SHARED HELPERS FOR THE HEALTH AND PLAN FEATURES ──
+function ymd(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// "14:30" → "2:30 PM"
+function fmtClock(hm) { const [h, m] = String(hm).split(':').map(Number); if (isNaN(h)) return escHtml(hm); return new Date(2000, 0, 1, h, m || 0).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); }
+function fmtTime(d) { return new Date(d).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); }
+function fmtDay(d) { return new Date(d).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }); }
+function getJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch { return fallback; } }
+function setJSON(key, v) { localStorage.setItem(key, JSON.stringify(v)); }
+
+// Calls Claude through the Netlify function. content = a string, or [image, text] parts.
+async function askClaude(content, maxTokens) {
+  const res = await fetch('/.netlify/functions/ai', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ max_tokens: maxTokens || 1500, messages:[{ role:'user', content }] })
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+  return (data.content || []).map(c => c.text || '').join('');
+}
+// Pulls the first JSON object or array out of a reply.
+function parseJSONReply(text) {
+  const start = text.search(/[\[{]/);
+  if (start < 0) throw new Error('no JSON');
+  const open = text[start], close = open === '[' ? ']' : '}';
+  const end = text.lastIndexOf(close);
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+// ── SICK DAY ──────────────────────────────────
+// One "sick day" covers an illness from start to end: temperatures, symptoms and
+// doses on one timeline, with "next dose allowed at" for each medicine.
+const SYMPTOMS = ['Cough','Runny nose','Sore throat','Ear pain','Vomiting','Diarrhea','Rash','Not drinking','Very tired','Fussy'];
+const CALL_DOCTOR_SIGNS = [
+  'Temperature above 104°F more than once',
+  'Fever for more than 3 days',
+  'Looks very ill, unusually drowsy or very fussy',
+  'Stiff neck, severe headache, severe sore throat or severe ear pain',
+  'Unexplained rash, or repeated vomiting or diarrhea',
+  'Still seems sick after the fever comes down, or is getting worse'
+];
+const CALL_911_SIGNS = [
+  'Trouble breathing or speaking',
+  'Lips or skin look blue, purple or gray',
+  'Hard to wake, unresponsive, or acting strange',
+  'A seizure',
+  'Severe stiff neck with headache and fever',
+  'A purple or red rash that appears or spreads fast',
+  'Signs of serious dehydration: sunken eyes, no tears, no pee'
+];
+function getSickDays() { return getJSON('sick-days', []); }
+function activeSickDay() { return getSickDays().find(s => !s.end) || null; }
+function startSickDay() {
+  const list = getSickDays();
+  if (list.some(s => !s.end)) return;
+  list.unshift({ id: Date.now(), start: new Date().toISOString(), end: null, entries: [] });
+  setJSON('sick-days', list); renderSickDay();
+}
+function endSickDay() {
+  const list = getSickDays(), s = list.find(x => !x.end);
+  if (s) s.end = new Date().toISOString();
+  setJSON('sick-days', list); renderSickDay();
+}
+function addSickEntry(entry) {
+  const list = getSickDays(), s = list.find(x => !x.end);
+  if (!s) return;
+  s.entries.unshift({ at: new Date().toISOString(), parent: currentParent, ...entry });
+  setJSON('sick-days', list); renderSickDay();
+}
+function logTemp() {
+  const v = parseFloat(document.getElementById('sick-temp').value);
+  if (!v || v < 90 || v > 110) return;
+  addSickEntry({ kind:'temp', value: v });
+}
+function logSymptom(name) {
+  const custom = document.getElementById('sick-symptom-other');
+  const v = name || (custom && custom.value.trim());
+  if (!v) return;
+  addSickEntry({ kind:'symptom', value: v });
+}
+function logDose() {
+  const med = document.getElementById('sick-med').value.trim();
+  const hrs = parseFloat(document.getElementById('sick-interval').value);
+  const amount = document.getElementById('sick-amount').value.trim();
+  if (!med) return;
+  addSickEntry({ kind:'dose', value: med, amount, intervalHrs: hrs || null });
+}
+// For each medicine, when the next dose is allowed (last dose + the hours you set).
+function nextDoses(s) {
+  const seen = {};
+  s.entries.filter(e => e.kind === 'dose').forEach(e => {
+    const k = e.value.toLowerCase();
+    if (!seen[k]) seen[k] = e; // entries are newest first
+  });
+  return Object.values(seen).filter(e => e.intervalHrs).map(e => ({
+    med: e.value, at: new Date(new Date(e.at).getTime() + e.intervalHrs * 3600e3)
+  }));
+}
+function sickWarnings(s) {
+  const temps = s.entries.filter(e => e.kind === 'temp');
+  const out = [];
+  if (temps.filter(e => e.value > 104).length >= 2) out.push('His temperature has been above 104°F more than once. Call the doctor.');
+  const feverTimes = temps.filter(e => e.value >= 100.4).map(e => new Date(e.at).getTime());
+  if (feverTimes.length && (Math.max(...feverTimes) - Math.min(...feverTimes)) > 72 * 3600e3) out.push('He has had a fever for more than 3 days. Call the doctor.');
+  return out;
+}
+function renderSickDay() {
+  const el = document.getElementById('sick-content');
+  if (!el) return;
+  const s = activeSickDay();
+  const past = getSickDays().filter(x => x.end).slice(0, 5);
+  const signs = `
+    <div class="card ra">
+      <div class="lbl r" style="margin-bottom:6px">Call 911 if he has</div>
+      ${CALL_911_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
+      <div class="lbl a" style="margin:12px 0 6px">Call the doctor if</div>
+      ${CALL_DOCTOR_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
+      <p class="dad-stat-lbl" style="margin-top:8px">From the American Academy of Pediatrics (healthychildren.org). Not a substitute for your doctor's advice.</p>
+    </div>`;
+  if (!s) {
+    el.innerHTML = `
+      <div class="card">
+        <p class="weekly-text" style="margin-bottom:10px">Malachi not feeling well? Start a sick day to keep his temperatures, symptoms and medicine in one place.</p>
+        <button class="save-btn" onclick="startSickDay()">Start a sick day</button>
+      </div>
+      ${past.length ? `<div class="card"><div class="lbl g" style="margin-bottom:6px">Past sick days</div>${past.map(p => {
+        const temps = p.entries.filter(e => e.kind === 'temp').map(e => e.value);
+        const sym = [...new Set(p.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
+        return `<p class="weekly-text">${fmtDay(p.start)} to ${fmtDay(p.end)}${temps.length ? ' · highest ' + Math.max(...temps) + '°F' : ''}${sym.length ? ' · ' + escHtml(sym.join(', ')) : ''}</p>`;
+      }).join('')}</div>` : ''}
+      ${signs}`;
+    return;
+  }
+  const warn = sickWarnings(s);
+  const doses = nextDoses(s);
+  const now = Date.now();
+  el.innerHTML = `
+    ${warn.map(w => `<div class="card ra"><p class="weekly-text"><strong>${w}</strong></p></div>`).join('')}
+    <div class="card aa">
+      <div class="card-head"><span class="lbl a">Sick day since ${fmtDay(s.start)}, ${fmtTime(s.start)}</span>
+        <button class="refresh-btn" onclick="endSickDay()">He's better</button></div>
+      ${doses.length ? doses.map(d => `<p class="weekly-text">💊 <strong>${escHtml(d.med)}</strong>: ${d.at.getTime() <= now ? 'next dose allowed now' : 'next dose allowed at ' + fmtTime(d.at)}</p>`).join('') : '<p class="weekly-text">Log a dose to see when the next one is allowed.</p>'}
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Temperature</div>
+      <div style="display:flex;gap:8px"><input class="form-input" id="sick-temp" type="number" step="0.1" placeholder="°F, e.g. 101.2" /><button class="save-btn" onclick="logTemp()">Log</button></div>
+      <div class="lbl g" style="margin:14px 0 6px">Symptoms</div>
+      <div class="goal-ideas">${SYMPTOMS.map(x => `<button class="sub-btn" onclick="logSymptom('${x}')">${x}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="sick-symptom-other" placeholder="Something else" /><button class="save-btn" onclick="logSymptom()">Log</button></div>
+      <div class="lbl g" style="margin:14px 0 6px">Medicine given</div>
+      <input class="form-input" id="sick-med" placeholder="Medicine, e.g. Children's Tylenol" style="margin-bottom:8px" />
+      <div style="display:flex;gap:8px">
+        <input class="form-input" id="sick-amount" placeholder="Amount given" />
+        <select class="form-input" id="sick-interval" style="width:auto">
+          <option value="">Next dose in…</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
+        </select>
+        <button class="save-btn" onclick="logDose()">Log</button>
+      </div>
+      <p class="dad-stat-lbl" style="margin-top:6px">Use the amount and timing on the label or from your doctor. The app doesn't suggest doses.</p>
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Timeline</div>
+      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${fmtTime(e.at)} · ${e.kind === 'temp' ? '🌡️ ' + e.value + '°F' : e.kind === 'dose' ? '💊 ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '🤒 ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
+    </div>
+    ${signs}`;
+}
+
+// ── VACCINES ──────────────────────────────────
+// Shots for ages 2 to 6 on the AAP 2026 schedule. Earlier shots are on his doctor's record.
+const VACCINES = [
+  { id:'hepa2', name:'Hepatitis A, dose 2', when:'By age 2 (6 months after dose 1)', fromMonths:18 },
+  { id:'dtap5', name:'DTaP, dose 5', when:'Age 4 to 6', fromMonths:48 },
+  { id:'ipv4', name:'Polio (IPV), dose 4', when:'Age 4 to 6', fromMonths:48 },
+  { id:'mmr2', name:'MMR, dose 2', when:'Age 4 to 6', fromMonths:48 },
+  { id:'var2', name:'Chickenpox (varicella), dose 2', when:'Age 4 to 6', fromMonths:48 }
+];
+function fluSeason(d) {
+  d = d || new Date();
+  const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; // seasons run July to June
+  return 'flu-' + y + '-' + String((y + 1) % 100).padStart(2, '0');
+}
+function getShots() { return getJSON('vaccines', {}); }
+function setShot(id, given) {
+  const v = getShots();
+  if (given) v[id] = ymd(); else delete v[id];
+  setJSON('vaccines', v); renderVaccines();
+}
+function setShotDate(id, date) {
+  const v = getShots();
+  if (date) v[id] = date; else delete v[id];
+  setJSON('vaccines', v);
+}
+function shotsDue() {
+  const v = getShots(), months = getAgeMonths(), out = [];
+  VACCINES.forEach(x => { if (!v[x.id] && months >= x.fromMonths) out.push(x.name); });
+  const m = new Date().getMonth();
+  if (!v[fluSeason()] && (m >= 8 || m <= 2)) out.push('Flu shot for this season');
+  return out;
+}
+function shotRow(id, name, when) {
+  const v = getShots();
+  return `<div class="goal-row">
+    <button class="goal-tick${v[id] ? ' on' : ''}" onclick="setShot('${id}', ${!v[id]})" aria-label="Mark given">${v[id] ? '✓' : ''}</button>
+    <div style="flex:1"><p class="weekly-text" style="color:var(--text)">${name}</p><p class="dad-stat-lbl">${when}</p></div>
+    ${v[id] ? `<input type="date" class="form-input" style="width:auto;padding:4px 6px;font-size:12px" value="${v[id]}" onchange="setShotDate('${id}', this.value)" />` : ''}
+  </div>`;
+}
+function renderVaccines() {
+  const el = document.getElementById('vaccines-content');
+  if (!el) return;
+  const season = fluSeason(), label = season.replace('flu-', '').replace('-', '–');
+  el.innerHTML = `
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Every year</div>
+      ${shotRow(season, 'Flu shot, ' + label + ' season', 'Each fall, as soon as it\'s offered')}
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Ages 2 to 6</div>
+      ${VACCINES.map(x => shotRow(x.id, x.name, x.when)).join('')}
+    </div>
+    <div class="card ba">
+      <p class="weekly-text">This follows the <a class="contact-phone" style="display:inline" href="https://downloads.aap.org/AAP/PDF/AAP-Immunization-Schedule.pdf" target="_blank" rel="noopener">AAP 2026 schedule</a>. The CDC's 2026 schedule differs for some vaccines, including Hepatitis A and COVID-19, so go by what your pediatrician recommends. The AAP recommends COVID-19 vaccines for children over 2 who are in certain risk groups.</p>
+      <p class="dad-stat-lbl" style="margin-top:6px">Shots from birth to age 2 are on his doctor's record.</p>
+    </div>`;
+}
+
+// ── DOCTOR VISIT REPORT ───────────────────────
+function saveVisitQuestions() { localStorage.setItem('visit-questions', document.getElementById('visit-questions').value); }
+function toggleVisitReport() {
+  const el = document.getElementById('visit-report');
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  if (show) renderVisitReport();
+}
+function renderVisitReport() {
+  const el = document.getElementById('visit-report-body');
+  if (!el) return;
+  const since = (days) => Date.now() - days * 864e5;
+  const years = getAgeYears(), months = getAgeMonths() - years * 12;
+  const g = [...growthData].sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  const band = String(Math.min(5, Math.max(2, years)));
+  const flagged = (MILESTONES[band] || []).filter((m, i) => {
+    const d = (msData[band] || {})[i] || {};
+    return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[2]);
+  });
+  const recentMeds = meds.filter(m => parseLocalDate(m.date).getTime() >= since(30));
+  const sick = getSickDays().filter(s => new Date(s.start).getTime() >= since(60));
+  const recentMoods = moods.filter(m => new Date(m.date).getTime() >= since(30));
+  const moodCounts = {};
+  recentMoods.forEach(m => { moodCounts[m.emoji] = (moodCounts[m.emoji] || 0) + 1; });
+  const shots = getShots();
+  const due = shotsDue();
+  const q = localStorage.getItem('visit-questions') || '';
+  const row = (k, v) => `<div class="report-row"><p class="report-k">${k}</p><div class="report-v">${v}</div></div>`;
+  el.innerHTML = `
+    <p class="report-title">Malachi · ${years} years${months ? ', ' + months + ' months' : ''}</p>
+    <p class="dad-stat-lbl" style="margin-bottom:10px">Born June 15, 2024 · report from ${new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })}</p>
+    ${row('Latest growth', g ? `${g.height ? g.height + ' in' : ''}${g.height && g.weight ? ' · ' : ''}${g.weight ? g.weight + ' lbs' : ''} (${escHtml(g.date)})` : 'Nothing logged')}
+    ${row('Milestones to discuss', flagged.length ? flagged.map(m => '• ' + escHtml(m.text)).join('<br>') : 'None flagged')}
+    ${row('Medicine, last 30 days', recentMeds.length ? recentMeds.map(m => `• ${escHtml(m.date)}: ${escHtml(m.name)}${m.dose ? ' ' + escHtml(m.dose) : ''}${m.reason ? ' (' + escHtml(m.reason) + ')' : ''}`).join('<br>') : 'None')}
+    ${row('Sick days, last 60 days', sick.length ? sick.map(s => {
+      const temps = s.entries.filter(e => e.kind === 'temp').map(e => e.value);
+      const sym = [...new Set(s.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
+      return `• ${fmtDay(s.start)}${s.end ? ' to ' + fmtDay(s.end) : ' (ongoing)'}${temps.length ? ', highest ' + Math.max(...temps) + '°F' : ''}${sym.length ? ', ' + escHtml(sym.join(', ')) : ''}`;
+    }).join('<br>') : 'None')}
+    ${row('Mood, last 30 days', recentMoods.length ? Object.entries(moodCounts).map(([e, n]) => e + ' ' + n).join('  ') : 'Nothing logged')}
+    ${row('Vaccines', (Object.keys(shots).length ? 'Given: ' + Object.entries(shots).map(([id, d]) => escHtml((VACCINES.find(v => v.id === id) || { name: 'Flu ' + id.replace('flu-', '') }).name) + ' (' + escHtml(d) + ')').join(', ') : 'None logged here') + (due.length ? '<br>Due: ' + due.map(escHtml).join(', ') : ''))}
+    ${row('Questions', q ? escHtml(q).replace(/\n/g, '<br>') : 'None written')}`;
+}
+function printVisitReport() {
+  renderVisitReport();
+  document.body.classList.add('printing-report');
+  window.print();
+  setTimeout(() => document.body.classList.remove('printing-report'), 500);
+}
+
+// ── PLAY PLAN ─────────────────────────────────
+const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function getPlayPlan() { return getJSON('play-plan', null); }
+function playFallbackIdeas() {
+  // Offline backup: the "do" part of the weekly nudges.
+  return NUDGES.map(n => ({ title: n.title, how: n.do }));
+}
+async function makePlayPlan() {
+  const interests = document.getElementById('play-interests').value.trim();
+  localStorage.setItem('play-interests', interests);
+  const btn = document.getElementById('play-make'); btn.disabled = true; btn.textContent = 'Planning…';
+  let ideas;
+  try {
+    const text = await askClaude(`Plan one short play activity for each day of the week for a ${getAgeYears()}-year-old boy named Malachi, done with his dad. ${interests ? 'He loves: ' + interests + '.' : ''} Mix indoor and outdoor, use things most homes have, 10 to 20 minutes each, safe for a toddler. Reply with only a JSON array of 7 objects: {"title": short name, "how": one or two plain sentences}.`, 1200);
+    ideas = parseJSONReply(text).slice(0, 7);
+    if (ideas.length < 7) throw new Error('short');
+  } catch (e) {
+    const pool = playFallbackIdeas();
+    const start = Math.floor(Math.random() * pool.length);
+    ideas = WEEKDAYS.map((_, i) => pool.at((start + i * 3) % pool.length));
+  }
+  setJSON('play-plan', { week: weekKey(new Date()), days: ideas.map((d, i) => ({ day: WEEKDAYS.at(i), title: String(d.title || ''), how: String(d.how || ''), done: false })) });
+  renderPlayPlan();
+}
+async function swapPlay(i) {
+  const plan = getPlayPlan(); if (!plan) return;
+  const taken = plan.days.map(d => d.title).join('; ');
+  let idea;
+  try {
+    const text = await askClaude(`Suggest one new 10 to 20 minute play activity for a ${getAgeYears()}-year-old boy and his dad, different from these: ${taken}. ${localStorage.getItem('play-interests') ? 'He loves: ' + localStorage.getItem('play-interests') + '.' : ''} Reply with only JSON: {"title": short name, "how": one or two plain sentences}.`, 300);
+    idea = parseJSONReply(text);
+    if (Array.isArray(idea)) idea = idea[0];
+    if (!idea || !idea.title) throw new Error('no idea');
+  } catch (e) {
+    const pool = playFallbackIdeas().filter(p => !plan.days.some(d => d.title === p.title));
+    idea = pool.at(Math.floor(Math.random() * pool.length));
+  }
+  const d = plan.days.at(i);
+  d.title = String(idea.title || ''); d.how = String(idea.how || ''); d.done = false;
+  setJSON('play-plan', plan); renderPlayPlan();
+}
+function togglePlay(i) {
+  const plan = getPlayPlan(); if (!plan) return;
+  const d = plan.days.at(i); d.done = !d.done;
+  setJSON('play-plan', plan); renderPlayPlan();
+}
+function renderPlayPlan() {
+  const el = document.getElementById('play-content');
+  if (!el) return;
+  const plan = getPlayPlan();
+  const current = plan && plan.week === weekKey(new Date());
+  const today = WEEKDAYS.at((new Date().getDay() + 6) % 7);
+  el.innerHTML = `
+    <div class="card">
+      <div class="form-label">What does Malachi love right now?</div>
+      <input class="form-input" id="play-interests" value="${escHtml(localStorage.getItem('play-interests') || '')}" placeholder="e.g. trucks, dinosaurs, water, music" style="margin-bottom:8px" />
+      <button class="save-btn" id="play-make" onclick="makePlayPlan()">${current ? 'Make a new plan' : 'Plan this week'}</button>
+    </div>
+    ${current ? plan.days.map((d, i) => `
+      <div class="card${d.day === today ? ' ga' : ''}">
+        <div class="goal-row" style="border:none;padding:0">
+          <button class="goal-tick${d.done ? ' on' : ''}" onclick="togglePlay(${i})" aria-label="Mark done">${d.done ? '✓' : ''}</button>
+          <div style="flex:1"><p class="lbl ${d.day === today ? 'g' : 'b'}">${d.day}${d.day === today ? ' · today' : ''}</p>
+            <p class="weekly-text" style="color:var(--text)"><strong>${escHtml(d.title)}</strong></p>
+            <p class="weekly-text">${escHtml(d.how)}</p></div>
+          <button class="refresh-btn" onclick="swapPlay(${i})"><i class="ti ti-refresh"></i> Swap</button>
+        </div>
+      </div>`).join('') : '<p class="empty-state">No plan for this week yet.</p>'}`;
+}
+
+// ── MEALS ─────────────────────────────────────
+function getMealPrefs() { return getJSON('meal-prefs', { favorites:'', likes:'', dislikes:'', allergies:'', notes:'' }); }
+function saveMealPrefs() {
+  const p = {};
+  ['favorites','likes','dislikes','allergies','notes'].forEach(k => { p[k] = document.getElementById('meal-' + k).value.trim(); });
+  setJSON('meal-prefs', p);
+  return p;
+}
+async function makeMealPlan() {
+  const p = saveMealPrefs();
+  const btn = document.getElementById('meal-make'); btn.disabled = true; btn.textContent = 'Planning…';
+  const prompt = `Plan a week of family meals (breakfast, lunch, dinner, Monday to Sunday) for a family with a ${getAgeYears()}-year-old toddler.
+Family favorite meals: ${p.favorites || 'not given'}.
+Foods the toddler eats: ${p.likes || 'not given'}.
+Foods the toddler refuses: ${p.dislikes || 'not given'}.
+Allergies, NEVER include these or anything containing them: ${p.allergies || 'none listed'}.
+Other notes (budget, time, diet): ${p.notes || 'none'}.
+Use the family favorites often, keep weeknight dinners quick, reuse leftovers, and give one short toddler tip per day (how to serve it for a ${getAgeYears()}-year-old, cut small, avoid choking risks like whole grapes or nuts).
+Reply with only JSON: {"days":[{"day":"Mon","breakfast":"","lunch":"","dinner":"","toddlerTip":""}, ...7 days], "groceries":[{"item":"","section":"Produce|Meat and fish|Dairy|Bakery|Pantry|Frozen|Other"}]}`;
+  try {
+    const plan = parseJSONReply(await askClaude(prompt, 2000));
+    if (!Array.isArray(plan.days) || !plan.days.length) throw new Error('bad plan');
+    setJSON('meal-plan', { week: weekKey(new Date()), days: plan.days.slice(0, 7), groceries: (plan.groceries || []).map(g => ({ item: String(g.item || ''), section: String(g.section || 'Other'), got: false })) });
+    renderMeals();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Try again';
+    document.getElementById('meal-error').textContent = 'Couldn\'t make a plan right now. The AI needs the internet; try again in a minute.';
+  }
+}
+function toggleGrocery(i) {
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  const g = plan.groceries.at(i); g.got = !g.got;
+  setJSON('meal-plan', plan); renderMeals();
+}
+function renderMeals() {
+  const el = document.getElementById('meals-content');
+  if (!el) return;
+  const p = getMealPrefs(), plan = getJSON('meal-plan', null);
+  const field = (k, label, ph) => `<div class="form-label">${label}</div><input class="form-input" id="meal-${k}" value="${escHtml(p[k])}" placeholder="${ph}" style="margin-bottom:8px" />`;
+  const sections = plan ? [...new Set(plan.groceries.map(g => g.section))] : [];
+  el.innerHTML = `
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:8px">Your family's food</div>
+      ${field('favorites', 'Meals your family loves', 'e.g. tacos, spaghetti, chicken and rice')}
+      ${field('likes', 'Foods Malachi eats', 'e.g. bananas, cheese, pasta, peas')}
+      ${field('dislikes', 'Foods Malachi refuses', 'e.g. spinach, mushrooms')}
+      ${field('allergies', 'Allergies', 'e.g. peanuts, or leave blank')}
+      ${field('notes', 'Anything else', 'e.g. 30-minute dinners, tight budget, no pork')}
+      <button class="save-btn" id="meal-make" onclick="makeMealPlan()">${plan ? 'Plan a new week' : 'Plan my week'}</button>
+      <p class="dad-stat-lbl" id="meal-error" style="margin-top:6px;color:var(--red)"></p>
+    </div>
+    ${plan ? `
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Week of ${new Date(plan.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}</div>
+      ${plan.days.map(d => `<div class="meal-day">
+        <p class="lbl b">${escHtml(d.day)}</p>
+        <p class="weekly-text">🍳 ${escHtml(d.breakfast)}</p><p class="weekly-text">🥪 ${escHtml(d.lunch)}</p><p class="weekly-text">🍽️ ${escHtml(d.dinner)}</p>
+        ${d.toddlerTip ? `<p class="dad-stat-lbl">👶 ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
+      <p class="dad-stat-lbl" style="margin-top:8px">Always check labels for allergies. Cut food small for toddlers.</p>
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Grocery list</div>
+      ${sections.map(sec => `<p class="lbl b" style="margin:8px 0 4px">${escHtml(sec)}</p>` + plan.groceries.map((g, i) => g.section !== sec ? '' : `
+        <label class="grocery-item${g.got ? ' got' : ''}"><input type="checkbox" ${g.got ? 'checked' : ''} onchange="toggleGrocery(${i})" /> ${escHtml(g.item)}</label>`).join('')).join('')}
+    </div>` : ''}`;
+}
+
+// ── BEDTIME ───────────────────────────────────
+const DEFAULT_BED_STEPS = ['Bath','Pajamas','Brush teeth','Book','Song','Lights out'];
+function getBedSteps() { return getJSON('bed-steps', DEFAULT_BED_STEPS); }
+// Tonight's date: before 5 AM still counts as last night.
+function nightKey(d) { d = new Date(d || Date.now()); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return ymd(d); }
+function getSleepLog() { return getJSON('sleep-log', []); }
+function saveSleepLog(l) { setJSON('sleep-log', l.slice(-60)); }
+function tonight() {
+  const k = nightKey(), log = getSleepLog();
+  let n = log.find(x => x.night === k);
+  if (!n) { n = { night: k, steps: {}, bedtime: null, wake: null }; log.push(n); saveSleepLog(log); }
+  return n;
+}
+function toggleBedStep(i) {
+  const log = getSleepLog(), k = nightKey();
+  let n = log.find(x => x.night === k);
+  if (!n) { n = { night: k, steps: {}, bedtime: null, wake: null }; log.push(n); }
+  const step = getBedSteps().at(i);
+  n.steps[step] = !n.steps[step];
+  if (step === 'Lights out' && n.steps[step]) n.bedtime = new Date().toISOString();
+  saveSleepLog(log); renderBedtime();
+}
+function logWake() {
+  // Wake-up belongs to the most recent night that has a bedtime and no wake time.
+  const log = getSleepLog();
+  const n = [...log].reverse().find(x => x.bedtime && !x.wake);
+  if (!n) return;
+  n.wake = new Date().toISOString();
+  saveSleepLog(log); renderBedtime();
+}
+function editBedSteps() {
+  const v = document.getElementById('bed-steps-input').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (v.length) setJSON('bed-steps', v.slice(0, 10));
+  renderBedtime();
+}
+function renderBedtime() {
+  const el = document.getElementById('bedtime-content');
+  if (!el) return;
+  const steps = getBedSteps(), n = tonight();
+  const log = getSleepLog().filter(x => x.bedtime).slice(-7).reverse();
+  const waiting = [...getSleepLog()].reverse().find(x => x.bedtime && !x.wake);
+  const hrs = x => x.wake ? ((new Date(x.wake) - new Date(x.bedtime)) / 3600e3) : null;
+  el.innerHTML = `
+    <div class="card ga">
+      <div class="lbl g" style="margin-bottom:6px">Tonight</div>
+      ${steps.map((s, i) => `<div class="goal-row"><button class="goal-tick${n.steps[s] ? ' on' : ''}" onclick="toggleBedStep(${i})" aria-label="Done">${n.steps[s] ? '✓' : ''}</button><p class="weekly-text" style="color:var(--text);flex:1">${escHtml(s)}</p>${s === 'Lights out' && n.bedtime ? `<span class="dad-stat-lbl">${fmtTime(n.bedtime)}</span>` : ''}</div>`).join('')}
+      ${steps.includes('Lights out') ? '' : '<p class="dad-stat-lbl" style="margin-top:6px">Add a "Lights out" step to track bedtime.</p>'}
+    </div>
+    <div class="card">
+      <button class="save-btn" onclick="logWake()" ${waiting ? '' : 'disabled'}>☀️ He's up</button>
+      <p class="dad-stat-lbl" style="margin-top:6px">${waiting ? 'Lights out was ' + fmtTime(waiting.bedtime) + '. Tap when he wakes up.' : 'Tick "Lights out" tonight, then tap this when he wakes up.'}</p>
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Last 7 nights</div>
+      ${log.length ? log.map(x => `<p class="weekly-text">${fmtDay(x.night + 'T12:00:00')} · ${fmtTime(x.bedtime)} to ${x.wake ? fmtTime(x.wake) : '…'}${hrs(x) ? ' · <strong>' + hrs(x).toFixed(1) + ' h</strong>' : ''}</p>`).join('') : '<p class="empty-state">No nights logged yet.</p>'}
+      <p class="dad-stat-lbl" style="margin-top:8px">Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'} hours of sleep a day, naps included (AAP).</p>
+    </div>
+    <div class="card">
+      <div class="form-label">Your routine (comma-separated)</div>
+      <div style="display:flex;gap:8px"><input class="form-input" id="bed-steps-input" value="${escHtml(steps.join(', '))}" /><button class="save-btn" onclick="editBedSteps()">Save</button></div>
+    </div>`;
+}
+
+// ── CALENDAR ──────────────────────────────────
+function getEvents() { return getJSON('events', []); }
+function setEvents(e) { setJSON('events', e); }
+function addEvent(ev) {
+  if (!ev.title || !/^\d{4}-\d{2}-\d{2}$/.test(ev.date || '')) return false;
+  const list = getEvents();
+  list.push({ id: Date.now() + Math.floor(Math.random() * 1000), title: ev.title, date: ev.date, time: ev.time || '', end_time: ev.end_time || '', location: ev.location || '', notes: ev.notes || '' });
+  list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  setEvents(list);
+  return true;
+}
+function addEventFromForm() {
+  const ok = addEvent({
+    title: document.getElementById('ev-title').value.trim(),
+    date: document.getElementById('ev-date').value,
+    time: document.getElementById('ev-time').value,
+    location: document.getElementById('ev-location').value.trim()
+  });
+  if (ok) renderCalendar();
+}
+function deleteEvent(id) { setEvents(getEvents().filter(e => e.id !== id)); renderCalendar(); }
+function upcomingEvents(days) {
+  const today = ymd(), limit = ymd(new Date(Date.now() + days * 864e5));
+  return getEvents().filter(e => e.date >= today && e.date <= limit);
+}
+// Shrinks a photo to at most 1280 px so it fits in one request.
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+let flyerFound = [];
+async function readFlyer(input) {
+  const file = input.files[0]; if (!file) return;
+  const status = document.getElementById('flyer-status');
+  status.textContent = 'Reading the flyer…';
+  try {
+    const data = await shrinkImage(file);
+    const text = await askClaude([
+      { type:'image', source:{ type:'base64', media_type:'image/jpeg', data } },
+      { type:'text', text:`Today is ${ymd()}. Find every event on this flyer or notice. If a date has no year, use the next time that date comes after today. Reply with only a JSON array of {"title":"","date":"YYYY-MM-DD","time":"HH:MM 24-hour or empty","end_time":"HH:MM or empty","location":"","notes":"short, e.g. what to bring"}. If there are no events, reply [].` }
+    ], 800);
+    flyerFound = parseJSONReply(text).filter(e => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''));
+    status.textContent = flyerFound.length ? '' : 'No dates found on that photo. Try a closer, straighter shot.';
+  } catch (e) {
+    flyerFound = [];
+    status.textContent = 'Couldn\'t read the flyer right now. The AI needs the internet; try again.';
+  }
+  input.value = '';
+  renderCalendar();
+}
+function addFlyerEvent(i) {
+  const e = flyerFound.at(i);
+  if (e && addEvent(e)) { flyerFound = flyerFound.filter((_, j) => j !== i); renderCalendar(); }
+}
+function icsFor(e) {
+  const pad = s => s.replace(/[-:]/g, '');
+  const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  let start, end;
+  if (e.time) {
+    start = 'DTSTART:' + pad(e.date) + 'T' + pad(e.time) + '00';
+    const [h, m] = e.time.split(':').map(Number);
+    const endT = e.end_time || (String((h + 1) % 24).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+    end = 'DTEND:' + pad(e.date) + 'T' + pad(endT) + '00';
+  } else {
+    const next = new Date(e.date + 'T12:00:00'); next.setDate(next.getDate() + 1);
+    start = 'DTSTART;VALUE=DATE:' + pad(e.date);
+    end = 'DTEND;VALUE=DATE:' + pad(ymd(next));
+  }
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dad Tracker//EN','BEGIN:VEVENT',
+    'UID:' + e.id + '@dad-tracker', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+    start, end, 'SUMMARY:' + esc(e.title), e.location ? 'LOCATION:' + esc(e.location) : '', e.notes ? 'DESCRIPTION:' + esc(e.notes) : '',
+    'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+}
+function addToPhoneCalendar(id) {
+  const e = getEvents().find(x => x.id === id); if (!e) return;
+  const blob = new Blob([icsFor(e)], { type:'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = e.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 40) + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function renderCalendar() {
+  const el = document.getElementById('calendar-content');
+  if (!el) return;
+  const list = getEvents().filter(e => e.date >= ymd());
+  const when = e => fmtDay(e.date + 'T12:00:00') + (e.time ? ', ' + fmtTime(e.date + 'T' + e.time) : '');
+  el.innerHTML = `
+    <div class="card ga">
+      <div class="lbl g" style="margin-bottom:6px">Snap a flyer</div>
+      <p class="weekly-text" style="margin-bottom:8px">Take a photo of a daycare notice, party invite or class schedule, and the dates get pulled out for you.</p>
+      <label class="save-btn" style="display:inline-block;cursor:pointer"><i class="ti ti-camera"></i> Snap or choose a photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="readFlyer(this)" /></label>
+      <p class="dad-stat-lbl" id="flyer-status" style="margin-top:6px"></p>
+      ${flyerFound.map((e, i) => `<div class="goal-row"><div style="flex:1"><p class="weekly-text" style="color:var(--text)"><strong>${escHtml(e.title)}</strong></p><p class="dad-stat-lbl">${escHtml(when(e))}${e.location ? ' · ' + escHtml(e.location) : ''}${e.notes ? ' · ' + escHtml(e.notes) : ''}</p></div><button class="save-btn" onclick="addFlyerEvent(${i})">Add</button></div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Add an event</div>
+      <input class="form-input" id="ev-title" placeholder="What" style="margin-bottom:8px" />
+      <div style="display:flex;gap:8px;margin-bottom:8px"><input class="form-input" id="ev-date" type="date" /><input class="form-input" id="ev-time" type="time" /></div>
+      <input class="form-input" id="ev-location" placeholder="Where (optional)" style="margin-bottom:8px" />
+      <button class="save-btn" onclick="addEventFromForm()">Add event</button>
+    </div>
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Coming up</div>
+      ${list.length ? list.map(e => `<div class="goal-row"><div style="flex:1"><p class="weekly-text" style="color:var(--text)"><strong>${escHtml(e.title)}</strong></p><p class="dad-stat-lbl">${escHtml(when(e))}${e.location ? ' · ' + escHtml(e.location) : ''}</p>${e.notes ? `<p class="dad-stat-lbl">${escHtml(e.notes)}</p>` : ''}</div>
+        <button class="refresh-btn" onclick="addToPhoneCalendar(${e.id})"><i class="ti ti-calendar-plus"></i> Add to phone</button>
+        <button class="item-delete" onclick="deleteEvent(${e.id})" aria-label="Delete"><i class="ti ti-trash"></i></button></div>`).join('') : '<p class="empty-state">No upcoming events.</p>'}
+    </div>`;
+}
+
+
 
 // ── BACKUP ────────────────────────────────────
 // Saves everything this app keeps in the browser to a JSON file.

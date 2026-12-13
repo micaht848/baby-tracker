@@ -1,10 +1,13 @@
 // Proxies Dad Tracker's AI requests to Claude.
 // The server decides the model and the size limits, so the browser can only
-// send a prompt. Calls from other websites are refused.
+// send a prompt (and, for "snap a flyer", one photo). Calls from other
+// websites are refused.
 
 const MODEL = 'claude-haiku-4-5-20251001';
-const MAX_TOKENS_CAP = 1200;
+const MAX_TOKENS_CAP = 2000;
 const MAX_PROMPT_CHARS = 6000;
+const MAX_IMAGE_BASE64 = 4 * 1024 * 1024; // about 3 MB of image; the app shrinks photos first
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 function allowedOrigins() {
   // Netlify sets URL (the main site) and DEPLOY_PRIME_URL (branch/preview deploys).
@@ -23,6 +26,27 @@ function reply(statusCode, origin, body) {
     headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
   }
   return { statusCode, headers, body: body === '' ? '' : JSON.stringify(body) };
+}
+
+// The message content is either plain text, or a list with exactly one text
+// part and at most one base64 image. Returns the cleaned content or null.
+function cleanContent(content) {
+  const okText = t => typeof t === 'string' && t.length > 0 && t.length <= MAX_PROMPT_CHARS;
+  if (typeof content === 'string') return okText(content) ? content : null;
+  if (!Array.isArray(content) || content.length < 1 || content.length > 2) return null;
+  const texts = content.filter(p => p && p.type === 'text');
+  const images = content.filter(p => p && p.type === 'image');
+  if (texts.length !== 1 || images.length > 1 || texts.length + images.length !== content.length) return null;
+  if (!okText(texts[0].text)) return null;
+  const out = [];
+  if (images.length) {
+    const src = images[0].source || {};
+    if (src.type !== 'base64' || !IMAGE_TYPES.includes(src.media_type) ||
+        typeof src.data !== 'string' || src.data.length === 0 || src.data.length > MAX_IMAGE_BASE64) return null;
+    out.push({ type: 'image', source: { type: 'base64', media_type: src.media_type, data: src.data } });
+  }
+  out.push({ type: 'text', text: texts[0].text });
+  return out;
 }
 
 exports.handler = async (event) => {
@@ -48,12 +72,11 @@ exports.handler = async (event) => {
     return reply(400, origin, { error: 'Invalid JSON' });
   }
 
-  // Accept exactly one user message with plain text.
+  // Accept exactly one user message.
   const messages = body.messages;
-  const ok = Array.isArray(messages) && messages.length === 1 &&
-    messages[0].role === 'user' && typeof messages[0].content === 'string' &&
-    messages[0].content.length > 0 && messages[0].content.length <= MAX_PROMPT_CHARS;
-  if (!ok) {
+  const content = Array.isArray(messages) && messages.length === 1 && messages[0].role === 'user'
+    ? cleanContent(messages[0].content) : null;
+  if (!content) {
     return reply(400, origin, { error: 'Invalid request' });
   }
 
@@ -71,7 +94,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: maxTokens,
-        messages: [{ role: 'user', content: messages[0].content }]
+        messages: [{ role: 'user', content }]
       })
     });
     const data = await response.json();
