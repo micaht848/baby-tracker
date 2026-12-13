@@ -1,161 +1,457 @@
 {
-  "ages": "2-3",
+  "ages": "2-5",
   "nudges": [
     {
       "title": "Two-word talk",
       "know": "Around age 2, most kids start putting two words together, like \"more milk\" or \"daddy go.\" Hearing you talk is the biggest boost.",
       "do": "At bath time, say what you are doing (\"Wash your… arm!\") and pause before the last word so he can fill it in.",
-      "ask": "Point at things in a picture book and ask, \"What's that?\" Then wait a few seconds before you answer for him."
+      "ask": "Point at things in a picture book and ask, \"What's that?\" Then wait a few seconds before you answer for him.",
+      "age": 2
     },
     {
       "title": "Big feelings",
       "know": "Tantrums peak around age 2. His brain can feel big emotions but can't calm itself down yet. He learns that from you staying calm.",
       "do": "At the next meltdown, get down to his eye level, name the feeling (\"You're mad the tower fell\"), and stay close until it passes.",
-      "ask": "Later, when he is calm: \"Were you mad? Are you happy now?\""
+      "ask": "Later, when he is calm: \"Were you mad? Are you happy now?\"",
+      "age": 2
     },
     {
       "title": "Sock-ball toss",
       "know": "Throwing, kicking and running build balance and coordination, and they burn energy before dinner.",
       "do": "Roll up a few pairs of socks and toss them into a laundry basket in the hallway. Move the basket back as he gets better.",
-      "ask": "\"Can you throw it high? Now low?\""
+      "ask": "\"Can you throw it high? Now low?\"",
+      "age": 2
     },
     {
       "title": "The same book again",
       "know": "When he asks for the same book for the tenth time, that's how toddlers learn words. Repetition is the point.",
       "do": "Read his favorite book and leave off the last word on each page so he can say it.",
-      "ask": "\"What happens next?\" before you turn the page."
+      "ask": "\"What happens next?\" before you turn the page.",
+      "age": 2
     },
     {
       "title": "Little helper",
       "know": "Two-year-olds love real jobs. Helping with something grown-ups do builds his confidence.",
       "do": "Give him one job this week: putting socks in the basket, wiping the table, or carrying the napkins.",
-      "ask": "\"Can you find the blue sock?\""
+      "ask": "\"Can you find the blue sock?\"",
+      "age": 2
     },
     {
       "title": "Pretend play",
       "know": "Pretend play usually starts around 2, like feeding a stuffed animal or talking on a toy phone. It builds language and imagination.",
       "do": "Have a tea party or feed his teddy together. Let him lead and copy what he does.",
-      "ask": "\"Is teddy hungry? What does he want to eat?\""
+      "ask": "\"Is teddy hungry? What does he want to eat?\"",
+      "age": 2
     },
     {
       "title": "Slow nature walk",
       "know": "Walks where you stop and look at things give him new words and help him practice paying attention.",
       "do": "Take a slow walk and collect five things together: a leaf, a rock, a stick, a flower, a pinecone.",
-      "ask": "\"Is it bumpy or smooth?\" for each thing you pick up."
+      "ask": "\"Is it bumpy or smooth?\" for each thing you pick up.",
+      "age": 2
     },
     {
       "title": "Kitchen dance party",
       "know": "Music and rhythm help with language and coordination, and freeze games practice self-control.",
       "do": "Put on music for 10 minutes and dance. When you pause the music, everyone freezes.",
-      "ask": "\"Should we dance fast or slow?\""
+      "ask": "\"Should we dance fast or slow?\"",
+      "age": 2
     },
     {
       "title": "Two choices",
       "know": "Toddlers push for control. Giving small choices lets him have some, which means fewer battles.",
       "do": "All week, offer two choices you are fine with: \"Red cup or green cup?\" \"Walk or hop to the car?\"",
-      "ask": "\"Which one do you want?\""
+      "ask": "\"Which one do you want?\"",
+      "age": 2
     },
     {
       "title": "Block towers",
       "know": "Stacking blocks builds hand control and problem-solving. Knocking the tower down is part of the fun.",
       "do": "Build towers together and count the blocks out loud as you stack.",
-      "ask": "\"How tall can we make it?\""
+      "ask": "\"How tall can we make it?\"",
+      "age": 2
     },
     {
       "title": "Own a piece of bedtime",
       "know": "At this age kids need about 11 to 14 hours of sleep a day, nap included. The same routine every night helps.",
       "do": "Take one part of bedtime every night this week, like bath, pajamas or the book, and do it the same way each time.",
-      "ask": "\"What was your favorite thing today?\" Even a one-word answer counts."
+      "ask": "\"What was your favorite thing today?\" Even a one-word answer counts.",
+      "age": 2
     },
     {
       "title": "Sorting game",
       "know": "Sorting things by color or size is early math. He's learning that things can belong in groups.",
       "do": "Sort laundry, blocks or snacks by color together.",
-      "ask": "\"Where does the red one go?\""
+      "ask": "\"Where does the red one go?\"",
+      "age": 2
     },
     {
       "title": "Playing near other kids",
       "know": "At 2, kids mostly play next to each other, not with each other. Sharing comes later, so forcing it usually backfires.",
       "do": "Go to a playground or a playdate. Help with taking turns (\"Your turn, then his turn\") instead of making him share.",
-      "ask": "\"What is your friend doing?\""
+      "ask": "\"What is your friend doing?\"",
+      "age": 2
     },
     {
       "title": "Head, shoulders, knees and toes",
       "know": "Naming body parts builds vocabulary, and games with actions help words stick.",
       "do": "Sing \"Head, shoulders, knees and toes,\" first slow, then fast.",
-      "ask": "\"Where's Daddy's nose? Where's your nose?\""
+      "ask": "\"Where's Daddy's nose? Where's your nose?\"",
+      "age": 2
     },
     {
       "title": "Pouring water",
       "know": "Pouring builds hand control and teaches cause and effect. Expect splashes.",
       "do": "Give him cups and a funnel in the bath or at the sink and let him pour back and forth.",
-      "ask": "\"Is it full or empty?\""
+      "ask": "\"Is it full or empty?\"",
+      "age": 2
     },
     {
       "title": "Faces in books",
       "know": "Kids who learn words for feelings handle them better. Picture books are an easy place to practice.",
       "do": "While reading, point at the characters' faces and say how they feel.",
-      "ask": "\"How does he feel? Happy or sad?\""
+      "ask": "\"How does he feel? Happy or sad?\"",
+      "age": 2
     },
     {
       "title": "Scribbles",
       "know": "Scribbling is the first step toward writing. Around 2 he may copy a line you draw.",
       "do": "Put big paper on the floor, grab crayons, and draw lines and circles for him to copy.",
-      "ask": "\"What did you draw?\""
+      "ask": "\"What did you draw?\"",
+      "age": 2
     },
     {
       "title": "Say what to do",
       "know": "\"No\" is normal and healthy at 2. Kids follow \"do\" better than \"don't.\"",
       "do": "This week, swap \"don't\" for what you want: \"feet on the floor\" instead of \"don't climb.\"",
-      "ask": "\"Can you show me walking feet?\""
+      "ask": "\"Can you show me walking feet?\"",
+      "age": 2
     },
     {
       "title": "New food, no pressure",
       "know": "A toddler may need 10 or more tries before he accepts a new food. You decide what is served; he decides how much.",
       "do": "Eat one meal together and put a new food on your own plate. Let him see you try it. No pressure for him to eat it.",
-      "ask": "\"Is it crunchy or soft?\""
+      "ask": "\"Is it crunchy or soft?\"",
+      "age": 2
     },
     {
       "title": "Hide and find",
       "know": "Hiding games build memory and teach him that things, and people, come back.",
       "do": "Hide a toy under one of three cups and let him find it. Then hide yourself behind the couch.",
-      "ask": "\"Where did it go?\""
+      "ask": "\"Where did it go?\"",
+      "age": 2
     },
     {
       "title": "Errand talk",
       "know": "Everyday talk counts as much as playtime. Errands are full of new words.",
       "do": "Take him to the grocery store, say what you see, and let him hold one item.",
-      "ask": "\"Can you find the bananas?\""
+      "ask": "\"Can you find the bananas?\"",
+      "age": 2
     },
     {
       "title": "Potty curiosity",
       "know": "Many kids show signs of being ready for the potty between 2 and 3: staying dry for 2 hours, or telling you when they've gone. There's no rush.",
       "do": "Read a potty book together and let him sit on the potty in his clothes if he wants to. Keep it light.",
-      "ask": "\"Does teddy need to go potty?\""
+      "ask": "\"Does teddy need to go potty?\"",
+      "age": 2
     },
     {
       "title": "Counting stairs",
       "know": "Most 2-year-olds can say numbers before they understand counting. Counting real things helps connect the two.",
       "do": "Count the stairs out loud every time you climb them together.",
-      "ask": "\"How many?\" at the top."
+      "ask": "\"How many?\" at the top.",
+      "age": 2
     },
     {
       "title": "Gentle rough play",
       "know": "Gentle wrestling and pillow play help kids learn limits and self-control, especially when \"stop\" always means stop.",
       "do": "Build a pillow fort and have 10 minutes of gentle wrestling. Agree on a stop word and stop right away when he says it.",
-      "ask": "\"Again, or all done?\""
+      "ask": "\"Again, or all done?\"",
+      "age": 2
     },
     {
       "title": "Warnings before switching",
       "know": "Toddlers struggle to switch activities. A heads-up makes it easier.",
       "do": "Give a 2-minute warning before leaving the park or turning off the TV, and use a timer he can hear.",
-      "ask": "\"One more slide, then shoes on. What should we do at home?\""
+      "ask": "\"One more slide, then shoes on. What should we do at home?\"",
+      "age": 2
     },
     {
       "title": "Baby photos",
       "know": "Looking at photos of himself builds memory and his sense of who he is.",
       "do": "Look through photos from when he was a baby and tell him what was happening.",
-      "ask": "\"Who's that baby?\""
+      "ask": "\"Who's that baby?\"",
+      "age": 2
+    },
+    {
+      "title": "Why, why, why",
+      "know": "Around 3, kids ask \"why\" over and over. It's how they learn that things have causes, not a test of your patience.",
+      "do": "Next time he asks \"why\", answer once, then turn it back: \"What do you think?\" Listen to his whole answer.",
+      "ask": "Ask him, \"Why do you think the sky gets dark at night?\" Enjoy whatever he comes up with.",
+      "age": 3
+    },
+    {
+      "title": "Taking turns talking",
+      "know": "At 3, most kids can go back and forth in a short conversation, two or three turns each.",
+      "do": "At dinner, ask one question about his day and keep it going for three turns before anyone changes the subject.",
+      "ask": "Ask, \"What was the best part of today?\" then, \"What happened next?\"",
+      "age": 3
+    },
+    {
+      "title": "Puzzle time",
+      "know": "Simple puzzles build problem solving and the patience to try again.",
+      "do": "Do a 4 to 12 piece puzzle together. Hand him pieces but let him find where they go, even if it takes a while.",
+      "ask": "When he gets stuck, ask, \"Does it fit if you turn it?\"",
+      "age": 3
+    },
+    {
+      "title": "Name that feeling",
+      "know": "Kids who have words for feelings have fewer meltdowns. At 3 they can start to learn mad, sad, scared and happy.",
+      "do": "Make four faces in the mirror together: happy, sad, mad, scared. Take turns guessing which one the other is making.",
+      "ask": "Ask, \"What makes you feel scared?\" Just listen. No need to fix it.",
+      "age": 3
+    },
+    {
+      "title": "Getting dressed",
+      "know": "Doing it himself builds confidence, even when it takes twice as long.",
+      "do": "Lay out two outfits each morning and let him pick one and put on as much as he can by himself. Help only with the hard parts.",
+      "ask": "Ask, \"Which part can you do all by yourself?\"",
+      "age": 3
+    },
+    {
+      "title": "Pedal power",
+      "know": "Pedaling a tricycle is a common skill around 3. It takes balance, coordination and practice.",
+      "do": "Spend 15 minutes on a trike, balance bike or ride-on outside. Walk beside him rather than pushing.",
+      "ask": "Ask, \"Where should we ride to?\" and let him lead the way.",
+      "age": 3
+    },
+    {
+      "title": "Drawing a circle",
+      "know": "Around 3, many kids can copy a circle. It's an early step toward writing letters.",
+      "do": "Draw a big circle and see if he can copy it. Turn circles into suns, faces and wheels together.",
+      "ask": "Ask, \"What should we turn this circle into?\"",
+      "age": 3
+    },
+    {
+      "title": "Play pretend with him",
+      "know": "Pretend play at 3 grows language, planning and empathy. He'll start making up the story himself.",
+      "do": "Let him run a pretend restaurant, store or doctor's office for 15 minutes. You're the customer or the patient.",
+      "ask": "Ask, \"What's on the menu today?\"",
+      "age": 3
+    },
+    {
+      "title": "Simple rules game",
+      "know": "Games with turns and a rule or two teach waiting and losing, both hard at 3.",
+      "do": "Play a simple board or card game, like Candy Land or Go Fish with picture cards. Lose on purpose once and show how to be a good sport.",
+      "ask": "Ask, \"How did it feel when I won? What can we say to each other?\"",
+      "age": 3
+    },
+    {
+      "title": "Bedtime talk",
+      "know": "The few minutes after lights out are when many kids share the most.",
+      "do": "After the book, lie with him for 3 minutes and share one good thing from your day, then ask for his.",
+      "ask": "Ask, \"What made you laugh today?\"",
+      "age": 3
+    },
+    {
+      "title": "Helping in the kitchen",
+      "know": "Real jobs make kids feel capable, and cooking mixes counting, words and patience.",
+      "do": "Let him wash vegetables, tear lettuce or stir something cold. Give him one job he can finish.",
+      "ask": "Ask, \"How many carrots did you wash? Let's count.\"",
+      "age": 3
+    },
+    {
+      "title": "Saying his full name",
+      "know": "By 3, most kids can say their first name. Knowing his full name, and yours, helps if he ever gets lost.",
+      "do": "Practice his full name and your first name in a silly voice game this week.",
+      "ask": "Ask, \"What's Daddy's real name?\" and see if he knows.",
+      "age": 3
+    },
+    {
+      "title": "Tell me a story",
+      "know": "At 4, kids start telling stories with a beginning and an end. Telling stories builds the skills that reading uses later.",
+      "do": "Ask him to tell you a story about his favorite toy. Write it down word for word and read it back to him.",
+      "ask": "Ask, \"And then what happened?\" whenever he pauses.",
+      "age": 4
+    },
+    {
+      "title": "Rhyme time",
+      "know": "Hearing rhymes is one of the best early signs of reading readiness.",
+      "do": "On a car ride, play a rhyme game: you say \"cat\" and he finds a word that sounds like it, even a made-up one.",
+      "ask": "Ask, \"What rhymes with dog?\"",
+      "age": 4
+    },
+    {
+      "title": "Hop on one foot",
+      "know": "Many 4-year-olds can hop on one foot and catch a bounced ball most of the time.",
+      "do": "Set up a hallway hopscotch with tape or chalk and take turns hopping. Then bounce a ball back and forth.",
+      "ask": "Ask, \"How many hops can you do on your other foot?\"",
+      "age": 4
+    },
+    {
+      "title": "Counting real things",
+      "know": "At 4, counting means more when it's real objects, not just saying numbers in order.",
+      "do": "Have him count out forks for dinner, apples in the bag, or steps to the car.",
+      "ask": "Ask, \"If we have 4 forks and Mom needs one too, how many now?\"",
+      "age": 4
+    },
+    {
+      "title": "Calming down plan",
+      "know": "At 4, kids can start to use a calm-down step on their own, with practice when they're calm.",
+      "do": "Pick one calm-down move together, like five slow \"birthday candle\" breaths, and practice it when he's happy.",
+      "ask": "Ask, \"What helps you feel better when you're mad?\"",
+      "age": 4
+    },
+    {
+      "title": "Draw a person",
+      "know": "Around 4, many kids draw a person with three or more body parts. It shows how he sees the world.",
+      "do": "Draw pictures of each other side by side. Don't correct his drawing. Ask him to tell you about it.",
+      "ask": "Ask, \"Who is in your picture, and what are they doing?\"",
+      "age": 4
+    },
+    {
+      "title": "Make-believe with rules",
+      "know": "At 4, pretend play gets bigger: roles, rules and long stories. It builds self-control.",
+      "do": "Play a game of \"store\" or \"rescue team\" where he makes the rules. Follow them, even when they change.",
+      "ask": "Ask, \"What's my job in this game?\"",
+      "age": 4
+    },
+    {
+      "title": "Scissors practice",
+      "know": "Cutting with child-safe scissors builds the hand strength he'll use for writing.",
+      "do": "Draw thick lines on scrap paper and let him snip along them. Then cut out pictures from an old magazine.",
+      "ask": "Ask, \"What picture do you want to cut out next?\"",
+      "age": 4
+    },
+    {
+      "title": "Comforting others",
+      "know": "At 4, many kids start to comfort a friend who is hurt or sad. You can teach it by doing it.",
+      "do": "When someone in a story or show is sad, pause and ask what might help them feel better.",
+      "ask": "Ask, \"If your friend fell down, what could you do?\"",
+      "age": 4
+    },
+    {
+      "title": "Your work",
+      "know": "Kids are curious about what dads do all day. Sharing it helps him know you.",
+      "do": "Tell him about your job in three simple sentences, or show him a photo of where you work.",
+      "ask": "Ask, \"What job do you want to try when you're big?\"",
+      "age": 4
+    },
+    {
+      "title": "Same and different",
+      "know": "Sorting by two things at once (color and size) is a big thinking step at 4.",
+      "do": "Dump out a bag of toys or buttons and sort them together by color, then by size.",
+      "ask": "Ask, \"How are these two the same? How are they different?\"",
+      "age": 4
+    },
+    {
+      "title": "Safety words",
+      "know": "At 4, kids can learn simple safety rules: hold hands in parking lots, and what to do if lost.",
+      "do": "Practice what to do if he can't find you in a store: stay put and tell a worker or a mom with kids.",
+      "ask": "Ask, \"What would you do if you couldn't see Daddy?\"",
+      "age": 4
+    },
+    {
+      "title": "Letters everywhere",
+      "know": "At 5, many kids can name some letters and write a few, often starting with their own name.",
+      "do": "Go on a letter hunt: find the letters in his name on signs, cereal boxes and books.",
+      "ask": "Ask, \"What letter does your name start with? What else starts with it?\"",
+      "age": 5
+    },
+    {
+      "title": "Count to 10 and back",
+      "know": "Many 5-year-olds can count to 10 and do simple adding with fingers or objects.",
+      "do": "Play a snack game: put out 3 crackers, add 2 more, and count them together.",
+      "ask": "Ask, \"If you eat one, how many are left?\"",
+      "age": 5
+    },
+    {
+      "title": "Tell me about your day",
+      "know": "At 5, kids can tell what happened in order. Asking specific questions gets more than \"fine\".",
+      "do": "Skip \"How was your day?\" Ask one specific question, like \"Who did you sit next to at lunch?\"",
+      "ask": "Ask, \"What was something hard today?\"",
+      "age": 5
+    },
+    {
+      "title": "Skip and jump",
+      "know": "Many 5-year-olds can hop, skip and balance on one foot for 10 seconds or more.",
+      "do": "Have a backyard or park \"Olympics\": skipping, a balance contest and a long jump. Measure his jump with your feet.",
+      "ask": "Ask, \"Which event should we add next time?\"",
+      "age": 5
+    },
+    {
+      "title": "Simple chores",
+      "know": "At 5, small regular jobs build responsibility and pride.",
+      "do": "Pick one daily job together, like feeding a pet or setting forks on the table, and thank him every time he does it.",
+      "ask": "Ask, \"Which job do you want to be in charge of?\"",
+      "age": 5
+    },
+    {
+      "title": "Big feelings, bigger words",
+      "know": "At 5, kids can learn words like frustrated, nervous and proud, and talk through what happened.",
+      "do": "After a hard moment, once he's calm, tell the story back: what happened, how he felt, what he did next.",
+      "ask": "Ask, \"What could you try next time you feel that way?\"",
+      "age": 5
+    },
+    {
+      "title": "Getting ready for school",
+      "know": "Starting kindergarten is a big change. Talking about it ahead of time eases the worry.",
+      "do": "Read a book about the first day of school and walk or drive past the school together.",
+      "ask": "Ask, \"What are you excited about? What feels a little scary?\"",
+      "age": 5
+    },
+    {
+      "title": "Board game night",
+      "know": "Games with rules and counting build math, patience and handling losing.",
+      "do": "Play a game like Chutes and Ladders or Uno. Let him count the spaces and keep score.",
+      "ask": "Ask, \"How did you decide which card to play?\"",
+      "age": 5
+    },
+    {
+      "title": "Build something real",
+      "know": "Building with real tools (with you) builds planning and confidence.",
+      "do": "Build a simple birdhouse kit or a cardboard fort. Let him hold the hammer or tape with your help.",
+      "ask": "Ask, \"What should we build next?\"",
+      "age": 5
+    },
+    {
+      "title": "Phone number",
+      "know": "By 5, many kids can learn a parent's phone number. It's useful if he's ever lost.",
+      "do": "Turn your phone number into a song and sing it in the car all week.",
+      "ask": "Ask him to sing your number back at the end of the week.",
+      "age": 5
+    },
+    {
+      "title": "Read to me",
+      "know": "Some 5-year-olds start to \"read\" familiar books from memory or pictures. It's an early reading step.",
+      "do": "Let him read a favorite book to you, using the pictures to tell the story.",
+      "ask": "Ask, \"What do you think happens on the next page?\"",
+      "age": 5
+    },
+    {
+      "title": "Dad and me day",
+      "know": "One-on-one time with dad, without a phone, is one of the strongest things you can give at this age.",
+      "do": "Plan a 1-hour outing just the two of you, his pick within reason. Leave your phone in your pocket.",
+      "ask": "Ask, \"What was your favorite part of our day?\"",
+      "age": 5
     }
+  ],
+  "memory_questions": [
+    "What new word or phrase did he say this week?",
+    "What made him laugh the hardest this week?",
+    "What is his favorite thing to play right now?",
+    "What did he ask you this week that surprised you?",
+    "What food did he love, or refuse, this week?",
+    "Who did he talk about most this week?",
+    "What song is he singing right now?",
+    "What was a small moment with him this week you want to keep?",
+    "What is he scared of right now, and what helps?",
+    "What did he do by himself for the first time?",
+    "What does he call you right now?",
+    "What is his bedtime routine like this month?",
+    "What did he build, draw or make this week?",
+    "What is one thing he says wrong that you secretly love?",
+    "Where did you two go together this week?",
+    "What did he do this week that reminded you of yourself?"
   ]
 }

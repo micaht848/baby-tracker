@@ -2,8 +2,10 @@
 
 Runs on Sunday evening (see .github/workflows/weekly-email.yml). It picks the
 same nudge the app will show on Monday, using the same rule as the app: the
-first nudge on the week dad first opened the app, then one more each week,
-looping after the last.
+nudges are grouped by Malachi's age (2 to 5); each week sends the next nudge
+for his age that week, counting from the week dad first opened the app and
+looping within that age. Each email also asks one memory question to write
+down in Story.
 
 Settings come from environment variables:
   START_WEEK     Monday the app started on, YYYY-MM-DD (shown on the Dad page)
@@ -29,11 +31,34 @@ from zoneinfo import ZoneInfo
 
 NUDGES_FILE = Path(__file__).resolve().parent.parent / "nudges.json"
 TIMEZONE = ZoneInfo("America/Chicago")
+BIRTH = date(2024, 6, 15)  # Malachi's birthday, the same date the app uses
+
+
+def load_file(path: Path = NUDGES_FILE) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def load_nudges(path: Path = NUDGES_FILE) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)["nudges"]
+    return load_file(path)["nudges"]
+
+
+def load_memory_questions(path: Path = NUDGES_FILE) -> list[str]:
+    return load_file(path).get("memory_questions", [])
+
+
+def age_on(d: date, birth: date = BIRTH) -> int:
+    """His age in whole years on that day, kept between 2 and 5 (the ages nudges cover)."""
+    years = d.year - birth.year - ((d.month, d.day) < (birth.month, birth.day))
+    return min(5, max(2, years))
+
+
+def pick_nudge(nudges: list[dict], start_week: date, week: date, birth: date = BIRTH) -> tuple[int, int, int]:
+    """Returns (index into nudges, position within his age's nudges, how many there are for that age)."""
+    age = age_on(monday_of(week), birth)
+    pool = [i for i, n in enumerate(nudges) if n.get("age", 2) == age] or list(range(len(nudges)))
+    pos = nudge_index(start_week, week, len(pool))
+    return pool[pos], pos, len(pool)
 
 
 def monday_of(d: date) -> date:
@@ -53,7 +78,8 @@ def nudge_index(start_week: date, week: date, count: int) -> int:
     return weeks % count
 
 
-def build_email(nudge: dict, week: date, index: int, count: int, app_url: str = "") -> EmailMessage:
+def build_email(nudge: dict, week: date, index: int, count: int, app_url: str = "",
+                memory_question: str = "") -> EmailMessage:
     msg = EmailMessage()
     msg["Subject"] = f"This week with Malachi: {nudge['title']}"
     week_label = f"{week:%b} {week.day}"
@@ -69,6 +95,9 @@ def build_email(nudge: dict, week: date, index: int, count: int, app_url: str = 
         f"ASK MALACHI: {nudge['ask']}",
         "",
     ]
+    if memory_question:
+        lines += [f"ONE TO REMEMBER: {memory_question}",
+                  "Write it down in Story" + (f": {app_url}" if app_url else " in the app."), ""]
     if app_url:
         lines += [f"When you've done it, tap Did it: {app_url}", ""]
     msg.set_content("\n".join(lines))
@@ -87,9 +116,11 @@ def main(argv: list[str] | None = None) -> int:
     start_week = date.fromisoformat(start)
 
     nudges = load_nudges()
+    questions = load_memory_questions()
     week = upcoming_monday(datetime.now(TIMEZONE))
-    index = nudge_index(start_week, week, len(nudges))
-    msg = build_email(nudges[index], week, index, len(nudges), os.environ.get("APP_URL", ""))
+    index, pos, count = pick_nudge(nudges, start_week, week)
+    question = questions[nudge_index(start_week, week, len(questions))] if questions else ""
+    msg = build_email(nudges[index], week, pos, count, os.environ.get("APP_URL", ""), question)
 
     to = os.environ.get("TO_EMAIL", "")
     user = os.environ.get("SMTP_USER", "")
@@ -109,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         smtp.starttls()
         smtp.login(user, os.environ["SMTP_PASSWORD"])
         smtp.send_message(msg)
-    print(f"Sent nudge {index + 1}: {nudges[index]['title']}")
+    print(f"Sent nudge {pos + 1} of {count}: {nudges[index]['title']}")
     return 0
 
 
