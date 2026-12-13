@@ -993,65 +993,93 @@ function parentTag(parent) {
 }
 
 // ── MILESTONES ────────────────────────────────
+// The CDC's "Learn the Signs. Act Early." checklists (2022 revision), word for word except
+// "him/his" for Malachi. Each item is something most children (75% or more) can do by that age.
+// range = [from, checklist age, worth asking the doctor after] in months.
+// Source: https://www.cdc.gov/act-early/milestones/index.html
 const MILESTONES = {
   '2': [
-    { text:'Uses 2-word phrases ("more milk", "go bye-bye")', cat:'Language',           range:[18,24,30] },
-    { text:'Vocabulary of 50+ words',                         cat:'Language',           range:[18,24,30] },
-    { text:'Points to things or pictures when named',         cat:'Communication',      range:[12,18,24] },
-    { text:'Kicks a ball forward, runs without falling often',cat:'Gross motor',        range:[18,24,30] },
-    { text:'Climbs onto and down from furniture without help',cat:'Gross motor',        range:[18,24,30] },
-    { text:'Stacks 6+ blocks',                                cat:'Fine motor',         range:[18,24,30] },
-    { text:'Uses spoon and fork independently',               cat:'Fine motor',         range:[18,24,30] },
-    { text:'Shows defiant behavior ("No!")',                  cat:'Social / emotional', range:[18,24,30] },
-    { text:'Plays alongside other children (parallel play)',  cat:'Social',             range:[18,24,36] },
-    { text:'Follows 2-step instructions',                     cat:'Cognitive',          range:[18,24,30] },
-    { text:'Pretend play — feeds doll, talks on toy phone',   cat:'Cognitive',          range:[18,24,30] },
-    { text:'Begins to show signs of potty awareness',         cat:'Self-care',          range:[18,30,36] },
+    { text:"Notices when others are hurt or upset, like pausing or looking sad when someone is crying", cat:"Social / emotional", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Looks at your face to see how to react in a new situation", cat:"Social / emotional", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Points to things in a book when you ask, like \"Where is the bear?\"", cat:"Language", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Says at least two words together, like \"More milk.\"", cat:"Language", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Points to at least two body parts when you ask him to show you", cat:"Language", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Uses more gestures than just waving and pointing, like blowing a kiss or nodding yes", cat:"Language", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Holds something in one hand while using the other hand, like holding a container and taking the lid off", cat:"Thinking", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Tries to use switches, knobs, or buttons on a toy", cat:"Thinking", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Plays with more than one toy at the same time, like putting toy food on a toy plate", cat:"Thinking", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Kicks a ball", cat:"Movement", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Runs", cat:"Movement", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Walks (not climbs) up a few stairs with or without help", cat:"Movement", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Eats with a spoon", cat:"Movement", by:"By 2 years", range:[18, 24, 30] },
+    { text:"Plays next to other children and sometimes plays with them", cat:"Social / emotional", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Shows you what he can do by saying, \"Look at me!\"", cat:"Social / emotional", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Follows simple routines when told, like helping to pick up toys when you say, \"It's clean-up time.\"", cat:"Social / emotional", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Says about 50 words", cat:"Language", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Says two or more words together, with one action word, like \"Doggie run\"", cat:"Language", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Names things in a book when you point and ask, \"What is this?\"", cat:"Language", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Says words like \"I,\" \"me,\" or \"we\"", cat:"Language", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Uses things to pretend, like feeding a block to a doll as if it were food", cat:"Thinking", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Shows simple problem-solving skills, like standing on a small stool to reach something", cat:"Thinking", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Follows two-step instructions like \"Put the toy down and close the door.\"", cat:"Thinking", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Shows he knows at least one color, like pointing to a red crayon when you ask, \"Which one is red?\"", cat:"Thinking", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Uses hands to twist things, like turning doorknobs or unscrewing lids", cat:"Movement", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Takes some clothes off by himself, like loose pants or an open jacket", cat:"Movement", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Jumps off the ground with both feet", cat:"Movement", by:"By 30 months", range:[24, 30, 36] },
+    { text:"Turns book pages, one at a time, when you read to him", cat:"Movement", by:"By 30 months", range:[24, 30, 36] },
   ],
   '3': [
-    { text:'Speaks in sentences of 4–5 words',                cat:'Language',           range:[30,36,42] },
-    { text:'Strangers can understand most of what they say',  cat:'Language',           range:[30,36,48] },
-    { text:'Says first and last name when asked',             cat:'Communication',      range:[30,36,42] },
-    { text:'Climbs stairs alternating feet',                  cat:'Gross motor',        range:[24,36,42] },
-    { text:'Pedals a tricycle',                               cat:'Gross motor',        range:[24,36,48] },
-    { text:'Draws a circle, copies a cross shape',            cat:'Fine motor',         range:[30,36,48] },
-    { text:'Turns pages of a book one at a time',             cat:'Fine motor',         range:[24,30,36] },
-    { text:'Takes turns in simple games',                     cat:'Social',             range:[30,36,48] },
-    { text:'Shows affection for friends spontaneously',       cat:'Social / emotional', range:[30,36,48] },
-    { text:'Understands "mine", "his", "hers"',               cat:'Cognitive',          range:[24,36,42] },
-    { text:'Names familiar colors',                           cat:'Cognitive',          range:[30,36,48] },
-    { text:'Dresses and undresses with some help',            cat:'Self-care',          range:[30,36,48] },
-    { text:'Uses toilet independently most of the time',      cat:'Self-care',          range:[24,36,48] },
+    { text:"Calms down within 10 minutes after you leave him, like at a childcare drop off", cat:"Social / emotional", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Notices other children and joins them to play", cat:"Social / emotional", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Talks with you in conversation using at least two back-and-forth exchanges", cat:"Language", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Asks \"who,\" \"what,\" \"where,\" or \"why\" questions, like \"Where is mommy/daddy?\"", cat:"Language", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Says what action is happening in a picture or book when asked, like \"running,\" \"eating,\" or \"playing\"", cat:"Language", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Says first name, when asked", cat:"Language", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Talks well enough for others to understand, most of the time", cat:"Language", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Draws a circle, when you show him how", cat:"Thinking", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Avoids touching hot objects, like a stove, when you warn him", cat:"Thinking", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Strings items together, like large beads or macaroni", cat:"Movement", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Puts on some clothes by himself, like loose pants or a jacket", cat:"Movement", by:"By 3 years", range:[30, 36, 42] },
+    { text:"Uses a fork", cat:"Movement", by:"By 3 years", range:[30, 36, 42] },
   ],
   '4': [
-    { text:'Tells stories and talks about daily activities',  cat:'Language',           range:[36,48,54] },
-    { text:'Uses sentences of 5+ words, future tense appears',cat:'Language',           range:[36,48,54] },
-    { text:'Can say full name, age, and address',             cat:'Communication',      range:[36,48,54] },
-    { text:'Hops and stands on one foot for up to 2 seconds', cat:'Gross motor',        range:[36,48,54] },
-    { text:'Catches a bounced ball most of the time',         cat:'Gross motor',        range:[36,48,54] },
-    { text:'Draws a person with 2–4 body parts',              cat:'Fine motor',         range:[36,48,54] },
-    { text:'Uses scissors',                                   cat:'Fine motor',         range:[36,48,60] },
-    { text:'Cooperates with other children',                  cat:'Social',             range:[36,48,54] },
-    { text:'Understands "same" and "different"',              cat:'Cognitive',          range:[36,48,54] },
-    { text:'Follows 3-step instructions',                     cat:'Cognitive',          range:[36,48,54] },
-    { text:'Counts to 10 or higher',                          cat:'Cognitive',          range:[36,48,60] },
-    { text:'Uses toilet independently, including wiping',     cat:'Self-care',          range:[36,48,60] },
+    { text:"Pretends to be something else during play (teacher, superhero, dog)", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Asks to go play with children if none are around, like \"Can I play with Alex?\"", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Comforts others who are hurt or sad, like hugging a crying friend", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Avoids danger, like not jumping from tall heights at the playground", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Likes to be a \"helper\"", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Changes behavior based on where he is (place of worship, library, playground)", cat:"Social / emotional", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Says sentences with four or more words", cat:"Language", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Says some words from a song, story, or nursery rhyme", cat:"Language", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Talks about at least one thing that happened during his day, like \"I played soccer.\"", cat:"Language", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Answers simple questions like \"What is a coat for?\" or \"What is a crayon for?\"", cat:"Language", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Names a few colors of items", cat:"Thinking", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Tells what comes next in a well-known story", cat:"Thinking", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Draws a person with three or more body parts", cat:"Thinking", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Catches a large ball most of the time", cat:"Movement", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Serves himself food or pours water, with adult supervision", cat:"Movement", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Unbuttons some buttons", cat:"Movement", by:"By 4 years", range:[36, 48, 54] },
+    { text:"Holds crayon or pencil between fingers and thumb (not a fist)", cat:"Movement", by:"By 4 years", range:[36, 48, 54] },
   ],
   '5': [
-    { text:'Speaks very clearly; tells a complete story',     cat:'Language',           range:[48,60,66] },
-    { text:'Uses future tense correctly',                     cat:'Language',           range:[42,60,66] },
-    { text:'Can have a back-and-forth conversation',          cat:'Communication',      range:[42,60,66] },
-    { text:'Stands on one foot for 10+ seconds',              cat:'Gross motor',        range:[48,60,66] },
-    { text:'Does somersaults, hops, swings, climbs',          cat:'Gross motor',        range:[42,60,66] },
-    { text:'Copies a triangle, writes some letters/numbers',  cat:'Fine motor',         range:[48,60,66] },
-    { text:'Draws a person with at least 6 body parts',       cat:'Fine motor',         range:[48,60,72] },
-    { text:'Wants to please and be like friends',             cat:'Social',             range:[48,60,72] },
-    { text:'Can distinguish fantasy from reality',            cat:'Cognitive',          range:[48,60,66] },
-    { text:'Counts 10+ objects, basic math concepts',         cat:'Cognitive',          range:[48,60,72] },
-    { text:'Uses fork, spoon, and sometimes a knife',         cat:'Self-care',          range:[48,60,72] },
-    { text:'Uses the toilet without any help',                cat:'Self-care',          range:[42,60,72] },
-  ]
+    { text:"Follows rules or takes turns when playing games with other children", cat:"Social / emotional", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Sings, dances, or acts for you", cat:"Social / emotional", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Does simple chores at home, like matching socks or clearing the table after eating", cat:"Social / emotional", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Tells a story he heard or made up with at least two events", cat:"Language", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Answers simple questions about a book or story after you read or tell it to him", cat:"Language", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Keeps a conversation going with more than three back-and-forth exchanges", cat:"Language", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Uses or recognizes simple rhymes (bat-cat, ball-tall)", cat:"Language", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Counts to 10", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Names some numbers between 1 and 5 when you point to them", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Uses words about time, like \"yesterday,\" \"tomorrow,\" \"morning,\" or \"night\"", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Pays attention for 5 to 10 minutes during activities, like story time or arts and crafts (screen time does not count)", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Writes some letters in his name", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Names some letters when you point to them", cat:"Thinking", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Buttons some buttons", cat:"Movement", by:"By 5 years", range:[48, 60, 66] },
+    { text:"Hops on one foot", cat:"Movement", by:"By 5 years", range:[48, 60, 66] },
+  ],
 };
+const MILESTONE_SOURCE = 'CDC milestone checklists (2022)';
 
 // ── PACKING LISTS ─────────────────────────────
 const PACKING_LISTS = {
@@ -1375,9 +1403,30 @@ function getComparison(m, isDone) {
 // ── MILESTONE DATA (Supabase) ─────────────────
 let msData = {}; // { band: { idx: { done, flag, date, note, updated_by } } }
 
+
+// One-time move of saved ticks from the old milestone list to the CDC list.
+// Items that mean the same thing keep their tick, date and note; the old data is kept as a backup.
+const MS_VERSION = 'cdc-2022';
+const MS_OLD_TO_NEW = [["2", 0, "2", 3], ["2", 1, "2", 16], ["2", 2, "2", 2], ["2", 3, "2", 9], ["2", 6, "2", 12], ["2", 8, "2", 13], ["2", 9, "2", 22], ["2", 10, "2", 20], ["3", 1, "3", 6], ["3", 2, "3", 5], ["3", 5, "3", 7], ["3", 6, "2", 27], ["3", 10, "4", 10], ["3", 11, "3", 10], ["4", 4, "4", 13], ["4", 10, "5", 7], ["5", 0, "5", 3], ["5", 9, "5", 7]]; // [old band, old index, new band, new index]
+function migrateMsData(old) {
+  const out = {};
+  MS_OLD_TO_NEW.forEach(([ob, oi, nb, ni]) => {
+    const d = (old[ob] || {})[oi];
+    if (!d || !(d.done || d.flag || d.note)) return;
+    if (!out[nb]) out[nb] = {};
+    if (!out[nb][ni] || (d.done && !out[nb][ni].done)) out[nb][ni] = d;
+  });
+  return out;
+}
 async function loadMsData() {
   if (SUPABASE_URL === 'YOUR_SUPABASE_PROJECT_URL') {
     msData = JSON.parse(localStorage.getItem('ms-data-all') || '{}');
+    if (localStorage.getItem('ms-version') !== MS_VERSION) {
+      if (Object.keys(msData).length) localStorage.setItem('ms-data-before-cdc', JSON.stringify(msData));
+      msData = migrateMsData(msData);
+      localStorage.setItem('ms-data-all', JSON.stringify(msData));
+      localStorage.setItem('ms-version', MS_VERSION);
+    }
     renderMilestones(); updateProgress(); return;
   }
   try {
@@ -1426,7 +1475,7 @@ function renderMilestones() {
       <div class="ms-row">
         <button class="ms-check${done ? ' done' : ''}" onclick="toggleMs(${i})" aria-label="${done ? 'Done' : 'Mark done'}"><i class="ti ti-check"></i></button>
         <div class="ms-label">
-          <p>${m.text}</p><span>${m.cat}${pill}${whoTag}</span>
+          <p>${escHtml(m.text)}</p><span>${m.by} · ${m.cat}${pill}${whoTag}</span>
           ${done && date ? `<div class="ms-achieved"><i class="ti ti-calendar-check"></i> ${date}</div>` : ''}
           ${note ? `<div class="ms-note-display">"${note}"</div>` : ''}
         </div>
@@ -1826,7 +1875,7 @@ function renderTimeline() {
   meds.forEach(m => allItems.push({ date:m.date, type:'doctor', icon:'💊', text:m.name + (m.dose?' · '+m.dose:''), sub:'Medication' }));
   // Milestones across all bands
   ['2','3','4','5'].forEach(band => {
-    const data = JSON.parse(localStorage.getItem('ms-data-' + band) || '{}');
+    const data = msData[band] || {};
     const items = MILESTONES[band] || [];
     items.forEach((m, i) => {
       const d = data[i] || {};
