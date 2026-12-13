@@ -48,6 +48,14 @@
     .nav-btn { flex:none; padding:10px 12px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; color:var(--text3); background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; }
     .nav-btn i { font-size:13px; vertical-align:-2px; margin-right:3px; }
     .nav-btn.active { color:var(--green); border-bottom-color:var(--green); }
+    .nav-groups { overflow-x:visible; }
+    .nav-groups .group-btn { flex:1; font-size:13px; padding:12px 8px; }
+    .nav-groups .group-btn i { font-size:15px; }
+    .subnav { display:flex; gap:6px; padding:8px 12px; background:var(--bg2); border-bottom:0.5px solid var(--border); overflow-x:auto; scrollbar-width:none; flex-shrink:0; }
+    .subnav::-webkit-scrollbar { display:none; }
+    .sub-btn { flex:none; padding:5px 12px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; color:var(--text3); background:var(--bg3); border:0.5px solid var(--border2); border-radius:20px; cursor:pointer; white-space:nowrap; }
+    .sub-btn i { font-size:13px; vertical-align:-2px; margin-right:3px; }
+    .sub-btn.active { background:var(--green-dim); color:var(--green); border-color:var(--green); }
 
     /* CONTENT */
     .content { flex:1; overflow-y:auto; background:var(--bg); -webkit-overflow-scrolling:touch; padding-bottom:calc(env(safe-area-inset-bottom) + 16px); }
@@ -333,22 +341,12 @@
     <span id="parent-indicator" style="font-size:11px;color:var(--text3);margin-left:4px"></span>
   </div>
 
-  <nav class="nav">
-    <button class="nav-btn active" onclick="showTab('milestones')"><i class="ti ti-star"></i>Milestones</button>
-    <button class="nav-btn" onclick="showTab('growth')"><i class="ti ti-ruler"></i>Growth</button>
-    <button class="nav-btn" onclick="showTab('doctor')"><i class="ti ti-stethoscope"></i>Doctor</button>
-    <button class="nav-btn" onclick="showTab('meds')"><i class="ti ti-pill"></i>Meds</button>
-    <button class="nav-btn" onclick="showTab('research')"><i class="ti ti-microscope"></i>Research</button>
-    <button class="nav-btn" onclick="showTab('toys')"><i class="ti ti-puzzle"></i>Toys</button>
-    <button class="nav-btn" onclick="showTab('tips')"><i class="ti ti-message-circle"></i>Tips</button>
-    <button class="nav-btn" onclick="showTab('home')"><i class="ti ti-home"></i>Home</button>
-    <button class="nav-btn" onclick="showTab('packing')"><i class="ti ti-backpack"></i>Pack</button>
-    <button class="nav-btn" onclick="showTab('mood')"><i class="ti ti-mood-smile"></i>Mood</button>
-    <button class="nav-btn" onclick="showTab('journal')"><i class="ti ti-notebook"></i>Journal</button>
-    <button class="nav-btn" onclick="showTab('timeline')"><i class="ti ti-timeline"></i>Story</button>
-    <button class="nav-btn" onclick="showTab('emergency')"><i class="ti ti-alert-circle"></i>SOS</button>
-    <button class="nav-btn" onclick="showTab('chat')"><i class="ti ti-robot"></i>Ask</button>
+  <nav class="nav nav-groups">
+    <button class="nav-btn group-btn active" data-group="malachi" onclick="showGroup('malachi')"><i class="ti ti-user"></i>Malachi</button>
+    <button class="nav-btn group-btn" data-group="story" onclick="showGroup('story')"><i class="ti ti-timeline"></i>Story</button>
+    <button class="nav-btn group-btn" data-group="ask" onclick="showGroup('ask')"><i class="ti ti-message-question"></i>Ask</button>
   </nav>
+  <nav class="subnav" id="subnav"></nav>
 
   <div class="content">
 
@@ -585,6 +583,10 @@
       <p class="section-title">Malachi's story</p>
       <p class="section-sub">Everything in one place, chronologically</p>
       <div id="timeline-list"><p class="empty-state">Your entries will appear here as you add them across all tabs.</p></div>
+      <div class="card" style="margin-top:16px">
+        <p class="section-sub" style="margin-bottom:8px">Everything is saved on this phone only. Download a backup file now and then so nothing is lost.</p>
+        <button class="save-btn" onclick="downloadBackup()">Download backup</button>
+      </div>
     </div>
 
     <!-- EMERGENCY / SOS -->
@@ -911,14 +913,40 @@ function setAgeBand(band, silent) {
 }
 
 // ── TABS ──────────────────────────────────────
+// Three groups on top; each group's sections show as chips underneath.
+const TAB_GROUPS = {
+  malachi: [
+    ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
+    ['meds','ti-pill','Meds'], ['packing','ti-backpack','Pack'], ['emergency','ti-alert-circle','SOS']
+  ],
+  story: [
+    ['timeline','ti-timeline','Story'], ['journal','ti-notebook','Journal'], ['mood','ti-mood-smile','Mood']
+  ],
+  ask: [
+    ['chat','ti-robot','Ask'], ['research','ti-microscope','Research'], ['toys','ti-puzzle','Toys'],
+    ['tips','ti-message-circle','Tips'], ['home','ti-home','Home']
+  ]
+};
+const lastTabInGroup = { malachi:'milestones', story:'timeline', ask:'chat' };
+
+function groupOf(tab) {
+  return Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(t => t[0] === tab));
+}
+
+function showGroup(group) {
+  showTab(lastTabInGroup[group]);
+}
+
 function showTab(tab) {
   activeTab = tab;
+  const group = groupOf(tab);
+  lastTabInGroup[group] = tab;
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(tab).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => {
-    if (b.getAttribute('onclick').includes("'" + tab + "'")) b.classList.add('active');
-  });
+  document.querySelectorAll('.group-btn').forEach(b => b.classList.toggle('active', b.dataset.group === group));
+  document.getElementById('subnav').innerHTML = TAB_GROUPS[group].map(([id, icon, label]) =>
+    `<button class="sub-btn${id === tab ? ' active' : ''}" onclick="showTab('${id}')"><i class="ti ${icon}"></i>${label}</button>`
+  ).join('');
   if (['research','toys','tips'].includes(tab)) loadTab(tab);
   if (tab === 'home') { loadTab('lifestyle'); loadTab('health'); }
   if (tab === 'timeline') renderTimeline();
@@ -935,7 +963,7 @@ async function loadTab(tab) {
   try {
     const res = await fetch('/.netlify/functions/ai', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:1200, messages:[{ role:'user', content:PROMPTS[tab](currentBand) }] })
+      body: JSON.stringify({ max_tokens:1200, messages:[{ role:'user', content:PROMPTS[tab](currentBand) }] })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
@@ -1528,7 +1556,7 @@ async function sendChat() {
   try {
     const res = await fetch('/.netlify/functions/ai', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:600, messages:[{ role:'user', content:
+      body: JSON.stringify({ max_tokens:600, messages:[{ role:'user', content:
         `You are a helpful child development assistant. My son Malachi is ${getAgeYears()} years old (born June 15, 2024). Answer this in a warm, dad-friendly tone. Keep it concise — 3–5 sentences max unless a list is genuinely needed. Question: ${query}`
       }]})
     });
@@ -1564,6 +1592,27 @@ function showMalachiPhoto(base64) {
   }
 }
 
+// ── BACKUP ────────────────────────────────────
+// Saves everything this app keeps in the browser to a JSON file.
+function downloadBackup() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    const v = localStorage.getItem(k);
+    try { data[k] = JSON.parse(v); } catch { data[k] = v; }
+  }
+  const backup = { app: 'dad-tracker', exportedAt: new Date().toISOString(), data };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dad-tracker-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // ── INIT ──────────────────────────────────────
 document.getElementById('growth-date').value = new Date().toISOString().split('T')[0];
 document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
@@ -1572,6 +1621,7 @@ document.getElementById('insurance-info').value = localStorage.getItem('insuranc
 setParent(currentParent);
 showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
 updateHeader();
+showTab('milestones');
 loadMsData();
 loadGrowth();
 loadVisits();
