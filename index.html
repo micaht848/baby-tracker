@@ -1000,7 +1000,9 @@ function parentTag(parent) {
 // ── MILESTONES ────────────────────────────────
 // The CDC's "Learn the Signs. Act Early." checklists (2022 revision), word for word except
 // "him/his" for Malachi. Each item is something most children (75% or more) can do by that age.
-// range = [from, checklist age, worth asking the doctor after] in months.
+// range = [from, checklist age, older app-only limit, no longer used] in months. The app follows
+// the CDC: once he is past the checklist age (range[1]) and an item isn't ticked, suggest
+// talking with his doctor. "Don't wait."
 // Source: https://www.cdc.gov/act-early/milestones/index.html
 const MILESTONES = {
   '2': [
@@ -1393,15 +1395,10 @@ function refreshTab(tab) { delete tabCache[tab + '-' + currentBand]; loadTab(tab
 function getComparison(m, isDone) {
   if (!m.range) return '';
   const age = getAgeMonths();
-  const [earliest, onTrackEnd, latestOk] = m.range;
-  if (isDone) {
-    if (age <= earliest + 2) return '<span class="ms-comparison early">Early</span>';
-    return '<span class="ms-comparison on-track">On track</span>';
-  } else {
-    if (age < onTrackEnd)  return '<span class="ms-comparison on-track">Expected soon</span>';
-    if (age <= latestOk)   return '<span class="ms-comparison watch">Worth watching</span>';
-    return '<span class="ms-comparison mention">Mention to doctor</span>';
-  }
+  const onTrackEnd = m.range[1];
+  if (isDone) return '<span class="ms-comparison on-track">Done</span>';
+  if (age < onTrackEnd) return '<span class="ms-comparison on-track">Expected by ' + (onTrackEnd % 12 ? onTrackEnd + ' months' : (onTrackEnd / 12) + ' years') + '</span>';
+  return '<span class="ms-comparison watch">Not yet · bring up at his checkup</span>';
 }
 
 
@@ -2001,11 +1998,11 @@ function malachiContext() {
   const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
   if (items.length) {
     const done = items.filter((m, i) => (data[i] || {}).done).length;
-    const late = items.filter((m, i) => !(data[i] || {}).done && m.range && getAgeMonths() >= m.range[2]).map(m => clip(m.text, 70));
+    const late = items.filter((m, i) => !(data[i] || {}).done && m.range && getAgeMonths() >= m.range[1]).map(m => clip(m.text, 70));
     const flagged = items.filter((m, i) => (data[i] || {}).flag).map(m => clip(m.text, 70));
     if (!done && !flagged.length) lines.push(`Milestones: the age ${band} checklist hasn't been filled in yet, so don't read anything into unticked items.`);
     else lines.push(`Milestones (age ${band} checklist): ${done} of ${items.length} ticked.` +
-      (late.length ? ' Not yet ticked and past the usual age: ' + late.slice(0, 4).join('; ') + '.' : '') +
+      (late.length ? ' Not yet ticked and past the CDC checklist age: ' + late.slice(0, 4).join('; ') + '.' : '') +
       (flagged.length ? ' Dad flagged as a concern: ' + flagged.slice(0, 4).join('; ') + '.' : ''));
   }
 
@@ -2152,7 +2149,7 @@ function nudgePool(age) {
 
 function getWeeklyDone() { return JSON.parse(localStorage.getItem('weekly-done') || '{}'); }
 
-// A milestone from his current age band that is past the usual age and not ticked off yet.
+// A milestone from his current age band that he is past the CDC checklist age for and isn't ticked.
 function lateMilestone() {
   const band = String(Math.min(5, Math.max(2, getAgeYears())));
   const months = getAgeMonths();
@@ -2160,7 +2157,7 @@ function lateMilestone() {
   const data = msData[band] || {};
   for (let i = 0; i < items.length; i++) {
     const m = items[i], d = data[i] || {};
-    if (!d.done && m.range && months >= m.range[2]) return m;
+    if (!d.done && m.range && months >= m.range[1]) return m;
   }
   return null;
 }
@@ -2371,12 +2368,22 @@ function renderThisWeek(justCheckedIn) {
     </div>`;
 
   const late = lateMilestone();
-  if (late) {
+  const msBand = realBand(), msStarted = Object.values(msData[msBand] || {}).some(d => d && (d.done || d.flag));
+  const CDC_SRC = '<p class="src-line">Source: <a href="https://www.cdc.gov/act-early/milestones/index.html" target="_blank" rel="noopener">CDC, Learn the Signs. Act Early.</a></p>';
+  const MS_BTN = `<button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('milestones')"><i class="ti ti-star"></i> Open milestones</button>`;
+  if (late && !msStarted) {
     html += `
     <div class="card aa">
       <div class="lbl" style="margin-bottom:6px">Worth a look</div>
-      <p class="weekly-text">"${escHtml(late.text)}" isn't ticked off yet. If he's doing it, tick it in Milestones. If not, it's worth mentioning at his next checkup. Kids develop at different speeds.</p>
-      <button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('milestones')"><i class="ti ti-star"></i> Open milestones</button>
+      <p class="weekly-text">You haven't gone through his age ${msBand} milestone checklist yet. It's a short CDC list of things most kids his age can do. Tick what he does and bring it to his next checkup.</p>
+      ${MS_BTN}${CDC_SRC}
+    </div>`;
+  } else if (late) {
+    html += `
+    <div class="card aa">
+      <div class="lbl" style="margin-bottom:6px">Worth a look</div>
+      <p class="weekly-text">"${escHtml(late.text)}" isn't ticked yet. Most kids can do this ${escHtml(late.by.toLowerCase())}. If he's doing it, tick it in Milestones. If not, the CDC says don't wait: talk with his doctor and ask about a developmental screening.</p>
+      ${MS_BTN}${CDC_SRC}
     </div>`;
   }
 
@@ -2867,7 +2874,7 @@ function renderVisitReport() {
   const band = String(Math.min(5, Math.max(2, years)));
   const flagged = (MILESTONES[band] || []).filter((m, i) => {
     const d = (msData[band] || {})[i] || {};
-    return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[2]);
+    return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[1]);
   });
   const recentMeds = meds.filter(m => parseLocalDate(m.date).getTime() >= since(30));
   const sick = getSickDays().filter(s => new Date(s.start).getTime() >= since(60));
