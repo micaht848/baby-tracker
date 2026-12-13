@@ -1977,20 +1977,90 @@ async function sendChat() {
   if (!navigator.onLine) { addMsg("You're offline, and I don't have a saved answer for that. Try again when you're back online.", 'bot'); return; }
   askAI(query);
 }
+// What Ask knows about Malachi: a short summary of recent logs, built fresh for
+// each question. Medicine names only, never dose amounts. Doctor notes stay out.
+const CTX_MOOD = { '😄':'great', '🙂':'good', '😐':'okay', '😢':'sad', '😠':'angry' };
+function daysAgo(d) { const t = d instanceof Date ? d : new Date(d); return isNaN(t) ? Infinity : (Date.now() - t.getTime()) / 864e5; }
+function clip(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function malachiContext() {
+  const lines = [];
+  const years = getAgeYears(), months = getAgeMonths() - years * 12;
+  lines.push(`Age: ${years} years${months ? ' ' + months + ' months' : ''} (born June 15, 2024).`);
+
+  // Milestones for his real age band.
+  const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
+  if (items.length) {
+    const done = items.filter((m, i) => (data[i] || {}).done).length;
+    const late = items.filter((m, i) => !(data[i] || {}).done && m.range && getAgeMonths() >= m.range[2]).map(m => clip(m.text, 70));
+    const flagged = items.filter((m, i) => (data[i] || {}).flag).map(m => clip(m.text, 70));
+    if (!done && !flagged.length) lines.push(`Milestones: the age ${band} checklist hasn't been filled in yet, so don't read anything into unticked items.`);
+    else lines.push(`Milestones (age ${band} checklist): ${done} of ${items.length} ticked.` +
+      (late.length ? ' Not yet ticked and past the usual age: ' + late.slice(0, 4).join('; ') + '.' : '') +
+      (flagged.length ? ' Dad flagged as a concern: ' + flagged.slice(0, 4).join('; ') + '.' : ''));
+  }
+
+  // Mood, last 14 days.
+  const recentMoods = moods.filter(m => daysAgo(m.date) <= 14).slice(0, 6);
+  if (recentMoods.length) lines.push('Mood, last 2 weeks: ' + recentMoods.map(m =>
+    `${m.date}: ${CTX_MOOD[m.emoji] || 'logged'}${m.note ? ' (' + clip(m.note, 60) + ')' : ''}`).join('; ') + '.');
+
+  // Sleep, last 7 nights.
+  const nights = getSleepLog().filter(x => x.bedtime && x.wake && daysAgo(x.wake) <= 8);
+  if (nights.length) {
+    const hrs = nights.map(x => (new Date(x.wake) - new Date(x.bedtime)) / 3600e3).filter(h => h > 0 && h < 16);
+    if (hrs.length) lines.push(`Sleep: ${hrs.length} nights logged this week, about ${(hrs.reduce((a, b) => a + b, 0) / hrs.length).toFixed(1)} hours a night.`);
+  }
+
+  // Sick days in the last 14 days, or one in progress.
+  getSickDays().filter(s => !s.end || daysAgo(s.end) <= 14).slice(0, 1).forEach(s => {
+    const temps = s.entries.filter(e => e.kind === 'temp').map(e => e.value);
+    const sym = [...new Set(s.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
+    const given = [...new Set(s.entries.filter(e => e.kind === 'dose').map(e => e.value))];
+    lines.push(`Sick day ${s.end ? 'that ended ' + fmtDay(s.end) : 'in progress since ' + fmtDay(s.start)}` +
+      (temps.length ? `, highest temperature ${Math.max(...temps)}°F` : '') +
+      (sym.length ? ', symptoms: ' + sym.slice(0, 6).join(', ') : '') +
+      (given.length ? ', medicine given: ' + given.join(', ') : '') + '.');
+  });
+
+  // Medicines, last 30 days (names and reasons only).
+  const recentMeds = meds.filter(m => daysAgo(parseLocalDate(m.date)) <= 30);
+  if (recentMeds.length) lines.push('Medicine in the last 30 days: ' + [...new Set(recentMeds.map(m =>
+    m.name + (m.reason ? ' for ' + clip(m.reason, 30) : '')))].slice(0, 5).join('; ') + '.');
+
+  // Latest growth.
+  const g = [...growthData].filter(x => x.height || x.weight).sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  if (g) lines.push(`Last measured ${g.date}:` + (g.height ? ` ${g.height} in tall` : '') + (g.weight ? `${g.height ? ',' : ''} ${g.weight} lb` : '') + '.');
+
+  // Last doctor visit and any follow-up (no visit notes).
+  const v = [...visits].sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
+  if (v) lines.push(`Last doctor visit: ${v.date}${v.type ? ' (' + v.type + ')' : ''}${v.followup ? ', follow-up: ' + clip(v.followup, 60) : ''}.`);
+
+  return lines.join('\n').slice(0, 2000);
+}
+
+// The last few questions and answers, so a follow-up keeps its meaning.
+// Kept only while the page is open.
+let chatHistory = [];
+function buildAskPrompt(query) {
+  const past = chatHistory.slice(-3).map(t => `Dad: ${clip(t.q, 150)}\nYou: ${clip(t.a, 400)}`).join('\n\n');
+  return `You are a warm, practical helper for a dad raising his son Malachi. Answer in a plain, dad-friendly tone. Keep it to 3 to 5 sentences unless a short list really helps.
+
+What the dad has logged about Malachi (use it only when it is relevant; don't repeat it back unless it helps):
+${malachiContext()}
+
+Rules: never give medicine dose amounts; tell him to follow the label or ask the doctor or pharmacist. If anything sounds like an emergency, say to call 911 (or Poison Control, 1-800-222-1222). If something in the logs is worth raising with his doctor, say so gently.
+${past ? '\nEarlier in this chat:\n' + past + '\n' : ''}
+Question: ${clip(query, 800)}`;
+}
+
 async function askAI(query) {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   send.disabled = true; input.disabled = true;
   const typing = addMsg('<em>Thinking...</em>', 'bot typing');
   try {
-    const res = await fetch('/.netlify/functions/ai', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ max_tokens:600, messages:[{ role:'user', content:
-        `You are a helpful child development assistant. My son Malachi is ${getAgeYears()} years old (born June 15, 2024). Answer this in a warm, dad-friendly tone. Keep it concise — 3–5 sentences max unless a list is genuinely needed. Question: ${query}`
-      }]})
-    });
-    const data = await res.json();
-    const text = data.content?.map(c=>c.text||'').join('') || 'Sorry, no response received.';
+    const text = await askClaude(buildAskPrompt(query), 600) || 'Sorry, no response received.';
     typing.classList.remove('typing'); typing.innerHTML = text;
+    chatHistory.push({ q: query, a: text });
   } catch(e) {
     typing.classList.remove('typing'); typing.innerHTML = "Couldn't reach the AI just now. Try again in a minute.";
   }
