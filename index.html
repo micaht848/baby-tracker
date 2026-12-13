@@ -251,6 +251,24 @@
     .potty-bar .pb-acc { background:#8A7A3A; display:block; }
     .pb-key { display:inline-block; width:9px; height:9px; border-radius:2px; margin:0 3px 0 6px; vertical-align:middle; }
     .pb-key.win { background:var(--green); } .pb-key.acc { background:#8A7A3A; }
+    .meal-row { margin-bottom:6px; }
+    .meal-row .weekly-text { display:flex; align-items:center; gap:6px; }
+    .meal-swap { margin-left:auto; width:28px; height:28px; font-size:14px; }
+    .meal-plate { font-size:13px; color:var(--text2); margin:2px 0 0 22px; line-height:1.45; }
+    .meal-warn { font-size:12px; color:#F2E3A6; margin:3px 0 0 22px; line-height:1.4; }
+    .group-grid { display:grid; grid-template-columns:auto repeat(7, 1fr); gap:6px 4px; align-items:center; }
+    .gg-lbl { font-size:11px; color:var(--text3); padding-right:6px; }
+    .gg-day { background:none; border:none; font:600 12px 'DM Sans',sans-serif; color:var(--text3); padding:4px 0; border-radius:8px; cursor:pointer; }
+    .gg-day.on { background:var(--green); color:#0B1F12; }
+    .gg-dot { width:12px; height:12px; border-radius:6px; background:var(--bg4); justify-self:center; }
+    .gg-dot.on { background:var(--green); }
+    .meal-min { font-size:11px; color:var(--text3); margin-left:4px; }
+    .meal-swap.on { color:var(--green); }
+    .meal-actions { display:flex; gap:6px; margin:6px 0 0 22px; }
+    .meal-chip { background:var(--bg4); border:0.5px solid var(--border2); border-radius:14px; padding:4px 10px; font:500 12px 'DM Sans',sans-serif; color:var(--text2); cursor:pointer; display:inline-flex; align-items:center; gap:4px; flex-shrink:0; }
+    .meal-chip.on { background:var(--green); color:#0B1F12; border-color:var(--green); }
+    .recipe { margin:6px 0 0 22px; padding:10px; background:var(--bg); border-radius:12px; }
+    .grocery-row { display:flex; align-items:center; gap:8px; justify-content:space-between; }
 
     /* MOOD LOG */
     .mood-row { display:flex; gap:8px; margin-bottom:8px; justify-content:space-between; }
@@ -2628,6 +2646,7 @@ function renderThisWeek(justCheckedIn) {
       ${comingUpItems().map(i => `<p class="weekly-text coming-item">${ic(i.icon)}<span>${i.text}</span></p>`).join('')}
       ${comingUpSources()}
     </div>
+    ${tonightCardHtml()}
     <div class="quick-add">
       <button class="quick-btn" onclick="quickAdd('journal','journal-input')"><i class="ti ti-pencil"></i>Memory</button>
       <button class="quick-btn" onclick="quickAdd('mood','mood-note')"><i class="ti ti-mood-smile"></i>Mood</button>
@@ -3247,70 +3266,358 @@ function renderPlayPlan() {
 }
 
 // ── MEALS ─────────────────────────────────────
-function getMealPrefs() { return getJSON('meal-prefs', { favorites:'', likes:'', dislikes:'', allergies:'', notes:'' }); }
+function getMealPrefs() { return Object.assign({ favorites:'', likes:'', dislikes:'', allergies:'', notes:'', people:'3' }, getJSON('meal-prefs', {})); }
 function saveMealPrefs() {
   const p = {};
-  ['favorites','likes','dislikes','allergies','notes'].forEach(k => { p[k] = document.getElementById('meal-' + k).value.trim(); });
+  ['favorites','likes','dislikes','allergies','notes','people'].forEach(k => { const f = document.getElementById('meal-' + k); p[k] = f ? f.value.trim() : ''; });
   setJSON('meal-prefs', p);
   return p;
+}
+// What Malachi has tried and liked. { food: { tried, ate, last } }, keys lowercase.
+function getFoodLog() { return getJSON('food-log', {}); }
+function logFood(food, ate) {
+  food = String(food || '').trim(); if (!food) return;
+  const log = getFoodLog(), k = food.toLowerCase();
+  const e = log[k] || { name: food, tried: 0, ate: 0 };
+  e.tried++; if (ate) e.ate++; e.last = new Date().toISOString().slice(0, 10);
+  log[k] = e; setJSON('food-log', log); renderMeals();
+}
+function logFoodFromInput() { const f = document.getElementById('food-try'); logFood(f.value, false); }
+function foodsHeLikes() { return Object.values(getFoodLog()).filter(e => e.ate > 0).map(e => e.name); }
+function foodsTried() { return Object.values(getFoodLog()).map(e => e.name); }
+
+// Choking hazards from the AAP, with how to serve them. Matched against the plan's text.
+const CHOKE_URL = HC_URL + 'health-issues/injuries-emergencies/Pages/Choking-Prevention.aspx';
+const CHOKING = [
+  [/hot ?dog|sausage|meat stick|brat/i, 'Hot dogs and sausages: cut into tiny pieces, not coins.'],
+  [/grape/i, 'Grapes: cut into tiny pieces.'],
+  [/\bnuts?\b|almond|cashew|pecan|walnut|peanuts\b|seeds?\b/i, 'Nuts and seeds: skip them until at least age 4.'],
+  [/popcorn/i, 'Popcorn: skip it until at least age 4.'],
+  [/carrot stick|raw carrot|celery|raw veg/i, 'Raw vegetables: cook until soft, or grate them.'],
+  [/apple|pear/i, 'Raw fruit chunks: cut thin or small, or cook until soft.'],
+  [/peanut butter|nut butter|almond butter/i, 'Nut butter: spread thinly, never a spoonful or a thick chunk.'],
+  [/marshmallow|candy|gum|gummy/i, 'Marshmallows, candy and gum: skip them at this age.'],
+  [/string cheese|cheese stick|cheese cube|chunk of cheese/i, 'Cheese: shred it or cut it small, not sticks or chunks.'],
+  [/steak|chunks? of (beef|meat|chicken|pork)|kebab/i, 'Meat: cut it smaller than half an inch, or shred it.']
+];
+function chokingNotes(text) { return CHOKING.filter(([re]) => re.test(text)).map(([, t]) => t); }
+const FOOD_GROUPS = [['grain', 'Grains'], ['vegetable', 'Vegetables'], ['fruit', 'Fruit'], ['protein', 'Protein'], ['dairy', 'Dairy']];
+const MEAL_SRC = {
+  portions: ['AAP: Serving sizes for toddlers', HC_URL + 'ages-stages/toddler/nutrition/Pages/serving-sizes-for-toddlers.aspx'],
+  picky: ['AAP: 10 tips for parents of picky eaters', HC_URL + 'ages-stages/toddler/nutrition/Pages/Picky-Eaters.aspx'],
+  snacks: ['AAP: Building balanced snacks for toddlers', HC_URL + 'ages-stages/toddler/nutrition/Pages/Selecting-Snacks-for-Toddlers.aspx'],
+  choking: ['AAP: Choking prevention', CHOKE_URL]
+};
+function mealSrc(k) { return `<a href="${MEAL_SRC[k][1]}" target="_blank" rel="noopener">${MEAL_SRC[k][0]}</a>`; }
+
+function mealContext(p) {
+  const likes = [...new Set([p.likes, ...foodsHeLikes()].join(',').split(',').map(x => x.trim()).filter(Boolean))].join(', ');
+  return `Family favorite meals: ${p.favorites || 'not given'}.
+Foods Malachi (age ${getAgeYears()}) eats: ${likes || 'not given'}.
+Foods he refuses: ${p.dislikes || 'not given'}.
+Foods he has already tried: ${foodsTried().join(', ') || 'none logged'}.
+Allergies, NEVER include these or anything containing them: ${p.allergies || 'none listed'}.
+Other notes (budget, time, diet): ${p.notes || 'none'}.
+Keepers the family liked (use two or three of them this week): ${getKeepers().map(k => k.meal).slice(0, 12).join('; ') || 'none yet'}.
+For his plate, follow the AAP: serve the same family food, about a quarter of an adult portion, cut smaller than half an inch, cook raw vegetables and hard fruit soft, no whole grapes, nuts, popcorn, chunks of meat or cheese, or thick nut butter.`;
 }
 async function makeMealPlan() {
   const p = saveMealPrefs();
   const btn = document.getElementById('meal-make'); btn.disabled = true; btn.textContent = 'Planning…';
-  const prompt = `Plan a week of family meals (breakfast, lunch, dinner, Monday to Sunday) for a family with a ${getAgeYears()}-year-old toddler.
-Family favorite meals: ${p.favorites || 'not given'}.
-Foods the toddler eats: ${p.likes || 'not given'}.
-Foods the toddler refuses: ${p.dislikes || 'not given'}.
-Allergies, NEVER include these or anything containing them: ${p.allergies || 'none listed'}.
-Other notes (budget, time, diet): ${p.notes || 'none'}.
-Use the family favorites often, keep weeknight dinners quick, reuse leftovers, and give one short toddler tip per day (how to serve it for a ${getAgeYears()}-year-old, cut small, avoid choking risks like whole grapes or nuts).
-Reply with only JSON: {"days":[{"day":"Mon","breakfast":"","lunch":"","dinner":"","toddlerTip":""}, ...7 days], "groceries":[{"item":"","section":"Produce|Meat and fish|Dairy|Bakery|Pantry|Frozen|Other"}]}`;
+  const prompt = `Plan a week of family meals (breakfast, lunch, dinner, Monday to Sunday). Malachi eats the same food as the family, adapted for him.
+${mealContext(p)}
+Use the family favorites often, keep weeknight dinners quick and reuse leftovers.
+For each meal add "plate": one short line on how to serve that same meal to Malachi.
+Add two snacks a day for him, made from foods already on the grocery list; each snack pairs a protein or dairy food with a fruit, vegetable or grain.
+For each day list the food groups his day covers, from: grain, vegetable, fruit, protein, dairy.
+Pick ONE new food for the week that he hasn't tried and that the family is already eating; put it in one meal next to a food he likes.
+Keep every line short (under 15 words). Dinners for ${p.people || 3} people.
+Reply with only JSON: {"days":[{"day":"Mon","breakfast":{"meal":"","plate":""},"lunch":{"meal":"","plate":""},"dinner":{"meal":"","plate":""},"snacks":["",""],"groups":["grain"]}, ...7 days],
+"newFood":{"food":"","day":"Wed","meal":"dinner","with":"a food he likes","how":"one line on serving it"},
+"prep":["up to 6 short Sunday prep tasks that make weeknights faster, like cooking rice or chopping vegetables"],
+"dinnerMinutes":[30,25,40,20,30,45,60]}`;
   try {
+    // Two smaller requests (the week, then its grocery list) so each answers quickly.
     const plan = parseJSONReply(await askClaude(prompt, 2000));
     if (!Array.isArray(plan.days) || !plan.days.length) throw new Error('bad plan');
-    setJSON('meal-plan', { week: weekKey(new Date()), days: plan.days.slice(0, 7), groceries: (plan.groceries || []).map(g => ({ item: String(g.item || ''), section: String(g.section || 'Other'), got: false })) });
+    btn.textContent = 'Making the grocery list…';
+    const menu = plan.days.map(d => [d.breakfast, d.lunch, d.dinner].map(x => (x && x.meal) || x).join('; ') + '; snacks: ' + (d.snacks || []).join(', ')).join('\n');
+    try {
+      const g = parseJSONReply(await askClaude(`Make one combined grocery list for this week of family meals and toddler snacks. Merge duplicates.
+${menu}
+Allergies, never include: ${p.allergies || 'none listed'}.
+Reply with only JSON: {"groceries":[{"item":"","section":"Produce|Meat and fish|Dairy|Bakery|Pantry|Frozen|Other"}]}`, 1200));
+      plan.groceries = g.groceries || [];
+    } catch (e) { plan.groceries = []; }
+    const slot = x => typeof x === 'string' ? { meal: x, plate: '' } : { meal: String((x || {}).meal || ''), plate: String((x || {}).plate || '') };
+    const old = getJSON('meal-plan', null);
+    if (old && old.v === 2) { const h = getJSON('meal-history', []).filter(x => x.week !== old.week); h.unshift(old); setJSON('meal-history', h.slice(0, 8)); }
+    setJSON('meal-plan', {
+      week: weekKey(new Date()), v: 2,
+      prep: (plan.prep || []).slice(0, 6).map(t => ({ text: String(t), done: false })),
+      minutes: (plan.dinnerMinutes || []).slice(0, 7).map(n => Number(n) || null),
+      days: plan.days.slice(0, 7).map(d => ({ day: String(d.day || ''), breakfast: slot(d.breakfast), lunch: slot(d.lunch), dinner: slot(d.dinner),
+        snacks: (d.snacks || []).slice(0, 2).map(String), groups: (d.groups || []).map(String) })),
+      newFood: plan.newFood && plan.newFood.food ? plan.newFood : null,
+      groceries: (plan.groceries || []).map(g => ({ item: String(g.item || ''), section: String(g.section || 'Other'), got: false }))
+    });
     renderMeals();
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Try again';
     document.getElementById('meal-error').textContent = 'Couldn\'t make a plan right now. The AI needs the internet; try again in a minute.';
   }
 }
+async function swapMeal(di, slotName) {
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  const d = plan.days[di], btn = document.getElementById(`swap-${di}-${slotName}`);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i>'; }
+  const others = plan.days.flatMap(x => [x.breakfast, x.lunch, x.dinner]).map(x => x.meal).join('; ');
+  try {
+    const r = parseJSONReply(await askClaude(`Suggest one different ${slotName} for ${d.day}, for the family, instead of "${d[slotName].meal}".
+${mealContext(getMealPrefs())}
+Not one of these already planned: ${others}.
+Reply with only JSON: {"meal":"","plate":"one short line on how to serve it to Malachi","groceries":[{"item":"","section":"Produce|Meat and fish|Dairy|Bakery|Pantry|Frozen|Other"}]}`, 600));
+    if (!r.meal) throw new Error('empty');
+    d[slotName] = { meal: String(r.meal), plate: String(r.plate || '') };
+    const have = new Set(plan.groceries.map(g => g.item.toLowerCase()));
+    (r.groceries || []).forEach(g => { if (g.item && !have.has(String(g.item).toLowerCase())) plan.groceries.push({ item: String(g.item), section: String(g.section || 'Other'), got: false }); });
+    setJSON('meal-plan', plan);
+  } catch (e) { /* keep the old meal */ }
+  renderMeals();
+}
 function toggleGrocery(i) {
   const plan = getJSON('meal-plan', null); if (!plan) return;
   const g = plan.groceries.at(i); g.got = !g.got;
   setJSON('meal-plan', plan); renderMeals();
 }
+// Keepers: meals the family liked, reused in future plans.
+function getKeepers() { return getJSON('meal-keepers', []); }
+function isKeeper(meal) { return getKeepers().some(k => k.meal.toLowerCase() === String(meal).toLowerCase()); }
+function mealSlot(plan, di, name) { const x = plan.days[di][name]; return typeof x === 'string' ? (plan.days[di][name] = { meal: x, plate: '' }) : x; }
+function toggleKeeper(di, name) {
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  const m = mealSlot(plan, di, name);
+  let k = getKeepers();
+  if (isKeeper(m.meal)) k = k.filter(x => x.meal.toLowerCase() !== m.meal.toLowerCase());
+  else k.unshift({ meal: m.meal, plate: m.plate || '', ate: !!m.ate });
+  setJSON('meal-keepers', k.slice(0, 40)); renderMeals();
+}
+function toggleAte(di, name) {
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  const m = mealSlot(plan, di, name); m.ate = !m.ate;
+  const k = getKeepers(), kk = k.find(x => x.meal.toLowerCase() === m.meal.toLowerCase()); if (kk) { kk.ate = m.ate; setJSON('meal-keepers', k); }
+  setJSON('meal-plan', plan); renderMeals();
+}
+// Reuse a past week: same meals, fresh ticks, this week's date.
+function reuseWeek(i) {
+  const h = getJSON('meal-history', []), old = h[i]; if (!old) return;
+  const cur = getJSON('meal-plan', null);
+  if (cur && cur.v === 2 && cur.week !== old.week) { const rest = h.filter((_, j) => j !== i); rest.unshift(cur); setJSON('meal-history', rest.slice(0, 8)); }
+  const copy = JSON.parse(JSON.stringify(old));
+  copy.week = weekKey(new Date());
+  copy.groceries.forEach(g => { g.got = false; g.have = false; });
+  (copy.prep || []).forEach(t => { t.done = false; });
+  setJSON('meal-plan', copy); mealsShowHistory = false; renderMeals();
+}
+// Recipes are fetched the first time you open a dinner, then saved with the plan.
+let mealsRecipeOpen = null;
+async function openRecipe(di) {
+  mealsRecipeOpen = mealsRecipeOpen === di ? null : di;
+  renderMeals();
+  const plan = getJSON('meal-plan', null); if (!plan || mealsRecipeOpen !== di) return;
+  const m = mealSlot(plan, di, 'dinner');
+  if (m.recipe || m.recipeLoading) return;
+  const p = getMealPrefs();
+  try {
+    const r = parseJSONReply(await askClaude(`Write a simple weeknight recipe for "${m.meal}" for ${p.people || 3} people (one is a ${getAgeYears()}-year-old).
+Allergies, never include: ${p.allergies || 'none listed'}. Notes: ${p.notes || 'none'}.
+Plain words, 4 to 6 short steps, common ingredients.
+Reply with only JSON: {"minutes":30,"ingredients":["1 lb chicken thighs"],"steps":["..."]}`, 900));
+    const fresh = getJSON('meal-plan', null), mm = mealSlot(fresh, di, 'dinner');
+    mm.recipe = { minutes: Number(r.minutes) || null, ingredients: (r.ingredients || []).map(String).slice(0, 15), steps: (r.steps || []).map(String).slice(0, 8) };
+    if (mm.recipe.minutes) { fresh.minutes = fresh.minutes || []; fresh.minutes[di] = mm.recipe.minutes; }
+    setJSON('meal-plan', fresh);
+  } catch (e) { mealsRecipeError = di; }
+  renderMeals();
+}
+let mealsRecipeError = null, mealsShowHistory = false, mealsShareMsg = '';
+// Grocery list extras.
+function addGrocery() {
+  const f = document.getElementById('grocery-new'), v = f && f.value.trim(); if (!v) return;
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  plan.groceries.push({ item: v.slice(0, 60), section: 'Added by you', got: false }); setJSON('meal-plan', plan); renderMeals();
+  setTimeout(() => { const g = document.getElementById('grocery-new'); if (g) g.focus(); }, 0);
+}
+function toggleHave(i) { const plan = getJSON('meal-plan', null); if (!plan) return; const g = plan.groceries[i]; g.have = !g.have; if (g.have) g.got = false; setJSON('meal-plan', plan); renderMeals(); }
+async function shareGroceries() {
+  const plan = getJSON('meal-plan', null); if (!plan) return;
+  const need = plan.groceries.filter(g => !g.have && !g.got);
+  const secs = [...new Set(need.map(g => g.section))];
+  const text = 'Groceries\n' + secs.map(sec => sec + '\n' + need.filter(g => g.section === sec).map(g => '- ' + g.item).join('\n')).join('\n\n');
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Groceries', text }); mealsShareMsg = ''; }
+    else { await navigator.clipboard.writeText(text); mealsShareMsg = 'Copied. Paste it into Notes or a text.'; }
+  } catch (e) { if (e && e.name === 'AbortError') return; try { await navigator.clipboard.writeText(text); mealsShareMsg = 'Copied. Paste it into Notes or a text.'; } catch (_) { mealsShareMsg = "Couldn't copy on this phone."; } }
+  renderMeals();
+}
+function togglePrep(i) { const plan = getJSON('meal-plan', null); if (!plan || !plan.prep) return; plan.prep[i].done = !plan.prep[i].done; setJSON('meal-plan', plan); renderMeals(); }
+// Tonight's dinner, for the This week page. Empty when there's no plan for this week.
+function tonightCardHtml() {
+  const plan = getJSON('meal-plan', null);
+  if (!plan || plan.v !== 2 || plan.week !== weekKey(new Date())) return `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">Dinner this week</div>
+      <p class="weekly-text">${plan ? 'Plan this week' : 'Plan a week of family dinners'}, with his plate, a grocery list and recipes. Takes about a minute.</p>
+      <button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('meals')"><i class="ti ti-tools-kitchen-2"></i> Plan meals</button>
+    </div>`;
+  const di = (new Date().getDay() + 6) % 7, d = plan.days[di]; if (!d) return '';
+  const m = typeof d.dinner === 'string' ? { meal: d.dinner, plate: '' } : d.dinner;
+  const mins = (m.recipe && m.recipe.minutes) || (plan.minutes || [])[di];
+  return `
+    <div class="card">
+      <div class="card-head" style="margin-bottom:6px"><span class="lbl">Tonight's dinner</span>${mins ? `<span class="weekly-count">about ${fmtMins(mins)}</span>` : ''}</div>
+      <p class="weekly-text"><strong>${escHtml(m.meal)}</strong></p>
+      ${m.plate ? `<p class="meal-plate" style="margin-left:0"><i class="ti ti-mood-kid"></i> ${escHtml(m.plate)}</p>` : ''}
+      <button class="ms-tool-btn" style="margin-top:8px" onclick="showTab('meals');mealsOpenDay=${di};openRecipe(${di})"><i class="ti ti-chef-hat"></i> Recipe</button>
+    </div>`;
+}
+// Start over: keep this week in history so it can be reused later.
+function newMealWeek() {
+  const old = getJSON('meal-plan', null);
+  if (old && old.v === 2) { const h = getJSON('meal-history', []).filter(x => x.week !== old.week); h.unshift(old); setJSON('meal-history', h.slice(0, 8)); }
+  setJSON('meal-plan', null); mealsRecipeOpen = null; renderMeals();
+}
+// Quick picks for a first plan: add the word to the box if it isn't there yet.
+function addMealPick(k, word) {
+  const f = document.getElementById('meal-' + k); if (!f) return;
+  const parts = f.value.split(',').map(x => x.trim()).filter(Boolean);
+  if (!parts.some(x => x.toLowerCase() === word.toLowerCase())) parts.push(word);
+  f.value = parts.join(', ');
+}
+function fmtMins(m) { return m >= 90 ? (Math.round(m / 30) / 2) + ' hr' : m + ' min'; }
+let mealsOpenDay = null;
 function renderMeals() {
   const el = document.getElementById('meals-content');
   if (!el) return;
   const p = getMealPrefs(), plan = getJSON('meal-plan', null);
   const field = (k, label, ph) => `<div class="form-label">${label}</div><input class="form-input" id="meal-${k}" value="${escHtml(p[k])}" placeholder="${ph}" style="margin-bottom:8px" />`;
   const sections = plan ? [...new Set(plan.groceries.map(g => g.section))] : [];
+  const v2 = plan && plan.v === 2;
+  const slot = x => typeof x === 'string' ? { meal: x, plate: '' } : (x || { meal: '', plate: '' });
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const open = mealsOpenDay == null ? todayIdx : mealsOpenDay;
+  const likes = foodsHeLikes(), tried = Object.values(getFoodLog());
+  const nf = v2 && plan.newFood;
+  const nfLog = nf ? getFoodLog()[String(nf.food).toLowerCase()] : null;
+  const mealRow = (d, di, name, icon) => {
+    const m = slot(d[name]), warn = chokingNotes(m.meal + ' ' + m.plate);
+    const keep = v2 && isKeeper(m.meal), r = m.recipe, recipeOpen = name === 'dinner' && mealsRecipeOpen === di;
+    const mins = name === 'dinner' && ((r && r.minutes) || (plan.minutes || [])[di]);
+    return `<div class="meal-row">
+      <p class="weekly-text"><i class="ti ${icon}"></i> <span style="flex:1">${escHtml(m.meal)}${mins ? ` <span class="meal-min">${fmtMins(mins)}</span>` : ''}</span>
+        ${v2 ? `<button class="pack-btn meal-swap${keep ? ' on' : ''}" onclick="toggleKeeper(${di},'${name}')" aria-label="${keep ? 'Remove from keepers' : 'Keep this meal'}"><i class="ti ti-star"></i></button>
+        <button class="pack-btn meal-swap" id="swap-${di}-${name}" onclick="swapMeal(${di},'${name}')" aria-label="Swap this meal"><i class="ti ti-refresh"></i></button>` : ''}</p>
+      ${m.plate ? `<p class="meal-plate"><i class="ti ti-mood-kid"></i> ${escHtml(m.plate)}</p>` : ''}
+      ${warn.map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('')}
+      ${v2 ? `<div class="meal-actions">
+        <button class="meal-chip${m.ate ? ' on' : ''}" onclick="toggleAte(${di},'${name}')"><i class="ti ti-check"></i> He ate it</button>
+        ${name === 'dinner' ? `<button class="meal-chip${recipeOpen ? ' on' : ''}" onclick="openRecipe(${di})"><i class="ti ti-chef-hat"></i> Recipe</button>` : ''}
+      </div>` : ''}
+      ${recipeOpen ? (r ? `<div class="recipe">
+          <p class="lbl" style="margin:6px 0 4px">Ingredients</p>${r.ingredients.map(x => `<p class="meal-plate" style="margin-left:0">• ${escHtml(x)}</p>`).join('')}
+          <p class="lbl" style="margin:8px 0 4px">Steps</p>${r.steps.map((x, i) => `<p class="meal-plate" style="margin-left:0">${i + 1}. ${escHtml(x)}</p>`).join('')}
+          <p class="src-line">Recipe written by AI. Check labels for allergies.</p></div>`
+        : mealsRecipeError === di ? `<p class="dad-stat-lbl">Couldn't load the recipe. Tap Recipe to try again.</p>` : `<p class="dad-stat-lbl">Writing the recipe…</p>`) : ''}
+    </div>`;
+  };
   el.innerHTML = `
+    ${plan ? '' : prefsCard()}
+    ${nf ? `
+    <div class="card ga">
+      <div class="lbl g" style="margin-bottom:6px">New food this week</div>
+      <p class="weekly-text"><strong>${escHtml(nf.food)}</strong> at ${escHtml(nf.day)} ${escHtml(nf.meal)}, next to ${escHtml(nf.with)}. ${escHtml(nf.how || '')}</p>
+      <p class="dad-stat-lbl" style="margin:6px 0">Put a little on his plate and eat it yourself. No pressure: it can take 10 or more tastes before he likes it.${nfLog ? ` Logged ${nfLog.tried} time${nfLog.tried > 1 ? 's' : ''}.` : ''}</p>
+      <div style="display:flex;gap:8px"><button class="ms-tool-btn" onclick="logFood('${escHtml(nf.food).replace(/'/g, "\\'")}', false)">He tried it</button><button class="ms-tool-btn" onclick="logFood('${escHtml(nf.food).replace(/'/g, "\\'")}', true)">He ate it</button></div>
+      <p class="src-line">Source: ${mealSrc('picky')}</p>
+    </div>` : ''}
+    ${plan ? `
+    <div class="card">
+      <div class="card-head" style="margin-bottom:6px"><span class="lbl g">Week of ${new Date(plan.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}</span>
+        <button class="refresh-btn" onclick="newMealWeek()"><i class="ti ti-refresh"></i> New week</button></div>
+      ${v2 ? `<div class="group-grid">
+        <span></span>${plan.days.map((d, i) => `<button class="gg-day${i === open ? ' on' : ''}" onclick="mealsOpenDay=${i};renderMeals()">${escHtml(d.day.slice(0, 2))}</button>`).join('')}
+        ${FOOD_GROUPS.map(([k, l]) => `<span class="gg-lbl">${l}</span>` + plan.days.map(d => `<span class="gg-dot${(d.groups || []).includes(k) ? ' on' : ''}"></span>`).join('')).join('')}
+      </div>
+      <p class="dad-stat-lbl" style="margin:4px 0 10px">Food groups in his day. Tap a day to see its meals.</p>` : ''}
+      ${plan.days.map((d, di) => (v2 && di !== open) ? '' : `<div class="meal-day">
+        <p class="lbl b">${escHtml(d.day)}</p>
+        ${mealRow(d, di, 'breakfast', 'ti-egg-fried')}${mealRow(d, di, 'lunch', 'ti-bread')}${mealRow(d, di, 'dinner', 'ti-tools-kitchen-2')}
+        ${(d.snacks || []).length ? `<p class="meal-plate"><i class="ti ti-apple"></i> Snacks: ${d.snacks.map(escHtml).join(' · ')}</p>` +
+          chokingNotes(d.snacks.join(' ')).map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('') : ''}
+        ${d.toddlerTip ? `<p class="dad-stat-lbl"><i class="ti ti-baby-carriage"></i> ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
+      <p class="src-line">His plate follows the AAP: about a quarter of an adult portion, cut smaller than half an inch. Warnings come from ${mealSrc('choking')}. Always check labels for allergies.</p>
+    </div>
+    ${(plan.prep || []).length ? `
+    <div class="card">
+      <div class="lbl g" style="margin-bottom:6px">Sunday prep</div>
+      ${plan.prep.map((t, i) => `<div class="pack-item"><div class="pack-check${t.done ? ' done' : ''}" onclick="togglePrep(${i})" role="checkbox" aria-checked="${t.done}"><i class="ti ti-check"></i></div><div class="pack-text${t.done ? ' done' : ''}">${escHtml(t.text)}</div></div>`).join('')}
+    </div>` : ''}
+    <div class="card">
+      <div class="card-head" style="margin-bottom:6px"><span class="lbl g">Grocery list</span>
+        <button class="refresh-btn" onclick="shareGroceries()"><i class="ti ti-share"></i> Share</button></div>
+      ${mealsShareMsg ? `<p class="dad-stat-lbl" style="margin-bottom:6px">${mealsShareMsg}</p>` : ''}
+      ${sections.map(sec => {
+        const rows = plan.groceries.map((g, i) => (g.section !== sec || g.have) ? '' : `
+          <div class="grocery-row"><label class="grocery-item${g.got ? ' got' : ''}"><input type="checkbox" ${g.got ? 'checked' : ''} onchange="toggleGrocery(${i})" /> ${escHtml(g.item)}</label>
+          <button class="meal-chip" onclick="toggleHave(${i})">Have it</button></div>`).join('');
+        return rows.trim() ? `<p class="lbl b" style="margin:8px 0 4px">${escHtml(sec)}</p>` + rows : '';
+      }).join('')}
+      ${plan.groceries.some(g => g.have) ? `<p class="lbl" style="margin:10px 0 4px">Already have</p>` + plan.groceries.map((g, i) => !g.have ? '' : `
+        <div class="grocery-row"><span class="grocery-item got">${escHtml(g.item)}</span><button class="meal-chip" onclick="toggleHave(${i})">Need it</button></div>`).join('') : ''}
+      <div style="display:flex;gap:8px;margin-top:10px"><input class="form-input" id="grocery-new" placeholder="Add an item" onkeydown="if(event.key==='Enter')addGrocery()" /><button class="save-btn" style="margin-top:0" onclick="addGrocery()">Add</button></div>
+    </div>` : ''}
+    ${getKeepers().length || getJSON('meal-history', []).length ? `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">Keepers</div>
+      ${getKeepers().length ? `<div class="chip-row">${getKeepers().map(k => `<span class="sq">${escHtml(k.meal)}${k.ate ? ' · he ate it' : ''}</span>`).join('')}</div>
+        <p class="dad-stat-lbl">Starred meals come back in new plans.</p>` : '<p class="dad-stat-lbl">Star a meal to keep it.</p>'}
+      ${getJSON('meal-history', []).length ? `<button class="ms-tool-btn" style="margin-top:8px" onclick="mealsShowHistory=!mealsShowHistory;renderMeals()"><i class="ti ti-history"></i> Reuse a past week</button>
+        ${mealsShowHistory ? getJSON('meal-history', []).map((h, i) => `<div class="grocery-row" style="margin-top:6px"><span class="weekly-text">Week of ${new Date(h.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}: ${h.days.slice(0, 3).map(d => escHtml((d.dinner && d.dinner.meal) || d.dinner)).join(', ')}…</span><button class="meal-chip" onclick="reuseWeek(${i})">Use</button></div>`).join('') : ''}` : ''}
+    </div>` : ''}
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">Foods he's tried</div>
+      ${tried.length ? `<div class="chip-row">${tried.sort((a, b) => b.ate - a.ate).map(e => `<span class="sq${e.ate ? ' sq-on' : ''}">${escHtml(e.name)}${e.ate ? ' · likes' : ' · ' + e.tried + 'x'}</span>`).join('')}</div>` : '<p class="dad-stat-lbl">Nothing logged yet. New plans use what he likes.</p>'}
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="food-try" placeholder="Log a food he tried" onkeydown="if(event.key==='Enter')logFoodFromInput()" /><button class="save-btn" style="margin-top:0" onclick="logFoodFromInput()">Add</button></div>
+    </div>
+    <div class="card">
+      <div class="lbl" style="margin-bottom:6px">How much for him</div>
+      <p class="weekly-text">A toddler serving is about a quarter of an adult's. One meal might be 1 oz of meat or 2 to 3 tablespoons of beans, 1 to 2 tablespoons each of vegetables and fruit, and a quarter slice of bread. Let him decide how much to eat.</p>
+      <p class="weekly-text">Snacks: many toddlers need one in the afternoon, and some need one in the morning too. Pair a protein or dairy food with a fruit, vegetable or grain.</p>
+      <p class="src-line">Sources: ${mealSrc('portions')}, ${mealSrc('snacks')}</p>
+    </div>
+    ${plan ? prefsCard() : ''}`;
+  function prefsCard() {
+    const picks = (k, list) => `<div class="chip-row" style="margin:-2px 0 10px">${list.map(x => `<span class="sq" onclick="addMealPick('${k}','${x}')">+ ${x}</span>`).join('')}</div>`;
+    return `${plan ? '' : `<div class="card">
+      <div class="lbl g" style="margin-bottom:6px">How it works</div>
+      <p class="weekly-text">1. Tell us what your family already eats. Two or three things is enough.</p>
+      <p class="weekly-text">2. Get 7 dinners for everyone, with how to serve each one to Malachi.</p>
+      <p class="weekly-text">3. Use the grocery list, Sunday prep and recipes. Star the meals you like so they come back.</p>
+    </div>`}
     <div class="card">
       <div class="lbl g" style="margin-bottom:8px">Your family's food</div>
       ${field('favorites', 'Meals your family loves', 'e.g. tacos, spaghetti, chicken and rice')}
+      ${plan ? '' : picks('favorites', ['tacos','spaghetti','chicken and rice','stir fry','soup','pizza','burgers','breakfast for dinner'])}
       ${field('likes', 'Foods Malachi eats', 'e.g. bananas, cheese, pasta, peas')}
+      ${plan ? '' : picks('likes', ['bananas','cheese','pasta','rice','yogurt','chicken','peas','berries'])}
       ${field('dislikes', 'Foods Malachi refuses', 'e.g. spinach, mushrooms')}
-      ${field('allergies', 'Allergies', 'e.g. peanuts, or leave blank')}
+      ${field('allergies', 'Allergies (never put in a plan)', 'e.g. peanuts, or leave blank')}
+      ${field('people', 'How many people eat dinner', 'e.g. 3')}
       ${field('notes', 'Anything else', 'e.g. 30-minute dinners, tight budget, no pork')}
       <button class="save-btn" id="meal-make" onclick="makeMealPlan()">${plan ? 'Plan a new week' : 'Plan my week'}</button>
       <p class="dad-stat-lbl" id="meal-error" style="margin-top:6px;color:var(--red)"></p>
-    </div>
-    ${plan ? `
-    <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Week of ${new Date(plan.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}</div>
-      ${plan.days.map(d => `<div class="meal-day">
-        <p class="lbl b">${escHtml(d.day)}</p>
-        <p class="weekly-text"><i class="ti ti-egg-fried"></i> ${escHtml(d.breakfast)}</p><p class="weekly-text"><i class="ti ti-bread"></i> ${escHtml(d.lunch)}</p><p class="weekly-text"><i class="ti ti-tools-kitchen-2"></i> ${escHtml(d.dinner)}</p>
-        ${d.toddlerTip ? `<p class="dad-stat-lbl"><i class="ti ti-baby-carriage"></i> ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
-      <p class="dad-stat-lbl" style="margin-top:8px">Always check labels for allergies. Cut food small for toddlers.</p>
-    </div>
-    <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Grocery list</div>
-      ${sections.map(sec => `<p class="lbl b" style="margin:8px 0 4px">${escHtml(sec)}</p>` + plan.groceries.map((g, i) => g.section !== sec ? '' : `
-        <label class="grocery-item${g.got ? ' got' : ''}"><input type="checkbox" ${g.got ? 'checked' : ''} onchange="toggleGrocery(${i})" /> ${escHtml(g.item)}</label>`).join('')).join('')}
-    </div>` : ''}`;
+    </div>`;
+  }
 }
 
 // ── BEDTIME ───────────────────────────────────
