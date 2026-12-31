@@ -70,7 +70,7 @@ class Item7HandoffTests(unittest.TestCase):
             today = now.strftime("%Y-%m-%d")
             t_1h = (now - datetime.timedelta(hours=1)).strftime("%H:%M")
 
-            # 1) One quick-log dose -> "Check the label for timing."
+            # 1) One quick-log dose of a listed medicine -> timing from its label
             seed_storage(page, self.server.url, {
                 **SYNTHETIC_CHILD, "setup-done": "1",
                 "meds": json.dumps([{"id": "m1", "name": "Tylenol", "dose": "5 mL", "date": today, "time": t_1h}]),
@@ -78,10 +78,10 @@ class Item7HandoffTests(unittest.TestCase):
             page.locator("#cmd-handoff").click()
             text1 = page.locator("#handoff-preview").inner_text()
             self.assertIn("Tylenol 5 mL", text1)
-            self.assertIn("Check the label for timing.", text1)
+            self.assertIn("based on the label (every 4 hours)", text1)
             self.assertNotIn("ok to give", text1.lower())
 
-            # 2) Two alternating Sick-day doses with intervals -> exact doseTiming() lines + Check both labels
+            # 2) Two alternating Sick-day doses with intervals -> exact medTiming() lines, known to be different medicines
             sick_two = [{
                 "id": "s1", "start": _iso_ago(240), "end": None,
                 "entries": [
@@ -97,7 +97,7 @@ class Item7HandoffTests(unittest.TestCase):
             text2 = page.locator("#handoff-preview").inner_text()
             expected_timings = page.evaluate("""() => {
               const now = Date.now();
-              return doseTiming(allDoses(now), now - 86400000, now).map(t => formatTimingLine(t));
+              return medTiming(allDoses(now), now - 86400000, now).map(t => formatTimingLine(t));
             }""")
             self.assertEqual(len(expected_timings), 2)
             self.assertIn("Tylenol 5 mL", text2)
@@ -105,7 +105,7 @@ class Item7HandoffTests(unittest.TestCase):
             for tl in expected_timings:
                 self.assertIn(tl, text2)
             self.assertIn("Not before", text2)
-            self.assertIn("Check both labels", text2)
+            self.assertNotIn("Check both labels", text2)
             self.assertNotIn("ok to give", text2.lower())
 
             # 3) Five doses in 24h -> all 5 listed

@@ -53,14 +53,14 @@ class Item12MedIntervalTests(unittest.TestCase):
                 self.assertEqual(iv.input_value(), bad, f"Failed validation cleared typed value {bad!r}")
                 self.assertEqual(json.loads(page.evaluate("() => localStorage.getItem('meds') || '[]'")), [])
 
-            # Blank hours saves exact Item 11 shape (no intervalHrs key) and closes sheet; re-open shows Check the label
+            # Blank hours saves exact Item 11 shape (no intervalHrs key) and closes sheet; re-open shows the label's own hours
             iv.fill("")
             page.locator("#med-sheet-save").click()
             saved = json.loads(page.evaluate("() => localStorage.getItem('meds')"))
             self.assertEqual(len(saved), 1)
             self.assertNotIn("intervalHrs", saved[0])
             page.locator("#cmd-meds").click()
-            self.assertIn("Check the label for timing.", page.locator("#med-timing").inner_text())
+            self.assertIn("based on the label (every 4 hours)", page.locator("#med-timing").inner_text())
 
             # Typed value cleared on close and re-open
             iv.fill("6")

@@ -926,6 +926,15 @@ applyLook(); // before the page draws, so it never flashes white at night
       .cmd-btn, .cmd-btn.cmd-sos { font-size:11px; padding:4px 2px; }
     }
     #emergency .call-big { display:flex !important; width:100%; min-height:72px !important; padding:12px 20px !important; font-size:21px !important; } /* an older link rule had shrunk these; words and numbers unchanged */
+    .med-label, .med-warn { border:1px solid var(--border); border-radius:12px; padding:12px; margin-top:10px; font-size:15px; line-height:1.4; color:var(--text2); background:var(--bg2); }
+    .med-label p + p, .med-warn p + p { margin-top:4px; }
+    .med-label strong, .med-warn strong { color:var(--text); }
+    .med-label .big-answer { margin:2px 0; }
+    .med-warn.stop { border-color:var(--red); background:var(--red-dim); } .med-warn.stop strong { color:var(--red); }
+    [data-look="night"] .med-warn.stop { border-color:#f87171; } [data-look="night"] .med-warn.stop strong { color:#f87171; }
+    .med-yn { display:flex; gap:8px; margin-top:8px; } .med-yn .side-btn { flex:1; min-height:44px; }
+    .med-more { margin-top:8px; border-top:1px solid var(--border); } .med-more summary { min-height:44px; padding-top:12px; font-weight:600; color:var(--text); cursor:pointer; }
+    .med-more p { margin-bottom:8px; } .med-src { font-size:14px; } .med-src a { color:var(--link); display:inline-block; padding:10px 0; }
   </style>
 </head>
 <body>
@@ -1194,7 +1203,7 @@ applyLook(); // before the page draws, so it never flashes white at night
       <div class="card" id="med-form-host">
         <div id="med-form-inner" class="visit-form">
           <div id="med-timing"></div>
-          <div><div class="form-label">1. Pick medicine (name only)</div><div class="med-recent" id="med-recent"></div><input class="form-input" type="text" id="med-name" aria-label="Medication" placeholder="Medicine name" oninput="renderMedTiming();renderMedRecent();updateMedSaveLabel()" /></div>
+          <div><div class="form-label">1. Pick medicine (name only)</div><div class="med-recent" id="med-recent"></div><input class="form-input" type="text" id="med-name" aria-label="Medication" placeholder="Medicine name" oninput="renderMedTiming();renderMedRecent();updateMedSaveLabel()" /><div id="med-info" aria-live="polite"></div></div>
           <div class="form-row med-dose-row">
             <div><div class="form-label">2. Dose (read bottle)</div><input class="form-input med-dose-blank" type="text" id="med-dose" aria-label="Dose" autocomplete="off" placeholder="Type dose from bottle…" /></div>
             <div><div class="form-label" id="med-interval-label">Hours between doses (optional)</div><input class="form-input med-dose-blank" type="text" inputmode="decimal" id="med-interval" aria-label="Hours between doses (optional)" autocomplete="off" placeholder="From the label" /></div>
@@ -2116,13 +2125,16 @@ function toggleMedMore() {
   btn.textContent = el.hidden ? 'More: reason, notes' : 'Hide reason, notes';
 }
 function renderMedTiming() {
+  renderMedInfo();
   const el = document.getElementById('med-timing');
   if (!el) return;
   const now = Date.now(), given = allDoses(now);
-  const timing = doseTiming(given, now - 864e5, now);
+  const timing = medTiming(given, now - 864e5, now);
+  const typed = (document.getElementById('med-name')?.value || '').trim(), listed = medLabelFor(typed);
+  // A listed medicine with no recent dose: say so in one line. The cautions below cover anything else he was given.
+  if (listed && !timing.some(d => d.id === listed)) { el.innerHTML = `<p class="dad-stat-lbl" style="margin-bottom:8px">No ${listed} logged on this phone in the last 24 hours.</p>`; return; }
   if (!timing.length) { el.innerHTML = ''; return; }
-  const typed = (document.getElementById('med-name')?.value || '').trim();
-  const match = typed ? timing.filter(d => medKey(d.name) === medKey(typed)) : [];
+  const match = typed ? timing.filter(d => medKey(d.name) === medKey(typed) || (d.id && medIngredients(typed).includes(d.id))) : [];
   const shown = match.length ? match : timing;
   el.innerHTML = `<div class="card" style="margin-bottom:8px;padding:8px 10px">${shown.map(d =>
     `<div class="dose" style="padding:4px 0"><p class="weekly-text">${escHtml(d.name)}</p>${d.big || d.lead ? `<p class="big-answer" style="font-size:22px;margin:2px 0">${escHtml(d.big || d.lead)}</p>` : ''}<p class="weekly-text"${d.big || d.lead ? '' : ' style="color:var(--text);font-weight:600"'}>${escHtml(d.rest)}</p></div>`
@@ -2434,7 +2446,7 @@ function buildHandoffText(now = Date.now()) {
   const doses = allDoses(now);
   const doses24 = doses.filter(d => d && d.end >= since24);
   const timingMap = new Map();
-  doseTiming(doses, since24, now).forEach(t => {
+  medTiming(doses, since24, now).forEach(t => {
     const k = medKey(t.name);
     if (!timingMap.has(k)) timingMap.set(k, t);
   });
@@ -2631,7 +2643,7 @@ function openSheet(kind) {
           <option value="">Not set</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
         </select></div>
       </div>
-      <p class="dad-stat-lbl" style="margin-top:8px">Use the amount and timing on the label or from your doctor. The app doesn't suggest doses. Gave it earlier? Log it in <a href="#" onclick="closeSheet();showTab('meds');return false" style="color:var(--link)">Meds</a> with the right time.</p>`;
+      <p class="dad-stat-lbl" style="margin-top:8px">Use the amount and timing on the label or from your doctor. For the label dose and warnings, or if you gave it earlier, use <a href="#" onclick="closeSheet();showTab('meds');return false" style="color:var(--link)">Medicine</a>.</p>`;
     if (sickDrafts.interval) body.querySelector('#sick-interval').value = sickDrafts.interval;
     body.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { document.getElementById('sick-med').value = used[b.dataset.si]; });
     foot.innerHTML = `<button class="add-btn green" onclick="logDose()">Save medicine given now</button>`;
@@ -3345,6 +3357,174 @@ function doseTiming(doses, since, now = Date.now()) {
     line('passed', `${hours[0].toUpperCase() + hours.slice(1)} have passed. ${last}.`);
   });
   return out;
+}
+// ── MEDICINE LABELS ───────────────────────────
+// Copied from the FDA Drug Facts labels, read 2026-12-31. Never written by AI. If a number here changes, check it
+// against the source link first. Doses are only for the strength listed; the parent confirms it on the bottle.
+// Rows are [lb from, age from in months, mL]; the last entry is where the label's chart ends.
+const DM = 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=';
+const HC_MEDS = 'https://www.healthychildren.org/English/safety-prevention/at-home/medication-safety/Pages/';
+const PAIN_ROWS = [[24, 24, 5], [36, 48, 7.5], [48, 72, 10], [60, 108, 12.5], [72, 132, 15]];
+const MED_LABELS = {
+  acetaminophen: {
+    find: /acetaminophen|paracetamol|tylenol|feverall|\bapap\b/, names: ['tylenol', 'acetaminophen'], infants: true,
+    strength: '160 mg per 5 mL', rows: PAIN_ROWS, endLb: 96, endMo: 144, hours: 4, every: 'every 4 hours', max: 5,
+    side: 'Usually few. Stop and get help right away for a rash, blisters or red skin. Too much can badly hurt his liver.',
+    avoid: 'Anything else with acetaminophen, including many cold and flu medicines.',
+    ask: 'Liver disease, or taking warfarin (a blood thinner).',
+    src: [['FDA label (DailyMed)', DM + 'ce0a1fbc-7345-462b-b0da-c7149bdc288c'], ['AAP', HC_MEDS + 'Acetaminophen-for-fever-and-pain.aspx']] },
+  ibuprofen: {
+    find: /ibuprofen|motrin|advil/, names: ['motrin', 'advil', 'ibuprofen'], infants: false,
+    strength: '100 mg per 5 mL', rows: PAIN_ROWS, endLb: 96, endMo: 144, hours: 6, every: 'every 6 to 8 hours', max: 4,
+    side: 'Can upset his stomach. Give with food or milk if it does. Stop and call the doctor for black or bloody stools, vomiting blood or stomach pain that does not get better. Get help right away for a rash, face swelling or trouble breathing.',
+    avoid: 'Any other ibuprofen (Motrin and Advil are the same medicine), naproxen (Aleve) or aspirin.',
+    ask: 'Asthma; stomach, heart, kidney or liver problems; vomiting, diarrhea or not drinking; or taking a blood thinner, steroid or water pill. Under age 3, also ask before using it for a sore throat.',
+    src: [['FDA label (DailyMed)', DM + '152189e5-391c-42d3-a03b-c8364e2de6bf'], ['AAP', HC_MEDS + 'Ibuprofen-for-fever-and-pain.aspx']] },
+  cetirizine: {
+    find: /cetirizine|zyrtec/, names: ['zyrtec', 'cetirizine'], infants: false,
+    strength: '5 mg per 5 mL', rows: [[0, 24, 2.5], [0, 72, 5]], endLb: Infinity, endMo: 144, hours: 24, every: 'once a day', max: null,
+    note: mo => mo < 72 ? 'The label allows no more than 5 mL in 24 hours at this age.' : 'The label says 5 or 10 mL once a day, depending on symptoms, and no more than 10 mL in 24 hours.',
+    side: 'Can make him sleepy. Stop and get help right away for signs of an allergic reaction.',
+    avoid: 'Do not give it if he has reacted to it or to hydroxyzine. Ask first about sedatives, or another allergy medicine.',
+    ask: 'Liver or kidney disease.',
+    src: [['FDA label (DailyMed)', DM + '9d8e78ea-af98-4f7c-8db5-044b49582f80'], ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx']] },
+  diphenhydramine: {
+    find: /diphenhydramine|benadryl/, names: ['benadryl', 'diphenhydramine'], infants: false,
+    strength: '12.5 mg per 5 mL', rows: [[0, 72, 5]], endLb: Infinity, endMo: 144, hours: 4, every: 'every 4 to 6 hours', max: 6,
+    note: () => 'The label says 5 to 10 mL from age 6 to 11.',
+    side: 'Can make him very sleepy, or the opposite: wound up. Too much is dangerous.',
+    avoid: 'Anything else with diphenhydramine, even a skin cream. Ask first about sedatives, or another allergy medicine. Never use it to make a child sleepy.',
+    ask: 'A breathing problem or glaucoma.',
+    src: [['FDA label (DailyMed)', DM + '990a0153-5f4d-4d1e-afe1-bd854a730123'], ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx']] }
+};
+const AAP_OTC = ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx'];
+const COLD_MED = /\b(cold|flu|cough|sinus|dayquil|nyquil|mucinex|robitussin|dimetapp|triaminic|delsym|theraflu|dextromethorphan|decongestant)\b/;
+// Named medicines known to hold none of the four above, so they don't cast doubt on a next-dose time.
+const OTHER_MED = /\b(amoxicillin|augmentin|azithromycin|zithromax|cefdinir|cephalexin|penicillin|albuterol|vitamins?|multivitamin|melatonin|iron|fluoride|miralax|probiotics?|claritin|loratadine)\b/;
+// The listed medicines a name contains. "Tylenol Cold" counts as acetaminophen even though no dose is shown for it.
+function medIngredients(name) { const k = medKey(name); return Object.keys(MED_LABELS).filter(id => MED_LABELS[id].find.test(k)); }
+// Only plain children's (or infants' Tylenol) names get a label dose. Adult, extra strength, PM, D and mixed products don't.
+function medLabelFor(name) {
+  const k = medKey(name).replace(/\b(liquid|oral|suspension|solution|syrup|allergy|dye.free|brand|generic)\b/g, ' ');
+  const infants = /\binfants?'?s?'?(?=\s|$)/.test(k);
+  const base = k.replace(/\b(children|childrens|child|kids?|infants?)\b'?s?'?/g, ' ').replace(/\s+/g, ' ').trim();
+  const id = Object.keys(MED_LABELS).find(i => MED_LABELS[i].names.includes(base));
+  return id && (!infants || MED_LABELS[id].infants) ? id : null;
+}
+// What the label says for this child. `ask` means the label gives no dose and says to ask a doctor.
+// Weight decides when there is one from the last 3 months. An older weight can only lower the answer.
+function labelDose(id, child) {
+  const m = MED_LABELS[id], mo = child.months, lb = child.lb;
+  if (!(mo >= 0)) return { check: 'Add his birthday in Settings to see the label dose.' };
+  if (mo >= m.endMo || lb >= m.endLb) return { check: 'He is past the ages or weights on the children\'s chart. Read the label on the bottle.' };
+  const first = m.rows[0];
+  if (mo < first[1]) return { ask: `The label gives no dose under age ${first[1] / 12}. Ask his doctor first.` };
+  const byAge = m.rows.findLastIndex(r => mo >= r[1]);
+  const weighs = m.rows[0][0] > 0;
+  if (!weighs) return { ml: m.rows[byAge][2], by: 'age' };
+  if (!(lb > 0)) return { ml: m.rows[byAge][2], by: 'age', needWeight: true };
+  const byLb = m.rows.findLastIndex(r => lb >= r[0]);
+  if (Math.abs(byLb - byAge) >= 2) return { check: `His saved weight, ${lb} lb, does not fit his age. Check it in Growth before using a dose.` };
+  if (byLb < 0) return { ask: `The label gives no dose under ${first[0]} lb. Ask his doctor first.` };
+  const old = child.weightDays > 92, row = old ? Math.min(byLb, byAge) : byLb;
+  return { ml: m.rows[row][2], by: old && row !== byLb ? 'age' : 'weight', oldWeight: old };
+}
+// Timing for one listed medicine under all its names, from both logs. It never says a dose is allowed.
+// Uses the longer of the label's hours and any hours a parent set.
+function labelTiming(id, doses, child, now = Date.now()) {
+  const m = MED_LABELS[id], mine = doses.filter(d => medIngredients(d.name).includes(id));
+  if (!mine.length || mine[0].end < now - 864e5) return null;
+  const last = mine[0], line = (state, text, big, rest, lead) => ({ id, name: last.name, state, text, big, lead, rest: rest || text });
+  const lastText = `Last dose ${doseWhen(last, now)}.`, names = [...new Set(mine.filter(d => d.end >= now - 864e5).map(d => d.name))];
+  const same = new Set(names.map(medKey)).size > 1 ? ` ${names.join(' and ')} are the same medicine (${id}).` : '';
+  if (mine.some(d => d.at > now + 6e4)) return line('check', `A dose is logged at a time that hasn't happened yet. Fix the date or time in Meds, and check the label for timing.${same}`);
+  const dose = labelDose(id, child), set = Math.max(0, ...mine.filter(d => d.hrs && d.end >= now - 7 * 864e5).map(d => d.hrs));
+  if (dose.ask && !set) return line('check', `${lastText} ${dose.ask} Follow the timing his doctor gave you.${same}`);
+  const hrs = Math.max(m.hours, set), recent = mine.filter(d => d.end > now - 864e5), count = recent.length;
+  const tally = m.max ? ` ${count} logged in 24 hours. The label's limit is ${m.max}.` : '';
+  const why = set >= m.hours ? `the ${set} hours you set` : `the label (${m.every})`;
+  let next = last.end + hrs * 36e5;
+  const full = m.max && count >= m.max;
+  if (full) next = Math.max(next, recent[m.max - 1].end + 864e5);
+  // An unlisted medicine might hold the same thing ("fever syrup", a cold medicine), so then the time is never the headline.
+  const other = m.hours < 24 && doses.find(d => !medIngredients(d.name).length && !OTHER_MED.test(medKey(d.name)) && d.at <= now + 6e4 && d.end + hrs * 36e5 > Math.max(now, next));
+  const also = other ? ` ${other.name} was also given (${doseWhen(other, now)}). If it has ${id} in it, count from that dose. Check both labels.` : '';
+  if (recent.some(d => !d.timed)) return line('check', `A dose has no time saved. Add the time, and check the label.${tally}${same}${also}`);
+  const over = m.max && count > m.max ? ` That is more than the label allows. Call Poison Control now, 1-800-222-1222, even if he seems fine.` : '';
+  if (next > now) {
+    const big = `not before ${whenLabel(next, now)}`, Big = big[0].toUpperCase() + big.slice(1), rest = `${lastText.slice(0, -1)}, based on ${full ? "the label's 24-hour limit" : why}.${tally}${over}${same}${also}`;
+    if (also) return line('wait', `${big}. ${rest}`, '', `${Big}. ${rest}`, 'Check both labels');
+    return line('wait', `${big}. ${rest}`, Big, rest);
+  }
+  if (other) return line('check', `${lastText}${tally}${same}${also}`);
+  return line('passed', `${set >= m.hours ? `The ${set} hours you set` : `The label's ${m.hours} hours`} have passed. ${lastText}${tally}${over}${same}`);
+}
+// Every page that shows timing uses this: label timing for listed medicines, doseTiming() for the rest.
+function medTiming(doses, since, now = Date.now(), child = medChild(now)) {
+  const seen = new Set(), out = [];
+  doseTiming(doses, since, now).forEach(t => {
+    const ids = medIngredients(t.name);
+    if (!ids.length) return out.push(t);
+    ids.forEach(id => { if (seen.has(id)) return; seen.add(id); const l = labelTiming(id, doses, child, now); if (l) out.push({ ...l, text: say(l.text), rest: say(l.rest) }); });
+  });
+  return out;
+}
+// The child the page is showing: age in months, and the last weight saved in Growth.
+function medChild(now = Date.now()) {
+  const n = new Date(now), months = BIRTH ? (n.getFullYear() - BIRTH.getFullYear()) * 12 + n.getMonth() - BIRTH.getMonth() - (n.getDate() < BIRTH.getDate() ? 1 : 0) : NaN;
+  const g = growthData.filter(x => Number(x.weight) > 0 && !isNaN(parseLocalDate(x.date)) && parseLocalDate(x.date) <= n).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  // With only an age from setup, the saved birthday is the latest it could be, so this counts from the young end.
+  return { months, lb: g ? Number(g.weight) : 0, weightDate: g ? g.date : '', weightDays: g ? Math.floor((now - parseLocalDate(g.date)) / 864e5) : 0 };
+}
+// Cautions for the medicine being entered, given what was logged in the last 24 hours.
+function medCautions(name, doses, child, now = Date.now()) {
+  const k = medKey(name), ids = medIngredients(name), out = [];
+  if (!k) return out;
+  const recent = doses.filter(d => d.end >= now - 864e5 && d.at <= now + 6e4), has = f => recent.find(d => f(medKey(d.name), medIngredients(d.name)));
+  const nsaid = n => /\b(aspirin|naproxen|aleve)\b/.test(n), said = d => `${d.name} (${doseWhen(d, now)})`;
+  ids.forEach(id => {
+    const d = recent.find(x => medKey(x.name) !== k && medIngredients(x.name).includes(id));
+    if (d) out.push({ level: 'stop', title: 'Same medicine as an earlier dose', text: `${said(d)} is also ${id}. Count both together.`, src: MED_LABELS[id].src });
+  });
+  if (/\baspirin\b/.test(k)) out.push({ level: 'stop', title: 'Aspirin is not for children', text: 'Do not give it unless his doctor told you to. It is linked to Reye\'s syndrome, a serious illness.', src: [AAP_OTC] });
+  if (/\b(naproxen|aleve)\b/.test(k) && child.months < 144) out.push({ level: 'stop', title: 'Not for his age', text: 'Naproxen is only approved from age 12.', src: [AAP_OTC] });
+  const clash = ids.includes('ibuprofen') ? has(nsaid) : nsaid(k) ? has((n, i) => i.includes('ibuprofen')) : null;
+  if (clash) out.push({ level: 'stop', title: "Don't combine these", text: `${said(clash)} is the same kind of medicine as this. Together they raise the risk of stomach bleeding. Call his doctor or pharmacist first.`, src: MED_LABELS.ibuprofen.src });
+  const pair = ids.includes('ibuprofen') ? 'acetaminophen' : ids.includes('acetaminophen') ? 'ibuprofen' : null, both = pair && has((n, i) => i.includes(pair));
+  if (both) out.push({ level: 'ask', title: 'Using both fever medicines', text: `${said(both)} is a different medicine with its own timing. Giving both makes mistakes more likely, so ask his doctor for a plan.`, src: [['AAP report (AAFP)', 'https://www.aafp.org/pubs/afp/issues/2012/0301/p518.html']] });
+  const allergy = /\b(claritin|loratadine|allegra|fexofenadine|hydroxyzine)\b/, anti = (n, i) => i.includes('cetirizine') || i.includes('diphenhydramine') || allergy.test(n);
+  const second = anti(k, ids) && recent.find(d => { const i = medIngredients(d.name); return medKey(d.name) !== k && anti(medKey(d.name), i) && !i.some(x => ids.includes(x)); });
+  if (second) out.push({ level: 'ask', title: 'Two allergy medicines', text: `${said(second)} is also an allergy medicine. Both can make him sleepy. Ask his doctor or pharmacist before giving both.`, src: [AAP_OTC] });
+  if (COLD_MED.test(k)) out.push({ level: child.months < 48 ? 'stop' : 'ask', title: child.months < 48 ? 'Not for his age' : 'Check what is in it', text: (child.months < 24 ? 'The AAP says not to use cough and cold medicine under age 2. ' : child.months < 48 ? 'The AAP does not recommend cough and cold medicine under age 4 unless his doctor says so. ' : '') + 'Many also have acetaminophen or ibuprofen in them.', src: [AAP_OTC] });
+  return out;
+}
+// What the page shows under the medicine name. The label dose appears only after a parent confirms the strength,
+// and the dose box is left for them to fill in.
+let medStrength = { key: '', ok: null };
+function setMedStrength(ok) { medStrength = { key: medKey(document.getElementById('med-name').value), ok }; renderMedInfo(); }
+function medSrcLine(src) { return `<p class="dad-stat-lbl med-src">Source: ${src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${escHtml(n)}</a>`).join(', ')}</p>`; }
+function medInfoHtml(name, child, doses, now = Date.now()) {
+  const k = medKey(name); if (!k) return '';
+  const cautions = medCautions(name, doses, child, now).map(c => `<div class="med-warn ${c.level}"><p><strong>${say(c.title)}</strong></p><p>${escHtml(say(c.text))}</p>${medSrcLine(c.src)}</div>`).join('');
+  const id = medLabelFor(name), m = MED_LABELS[id], known = medIngredients(name);
+  if (!m) {
+    if (k.length < 4 || [...Object.values(MED_LABELS)].some(x => x.names.some(n => n.startsWith(k)))) return cautions; // still typing
+    return cautions + `<div class="med-label"><p><strong>No label dose here for this one</strong></p><p>${say(known.length ? 'The app only has the plain children\'s liquid of this medicine. Read the dose and hours on the bottle.' : 'Copy the dose and hours from the bottle or pharmacy label. Ask the pharmacist about side effects, and about anything else he takes.')}</p></div>`;
+  }
+  const more = `<details class="med-more"><summary>Side effects and what not to combine</summary>
+    <p><strong>Side effects.</strong> ${say(m.side)}</p><p><strong>Don't combine.</strong> ${say(m.avoid)}</p><p><strong>Ask the doctor first if there is:</strong> ${say(m.ask)}</p>${medSrcLine(m.src)}</details>`;
+  const dose = labelDose(id, child), confirmed = medStrength.key === k ? medStrength.ok : null;
+  let body;
+  if (dose.ask || dose.check) body = `<p><strong>${escHtml(say(dose.ask || dose.check))}</strong></p>`;
+  else if (confirmed === null) body = `<p>Does the bottle say <strong>${m.strength}</strong>?</p><div class="med-yn"><button type="button" class="side-btn" onclick="setMedStrength(true)">Yes</button><button type="button" class="side-btn" onclick="setMedStrength(false)">No, or not sure</button></div>`;
+  else if (!confirmed) body = `<p><strong>Use the dose on the bottle.</strong> The app only has the ${m.strength} liquid, and another strength needs a different amount. If it isn't clear, ask the pharmacist.</p>`;
+  else body = `<p>The label says, for ${dose.by === 'weight' ? child.lb + ' lb' : say('his age')}</p><p class="big-answer">${dose.ml} mL</p><p>${m.every[0].toUpperCase() + m.every.slice(1)}${m.max ? `, no more than ${m.max} in 24 hours` : ''}. ${m.note ? m.note(child.months) + ' ' : ''}Use the cup or syringe that came with it.</p>
+    ${dose.needWeight ? `<p>${say('Weight is better than age for this. Add his weight in Growth.')}</p>` : dose.oldWeight ? `<p>${say`His last weight is from ${niceDate(child.weightDate)}. Add a new one in Growth.`}</p>` : dose.by === 'weight' ? `<p>Weight saved ${niceDate(child.weightDate)}.</p>` : ''}`;
+  return cautions + `<div class="med-label">${body}${more}</div>`;
+}
+function renderMedInfo() {
+  const el = document.getElementById('med-info'), name = document.getElementById('med-name').value;
+  if (el) el.innerHTML = medInfoHtml(name, medChild(), allDoses());
 }
 // Offers names used before. The dose is never filled in: it has to be checked each time.
 function recentMedNames() {
@@ -4601,7 +4781,7 @@ function homeTickerHtml() {
   const sick = sickKeyHtml();
   if (sick) return sick;
   const now = Date.now();
-  const timing = doseTiming(allDoses(now), now - 864e5, now);
+  const timing = medTiming(allDoses(now), now - 864e5, now);
   if (!timing.length) return '';
   const items = timing.map(d => {
     const head = d.big || d.lead;
@@ -5258,7 +5438,7 @@ function renderSickDay() {
   }
   const warn = sickWarnings(s);
   const now = Date.now(), given = allDoses(now);
-  const start = new Date(s.start).getTime(), timing = doseTiming(given, start, now);
+  const start = new Date(s.start).getTime(), timing = medTiming(given, start, now);
   // One timeline: everything from this sick day, plus every dose from the last 24 hours wherever it was logged.
   const from = Math.min(start, now - 864e5);
   const own = new Set(s.entries.filter(e => e.kind === 'dose').map(e => new Date(e.at).getTime() + e.value));
