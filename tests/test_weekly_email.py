@@ -7,6 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import weekly_email as we  # noqa: E402
 
+BIRTH = date(2024, 3, 10)  # made up for these tests
+
 
 class WeeklyEmailTests(unittest.TestCase):
     def test_every_age_has_complete_nudges(self):
@@ -20,19 +22,22 @@ class WeeklyEmailTests(unittest.TestCase):
         self.assertEqual(len(titles), len(set(titles)), "titles repeat")
 
     def test_age_turns_over_on_his_birthday(self):
-        self.assertEqual(we.age_on(date(2027, 6, 14)), 2)
-        self.assertEqual(we.age_on(date(2027, 6, 15)), 3)
-        self.assertEqual(we.age_on(date(2031, 1, 1)), 5)  # 6, but nudges stop at 5
+        self.assertEqual(we.age_on(date(2027, 3, 9), BIRTH), 2)
+        self.assertEqual(we.age_on(date(2027, 3, 10), BIRTH), 3)
+        self.assertEqual(we.age_on(date(2031, 1, 1), BIRTH), 5)  # 6, but nudges stop at 5
+
+    def test_without_a_birthday_it_uses_age_two(self):
+        self.assertEqual(we.age_on(date(2030, 1, 1), None), 2)
 
     def test_age_two_order_is_unchanged(self):
         nudges = we.load_nudges()
         start = date(2026, 12, 7)
-        index, pos, count = we.pick_nudge(nudges, start, date(2026, 12, 14))
+        index, pos, count = we.pick_nudge(nudges, start, date(2026, 12, 14), BIRTH)
         self.assertEqual((index, pos, count), (1, 1, 26))
 
     def test_age_three_gets_age_three_nudges(self):
         nudges = we.load_nudges()
-        index, pos, count = we.pick_nudge(nudges, date(2026, 12, 7), date(2027, 6, 21))
+        index, pos, count = we.pick_nudge(nudges, date(2026, 12, 7), date(2027, 6, 21), BIRTH)
         self.assertEqual(nudges[index]["age"], 3)
         self.assertEqual(count, len([n for n in nudges if n["age"] == 3]))
 

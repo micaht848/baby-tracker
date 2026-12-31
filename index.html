@@ -326,6 +326,7 @@
     .msg.user { background:var(--blue); color:#fff; align-self:flex-end; border-radius:12px 12px 3px 12px; }
     .msg.bot { background:var(--bg4); color:var(--text2); align-self:flex-start; border-radius:12px 12px 12px 3px; }
     .msg.bot strong { color:var(--text); }
+    .emergency-call { display:block; margin-top:8px; padding:12px; border-radius:10px; background:var(--red,#D9534F); color:#fff; font-size:16px; font-weight:600; text-align:center; text-decoration:none; }
     .msg-src { display:block; margin-top:8px; font-size:11px; color:var(--text3); }
     .msg-src a { color:var(--text2); }
     .src-line { font-size:11px; color:var(--text3); margin-top:8px; line-height:1.5; }
@@ -576,6 +577,12 @@
             <input type="file" accept="image/*" onchange="updateMalachiPhoto(this)" />
           </span>
         </label>
+        <label class="form-label" for="settings-birth" style="display:block;margin-top:14px">Birthday</label>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" type="date" id="settings-birth" />
+          <button class="save-btn" style="margin-top:0" onclick="saveSettingsBirth()">Save</button>
+        </div>
+        <p class="set-note" id="settings-birth-note">Saved on this phone only.</p>
       </div>
       <p class="set-lbl">Your data</p>
       <div class="card">
@@ -936,6 +943,16 @@
     </div>
 
   </div>
+  <div class="welcome" id="birthday" hidden>
+    <div class="welcome-inner">
+      <h1 class="welcome-title">When was he born?</h1>
+      <p class="welcome-text">The app uses his birthday for his age, milestones and checkups. The date is saved on this phone only. Anything you've already logged is still here.</p>
+      <label class="form-label" for="birthday-input">His birthday</label>
+      <input class="form-input" type="date" id="birthday-input" />
+      <p class="set-note" id="birthday-error" role="alert"></p>
+      <button class="save-btn welcome-go" onclick="finishBirthday()">Continue</button>
+    </div>
+  </div>
   <div class="welcome" id="welcome" hidden>
     <div class="welcome-inner">
       <h1 class="welcome-title">Welcome to Dad Tracker</h1>
@@ -967,7 +984,12 @@ const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
 const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
 const MEMORIES_API = SUPABASE_URL + '/rest/v1/memories';
 
-const BIRTH = new Date(2024, 5, 15); // local date (June 15, 2024)
+// His birthday is typed in once and kept only in this phone's storage, never in the code.
+function readBirth() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(localStorage.getItem('child-birth') || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3]) : null;
+}
+let BIRTH = readBirth(); // local date; the app starts only once this is set
 let currentBand = '2';
 let activeTab = 'thisweek';
 let selectedMood = '';
@@ -1376,7 +1398,10 @@ function showTab(tab) {
   if (tab === 'malachi-hub') renderHub('malachi');
   if (tab === 'plan-hub') renderHub('plan');
   if (tab === 'chat') renderAskIdeas();
-  if (tab === 'settings') document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
+  if (tab === 'settings') {
+    document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
+    document.getElementById('settings-birth').value = ymd(BIRTH);
+  }
   document.querySelector('.content').scrollTop = 0;
   if (['research','toys','tips'].includes(tab)) loadTab(tab);
   if (tab === 'home') { loadTab('lifestyle'); loadTab('health'); }
@@ -2234,6 +2259,44 @@ function sourceLine(src) {
   if (!src) return '';
   return `<span class="msg-src">Source: <a href="${src[1]}" target="_blank" rel="noopener">${escHtml(src[0])}</a></span>`;
 }
+// ── EMERGENCY CHECK ───────────────────────────
+// Runs before saved answers and the AI, and works offline. It errs on the side of
+// showing the numbers; "This isn't an emergency" carries on with the question.
+const EMERGENCY_WORDS = [
+  ['self', [/suicid/, /\b(kill|hurt|harm)(ing)? myself\b/, /\bkill(ing)? (himself|herself|themself|themselves)\b/, /\b(hurt|harm)(s|ing)? (himself|herself|themselves) on purpose\b/, /\bself.?harm/, /\b(want|wants|wanting) to die\b/, /\bend (my|his|her|their) life\b/]],
+  ['911', [
+    /\bchok(e|ed|es|ing)\b/, /\b(suffocat|strangl)/, /\b(something|food|toy|coin)\b.*\bstuck in\b.*\bthroat/,
+    /\b(not|isn'?t|stopped|stops|can'?t|cannot|can not|couldn'?t|trouble|hard time|struggl\w*|difficulty|barely)( \w+)? breath/, /\bgasping\b/, /\bno pulse\b/, /\bnot responding\b/,
+    /\b(turn\w*|went|going|looks?|is|are|lips?|face) (blue|gr[ae]y|purple)\b/, /\b(blue|purple|gr[ae]y) (lips|face)\b/,
+    /\bseizure/, /\bconvuls/, /\bunconscious/, /\bunresponsive/, /\bpass(ed|ing) out\b/, /\bfaint(ed|ing)?\b/, /\bblack(ed|ing) out\b/, /\bcollapsed\b/,
+    /\b(won'?t|will not|can'?t|cannot|can not|doesn'?t|not|isn'?t|hard to|unable to)( \w+){0,2} (wake|waking)\b/, /\blimp\b(?!ing)/, /\bdrown/, /\bunderwater\b/,
+    /\b(hit|hits|bang\w*|bump\w*|smack\w*|crack\w*|land\w*|fell|falls)\b.*\bhead\b/, /\bhead (injury|wound)\b/, /\bconcussion/, /\bfell (out|off|from|down)\b.*\b(window|roof|stairs|balcony|ladder)/,
+    /\bstiff neck\b/, /\banaphyla/, /\bepi.?pen/, /\b(face|tongue|lips?|throat)\b.*\bswell|\bswollen (face|tongue|lips?|throat)\b|\b(face|tongue|lips?|throat) (is |are )?(all )?swollen\b/,
+    /\b(won'?t|will not|not|doesn'?t|can'?t)( \w+)? stop bleeding\b/, /\bbleeding (a lot|badly|heavily|out)\b/, /\blot of blood\b/, /\belectr(ocut|ic shock)/, /\bhit by a (car|truck)\b/, /\b(bad|badly|severe\w*) burn/, /\bburn(ed|t)? (badly|severely)\b/, /\bstroke\b/, /\bcan'?t move\b/,
+  ]],
+  ['poison', [
+    /\bswallow(ed|s|ing)?\b/, /\bpoison(ed|ing)?\b/, /\boverdos/, /\b(too much|too many|double dose|extra dose|wrong dose|wrong medicine)\b.*\b(medicine|tylenol|motrin|ibuprofen|acetaminophen|advil|benadryl|melatonin|vitamins?|gumm(y|ies)|pills?|dose)\b|\b(double|extra|wrong) (dose|medicine)\b/,
+    /\b(ate|eaten|eating|drank|drunk|drinking|got into|gotten into|chewed|licked|sprayed|inhaled)\b.*\b(batter(y|ies)|magnets?|medicines?|pills?|bleach|cleaner|cleaning|detergent|pods?|soap|sanitizer|alcohol|beer|wine|vape|nicotine|cigarettes?|edibles?|weed|marijuana|gummies|gasoline|antifreeze|paint|glue|chemicals?|pesticide|melatonin|tylenol|ibuprofen|motrin|benadryl)\b/,
+    /\b(took|taken|ate|eaten|eating)\b.*\b(my|mom'?s|dad'?s|grand\w+|bunch of|bottle of|whole bottle|handful of|all the)\b.*\b(medicines?|pills?|meds|vitamins?|gummies)\b/, /\b(wild|unknown|outside|yard)\b.*\b(mushrooms?|berr(y|ies)|plants?)\b/, /\b(batter(y|ies)|magnets?|pills?|soap|cleaner|pods?)\b.*\bin (his|her|their) (mouth|nose|ear)\b/,
+    /\bbutton batter/,
+  ]],
+];
+function emergencyKind(query) {
+  const q = query.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
+  const hit = EMERGENCY_WORDS.find(([, words]) => words.some(w => w.test(q)));
+  return hit ? hit[0] : null;
+}
+function emergencyAnswer(kind) {
+  const call = (tel, label) => `<a class="emergency-call" href="tel:${tel}"><i class="ti ti-phone"></i> ${label}</a>`;
+  if (kind === 'self') return `<strong>You don't have to handle this alone.</strong><br>If anyone is in danger right now, call 911.` +
+    call('988', 'Call or text 988, 24/7') + call('911', 'Call 911');
+  if (kind === 'poison') return `<strong>Call Poison Control now, even if he seems fine.</strong><br>If he collapses, has a seizure, has trouble breathing or can't be woken, call 911 first. If it was a battery or a magnet, go to the ER right away. Don't make him throw up.` +
+    call('18002221222', 'Poison Control 1-800-222-1222') + call('911', 'Call 911') +
+    `<span class="msg-src">Source: <a href="https://www.poison.org/first-aid-for-poisonings" target="_blank" rel="noopener">Poison Control: First aid</a></span>`;
+  return `<strong>This could be an emergency. Call 911 now.</strong><br>Stay on the line. They will tell you what to do. If he swallowed something harmful and is awake and breathing, call Poison Control.` +
+    call('911', 'Call 911') + call('18002221222', 'Poison Control 1-800-222-1222');
+}
+
 function localAnswer(query) {
   const q = query.toLowerCase(); let best = null, bestScore = 0;
   for (const item of QA) {
@@ -2247,9 +2310,22 @@ async function sendChat() {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   const query = input.value.trim(); if (!query) return;
   input.value = ''; addMsg(query, 'user');
+  const emergency = emergencyKind(query);
+  if (emergency) {
+    const m = addMsg(emergencyAnswer(emergency), 'bot');
+    const go = document.createElement('button');
+    go.className = 'more-btn'; go.textContent = "This isn't an emergency";
+    go.onclick = () => { go.remove(); answerQuestion(query, true); };
+    m.appendChild(go);
+    return;
+  }
+  answerQuestion(query);
+}
+function answerQuestion(query, skipSaved) {
   // One chat: a saved answer comes back at once and works offline.
   // Anything else, or "Ask for more", goes to the live AI.
-  const saved = localAnswer(query);
+  // Emergency words confuse the keyword match, so those questions skip it.
+  const saved = skipSaved ? null : localAnswer(query);
   if (saved) {
     const m = addMsg(saved, 'bot');
     if (navigator.onLine) {
@@ -2271,7 +2347,7 @@ function clip(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.
 function malachiContext() {
   const lines = [];
   const years = getAgeYears(), months = getAgeMonths() - years * 12;
-  lines.push(`Age: ${years} years${months ? ' ' + months + ' months' : ''} (born June 15, 2024).`);
+  lines.push(`Age: ${years} years${months ? ' ' + months + ' months' : ''}.`);
 
   // Milestones for his real age band.
   const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
@@ -3175,7 +3251,7 @@ function renderVisitReport() {
   const row = (k, v) => `<div class="report-row"><p class="report-k">${k}</p><div class="report-v">${v}</div></div>`;
   el.innerHTML = `
     <p class="report-title">Malachi · ${years} years${months ? ', ' + months + ' months' : ''}</p>
-    <p class="dad-stat-lbl" style="margin-bottom:10px">Born June 15, 2024 · report from ${new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })}</p>
+    <p class="dad-stat-lbl" style="margin-bottom:10px">Born ${BIRTH.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })} · report from ${new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })}</p>
     ${row('Latest growth', g ? `${g.height ? g.height + ' in' : ''}${g.height && g.weight ? ' · ' : ''}${g.weight ? g.weight + ' lbs' : ''} (${escHtml(g.date)})` : 'Nothing logged')}
     ${row('Milestones to discuss', flagged.length ? flagged.map(m => '• ' + escHtml(m.text)).join('<br>') : 'None flagged')}
     ${row('Medicine, last 30 days', recentMeds.length ? recentMeds.map(m => `• ${escHtml(m.date)}: ${escHtml(m.name)}${m.dose ? ' ' + escHtml(m.dose) : ''}${m.reason ? ' (' + escHtml(m.reason) + ')' : ''}`).join('<br>') : 'None')}
@@ -3817,6 +3893,34 @@ function renderCalendar() {
 
 
 
+// ── BIRTHDAY ──────────────────────────────────
+// Returns what is wrong with a typed birthday, or '' if it is fine.
+function birthProblem(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Pick his birthday to continue.';
+  if (v > ymd()) return 'That date is in the future.';
+  if (Number(v.slice(0, 4)) < new Date().getFullYear() - 18) return 'Check the year.';
+  return '';
+}
+function finishBirthday() {
+  const v = document.getElementById('birthday-input').value, problem = birthProblem(v);
+  document.getElementById('birthday-error').textContent = problem;
+  if (problem) return;
+  // If the phone's storage is full, still open the app and ask again next time.
+  try { localStorage.setItem('child-birth', v); } catch (e) { console.warn('Could not save the birthday', e); }
+  BIRTH = parseLocalDate(v);
+  document.getElementById('birthday').hidden = true;
+  startApp();
+}
+function saveSettingsBirth() {
+  const v = document.getElementById('settings-birth').value, note = document.getElementById('settings-birth-note');
+  const problem = birthProblem(v);
+  if (problem) { note.textContent = problem; return; }
+  try { localStorage.setItem('child-birth', v); } catch (e) { note.textContent = "Couldn't save. This phone's storage for the app is full."; return; }
+  BIRTH = parseLocalDate(v);
+  updateHeader();
+  note.textContent = 'Saved on this phone.';
+}
+
 // ── FIRST RUN ─────────────────────────────────
 // Shown once, on a phone that has no name saved yet.
 function maybeShowWelcome() {
@@ -3868,27 +3972,31 @@ function downloadBackup() {
 }
 
 // ── INIT ──────────────────────────────────────
-document.getElementById('growth-date').value = new Date().toISOString().split('T')[0];
-document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
-document.getElementById('med-date').value = new Date().toISOString().split('T')[0];
-document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
-setParent(currentParent);
-renderAskIdeas();
-showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
-updateHeader();
-showTab('thisweek');
-maybeShowWelcome();
-loadNudges().then(() => { if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); });
-loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
-loadGrowth();
-loadVisits().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
-loadMeds();
-loadMoods();
-loadMemories();
-renderPacking();
-renderContacts();
-renderSuggestedQs();
-loadTab('research');
+function startApp() {
+  document.getElementById('growth-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('med-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
+  setParent(currentParent);
+  renderAskIdeas();
+  showMalachiPhoto(localStorage.getItem('malachiPhoto') || '');
+  updateHeader();
+  showTab('thisweek');
+  maybeShowWelcome();
+  loadNudges().then(() => { if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); });
+  loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
+  loadGrowth();
+  loadVisits().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
+  loadMeds();
+  loadMoods();
+  loadMemories();
+  renderPacking();
+  renderContacts();
+  renderSuggestedQs();
+  loadTab('research');
+}
+if (BIRTH) startApp();
+else document.getElementById('birthday').hidden = false;
 </script>
 </body>
 </html>
