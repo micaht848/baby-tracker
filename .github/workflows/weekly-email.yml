@@ -19,6 +19,8 @@ jobs:
       - name: Send this week's nudge
         env:
           START_WEEK: ${{ secrets.START_WEEK }}
+          BIRTH_DATE: ${{ secrets.BIRTH_DATE }}
+          CHILD_NAME: ${{ secrets.CHILD_NAME }}
           TO_EMAIL: ${{ secrets.TO_EMAIL }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}

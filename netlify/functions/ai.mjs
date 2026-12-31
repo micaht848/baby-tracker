@@ -18,14 +18,14 @@ function allowedOrigins() {
     .filter(Boolean);
 }
 
-function reply(statusCode, origin, body) {
+function reply(status, origin, body) {
   const headers = { 'Content-Type': 'application/json', 'Vary': 'Origin' };
   if (origin) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Headers'] = 'Content-Type';
     headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
   }
-  return { statusCode, headers, body: body === '' ? '' : JSON.stringify(body) };
+  return new Response(body === '' ? null : JSON.stringify(body), { status, headers });
 }
 
 // The message content is either plain text, or a list with exactly one text
@@ -49,16 +49,22 @@ function cleanContent(content) {
   return out;
 }
 
-exports.handler = async (event) => {
-  const origin = (event.headers.origin || event.headers.Origin || '').replace(/\/$/, '');
+// At most 20 requests every 3 minutes from one internet address; more get a 429 from Netlify.
+export const config = {
+  path: '/api/ai',
+  rateLimit: { windowLimit: 20, windowSize: 180, aggregateBy: ['ip', 'domain'] }
+};
+
+export default async (req) => {
+  const origin = (req.headers.get('origin') || '').replace(/\/$/, '');
   const allowed = allowedOrigins();
   // Same-site requests from the app always send an Origin header on POST.
-  const originOk = origin !== '' && allowed.includes(origin);
+  const originOk = origin !== '' && (origin === new URL(req.url).origin || allowed.includes(origin));
 
-  if (event.httpMethod === 'OPTIONS') {
+  if (req.method === 'OPTIONS') {
     return originOk ? reply(204, origin, '') : reply(403, null, { error: 'Origin not allowed' });
   }
-  if (event.httpMethod !== 'POST') {
+  if (req.method !== 'POST') {
     return reply(405, originOk ? origin : null, { error: 'Method not allowed' });
   }
   if (!originOk) {
@@ -67,13 +73,13 @@ exports.handler = async (event) => {
 
   let body;
   try {
-    body = JSON.parse(event.body || '{}');
+    body = JSON.parse(await req.text() || '{}');
   } catch {
     return reply(400, origin, { error: 'Invalid JSON' });
   }
 
   // Accept exactly one user message.
-  const messages = body.messages;
+  const messages = body && body.messages;
   const content = Array.isArray(messages) && messages.length === 1 && messages[0].role === 'user'
     ? cleanContent(messages[0].content) : null;
   if (!content) {

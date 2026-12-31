@@ -1,9 +1,10 @@
-// Tests for the AI proxy (netlify/functions/ai.js). Run: node --test tests/
+// Tests for the AI proxy (netlify/functions/ai.mjs). Run: node --test tests/
 const test = require('node:test');
 const assert = require('node:assert');
 
 process.env.URL = 'https://app.example';
-const { handler } = require('../netlify/functions/ai.js');
+let handler, config;
+test.before(async () => { ({ default: handler, config } = await import('../netlify/functions/ai.mjs')); });
 
 let sent;
 global.fetch = async (url, opts) => {
@@ -11,8 +12,10 @@ global.fetch = async (url, opts) => {
   return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'hi' }], usage: {} }) };
 };
 
-const post = (body, origin = 'https://app.example') =>
-  handler({ httpMethod: 'POST', headers: { origin }, body: JSON.stringify(body) });
+const post = async (body, origin = 'https://app.example') => {
+  const r = await handler(new Request('https://app.example/api/ai', { method: 'POST', headers: { origin }, body: JSON.stringify(body) }));
+  return { statusCode: r.status, body: await r.text() };
+};
 const img = (extra = {}) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA', ...extra } });
 const txt = { type: 'text', text: 'Read this flyer' };
 
@@ -49,4 +52,11 @@ test('bad image requests are refused', async () => {
 test('other websites are refused', async () => {
   const r = await post({ messages: [{ role: 'user', content: 'hello' }] }, 'https://evil.example');
   assert.strictEqual(r.statusCode, 403);
+});
+
+test('one address can only send so many requests', () => {
+  assert.strictEqual(config.path, '/api/ai');
+  assert.ok(config.rateLimit.windowLimit <= 20);
+  assert.ok(config.rateLimit.windowSize <= 180); // Netlify's maximum
+  assert.deepStrictEqual(config.rateLimit.aggregateBy, ['ip', 'domain']);
 });
