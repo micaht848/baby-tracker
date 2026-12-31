@@ -578,6 +578,8 @@
     .night-bar { height:10px; border-radius:5px; background:var(--bg4); overflow:hidden; } .night-bar b { display:block; height:100%; border-radius:5px; background:var(--green); }
     .night-edit { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:4px 0 14px; }
     .field-err { font-size:14px; color:var(--red); margin-top:6px; } .field-err:empty { display:none; }
+    .filter-btn { min-height:44px; min-width:44px; }
+    #meds .med-item-left span, #mood .mood-item-text span { font-size:13px; }
     .growth-delete { min-width:44px; min-height:44px; font-size:18px; flex:none; }
     .item-delete, .growth-delete { margin-right:-10px; }
     .form-row > *, .growth-inputs > *, .form-input, .growth-input { min-width:0; }
@@ -793,7 +795,7 @@
 
     <!-- MEDS -->
     <div id="meds" class="section">
-      <p class="section-title">Medication log</p>
+      <p class="section-title">Medicine</p>
       <p class="section-sub">Track what you gave him and when</p>
       <div class="card ra">
         <div class="lbl r" style="margin-bottom:10px">Log a medication</div>
@@ -884,7 +886,7 @@
 
     <!-- MOOD LOG -->
     <div id="mood" class="section">
-      <p class="section-title">Mood &amp; behavior log</p>
+      <p class="section-title">Mood</p>
       <p class="section-sub">Track how {name}'s doing emotionally</p>
       <div class="card pa">
         <div class="lbl p" style="margin-bottom:8px">How is he today?</div>
