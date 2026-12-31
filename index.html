@@ -4165,12 +4165,15 @@ function changeNight(night, fn) {
 }
 function toggleBedStep(i) { const step = getBedSteps().at(i); changeNight(nightKey(), n => { n.steps[step] = !n.steps[step]; }); }
 let lightsOutTap = 0;
-// Settling again the same night keeps the first bedtime. What was there before is kept so Undo can put it back.
+// Settling again the same night keeps the first bedtime, unless that was a nap or an early-morning resettle
+// (5 AM to 5 PM), which must not stand in for tonight's bedtime. What was there before is kept so Undo can put it back.
 function lightsOut() {
   lightsOutTap = Date.now(); closeUndo(); // an older "Up at" Undo no longer applies
   changeNight(nightKey(), n => {
     n.before = { bedtime: n.bedtime || null, wake: n.wake || null };
-    n.bedtime = n.bedtime || new Date().toISOString(); n.wake = null; n.steps['Lights out'] = true;
+    const h = n.bedtime ? new Date(n.bedtime).getHours() : 12;
+    if (h >= 5 && h < 17) n.bedtime = new Date().toISOString();
+    n.wake = null; n.steps['Lights out'] = true;
   });
 }
 function undoLightsOut(night) {

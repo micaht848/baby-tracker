@@ -166,11 +166,21 @@ test('a time that another medicine may push later is never the headline', () => 
   assert.match(timing([], [sickDose('Tylenol', 2, 4)])[0].big, /^Not before/);
 });
 
-test('Lights out twice in a night keeps the first bedtime, and Undo restores what was there', () => {
-  const n = { night: 'x', steps: { 'Lights out': true }, bedtime: 'first', wake: 'woke' };
-  const { lightsOut, undoLightsOut } = new Function('changeNight', 'nightKey', 'closeUndo', between('let lightsOutTap', '// The night he is still') + 'return { lightsOut, undoLightsOut };')((_, fn) => fn(n), () => 'x', () => {});
-  lightsOut();
-  assert.deepStrictEqual([n.bedtime, n.wake], ['first', null]);
-  undoLightsOut('x');
-  assert.deepStrictEqual(n, { night: 'x', steps: { 'Lights out': true }, bedtime: 'first', wake: 'woke' });
+test('Lights out again keeps an evening bedtime but not a nap, and Undo restores what was there', () => {
+  const again = (h, m, wakeH) => {
+    const at = (hh, mm) => new Date(2026, 11, 30, hh, mm).toISOString();
+    const n = { night: 'x', steps: { 'Lights out': true }, bedtime: at(h, m), wake: at(wakeH, 0) }, was = structuredClone(n), start = Date.now();
+    const { lightsOut, undoLightsOut } = new Function('changeNight', 'nightKey', 'closeUndo', between('let lightsOutTap', '// The night he is still') + 'return { lightsOut, undoLightsOut };')((_, fn) => fn(n), () => 'x', () => {});
+    lightsOut();
+    assert.strictEqual(n.wake, null);
+    const kept = n.bedtime === was.bedtime;
+    if (!kept) assert.ok(new Date(n.bedtime) >= start);
+    undoLightsOut('x');
+    assert.deepStrictEqual(n, was);
+    return kept;
+  };
+  assert.strictEqual(again(20, 0, 22), true);  // 8 PM, up 10 PM
+  assert.strictEqual(again(0, 30, 2), true);   // after midnight
+  assert.strictEqual(again(5, 45, 7), false);  // early-morning resettle
+  assert.strictEqual(again(13, 0, 15), false); // nap
 });
