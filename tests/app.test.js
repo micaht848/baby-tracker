@@ -133,3 +133,24 @@ test('a changed time is kept and shown, but not reused for the next dose', async
   f.el('med-name').value = 'Motrin'; f.el('med-time').value = '21:00'; f.edit(); f.openMeds(); await f.addMed();
   assert.strictEqual(f.saved[0].time, '21:00');
 });
+
+test('every sign the app lists under "Call 911" gets the call buttons in Ask', () => {
+  const signs = new Function(between('const CALL_911_SIGNS', '\n];') + '\n]; return CALL_911_SIGNS;')();
+  for (const s of signs) assert.strictEqual(emergencyKind(s), '911', s);
+  const said = ['he has a purple rash that is spreading', 'no pee all day and sunken eyes', 'he is breathing fast and ribs pulling in', "she can't talk right", 'a red rash spread fast on his legs',
+    'he hasn’t peed since this morning', 'crying with no tears', 'he is acting really strange', 'he seems confused and hot', 'his ribs are sucking in when he breathes', 'I think he is dehydrated', 'neck is stiff and he has a fever', 'purple spots on his legs and a fever'];
+  for (const q of said) assert.strictEqual(emergencyKind(q), '911', q);
+});
+
+test('a double dose gets Poison Control', () => {
+  for (const q of ['gave him two doses of motrin by accident', 'I accidentally gave her Tylenol twice', 'mom and I both gave him Tylenol by mistake', 'he got a second dose too soon', 'we double dosed him', 'i gave him tylenol twice', 'his mom already gave him tylenol and i gave him more', 'he had double the dose', 'gave him the wrong amount of medicine'])
+    assert.strictEqual(emergencyKind(q), 'poison', q);
+});
+
+test('nearby everyday questions stay everyday', () => {
+  const everyday = ['How do I treat a diaper rash?', 'He has a rash on his arm', 'When should he start to talk?', 'He is not talking much, is that normal?', 'He wants to talk in the car', 'How do I get him to pee in the potty?',
+    'He peed twice today', 'How do we do two naps?', 'What helps when he has big tears at bedtime?', 'He had an accident at school', 'He had two accidents by mistake', 'How many doses of vaccine does he need?', 'He has a second dose of a vaccine due',
+    'He runs fast, what sports fit?', 'How do I stay calm and breathe during a tantrum?', 'He is confused about sharing', 'Should I give him medicine twice a day?', 'I gave him his medicine twice a day like the doctor said', 'no pee accidents all day', 'his ribs show is he too thin', 'He is not potty trained and will not pee on the potty today'];
+  const wrong = everyday.filter(q => emergencyKind(q));
+  assert.deepStrictEqual(wrong, []);
+});
