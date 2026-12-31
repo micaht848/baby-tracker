@@ -2652,14 +2652,21 @@ const EMERGENCY_WORDS = [
     /\bseizure/, /\bconvuls/, /\bunconscious/, /\bunresponsive/, /\bpass(ed|ing) out\b/, /\bfaint(ed|ing)?\b/, /\bblack(ed|ing) out\b/, /\bcollapsed\b/,
     /\b(won'?t|will not|can'?t|cannot|can not|doesn'?t|not|isn'?t|hard to|unable to)( \w+){0,2} (wake|waking)\b/, /\blimp\b(?!ing)/, /\bdrown/, /\bunderwater\b/,
     /\b(hit|hits|bang\w*|bump\w*|smack\w*|crack\w*|land\w*|fell|falls)\b.*\bhead\b/, /\bhead (injury|wound)\b/, /\bconcussion/, /\bfell (out|off|from|down)\b.*\b(window|roof|stairs|balcony|ladder)/,
-    /\bstiff neck\b/, /\banaphyla/, /\bepi.?pen/, /\b(face|tongue|lips?|throat)\b.*\bswell|\bswollen (face|tongue|lips?|throat)\b|\b(face|tongue|lips?|throat) (is |are )?(all )?swollen\b/,
+    /\bstiff neck\b|\bneck\b( \w+){0,3} stiff\b/, /\banaphyla/, /\bepi.?pen/, /\b(face|tongue|lips?|throat)\b.*\bswell|\bswollen (face|tongue|lips?|throat)\b|\b(face|tongue|lips?|throat) (is |are )?(all )?swollen\b/,
     /\b(won'?t|will not|not|doesn'?t|can'?t)( \w+)? stop bleeding\b/, /\bbleeding (a lot|badly|heavily|out)\b/, /\blot of blood\b/, /\belectr(ocut|ic shock)/, /\bhit by a (car|truck)\b/, /\b(bad|badly|severe\w*) burn/, /\bburn(ed|t)? (badly|severely)\b/, /\bstroke\b/, /\bcan'?t move\b/,
+    // The rest of the signs the app lists under "Call 911" on Sick day.
+    /\b(can'?t|cannot|trouble|hard time|unable to|not able to|struggl\w*|difficulty)( \w+)? (speak|talk)(ing)?\b/, /\b(breath(ing|es|e)?)( \w+){0,2} (fast|hard|heavily|rapidly|funny|weird)\b/, /\b(fast|rapid|labou?red|shallow|heavy) breath/, /\bribs?\b.*\b(pull|suck)\w*|\b(pull|suck)\w*\b.*\bribs?\b/, /\bgrunting\b/,
+    /\bacting (very |really |so )?(strange|weird|confused|funny|odd|out of it)\b/, /\bconfused\b(?! (about|by|with|when|that)\b)|\b(disoriented|delirious)\b/,
+    /\b(purple|blood) (rash|spots?)\b/, /\brash\b.*\b(purple|spread(s|ing)? (so |very |really )?(fast|quick\w*|rapidly)|(fast|quickly|rapidly) spreading|(is|are|keeps|and|it'?s) spreading|suddenly)\b/, /\b(fast|quickly|rapidly|suddenly)\b.*\brash\b/,
+    /\bdehydrated\b/, /\bsunken eyes?\b|\beyes?\b( \w+){0,2} sunken\b/, /\b(no|without|not making|not having)( any)? tears\b/, /\bno (pee(?! accident)|urine|wet diapers?|wet pull.?ups?)\b/, /\b(hasn'?t|has not|haven'?t|have not|not|didn'?t)( \w+)? (peed|pee(?! (in|on)\b)|urinated)\b.*\b(all day|all night|hours?|since|today|a day)\b/,
   ]],
   ['poison', [
     /\bswallow(ed|s|ing)?\b/, /\bpoison(ed|ing)?\b/, /\boverdos/, /\b(too much|too many|double dose|extra dose|wrong dose|wrong medicine)\b.*\b(medicine|tylenol|motrin|ibuprofen|acetaminophen|advil|benadryl|melatonin|vitamins?|gumm(y|ies)|pills?|dose)\b|\b(double|extra|wrong) (dose|medicine)\b/,
     /\b(ate|eaten|eating|drank|drunk|drinking|got into|gotten into|chewed|licked|sprayed|inhaled)\b.*\b(batter(y|ies)|magnets?|medicines?|pills?|bleach|cleaner|cleaning|detergent|pods?|soap|sanitizer|alcohol|beer|wine|vape|nicotine|cigarettes?|edibles?|weed|marijuana|gummies|gasoline|antifreeze|paint|glue|chemicals?|pesticide|melatonin|tylenol|ibuprofen|motrin|benadryl)\b/,
     /\b(took|taken|ate|eaten|eating)\b.*\b(my|mom'?s|dad'?s|grand\w+|bunch of|bottle of|whole bottle|handful of|all the)\b.*\b(medicines?|pills?|meds|vitamins?|gummies)\b/, /\b(wild|unknown|outside|yard)\b.*\b(mushrooms?|berr(y|ies)|plants?)\b/, /\b(batter(y|ies)|magnets?|pills?|soap|cleaner|pods?)\b.*\bin (his|her|their) (mouth|nose|ear)\b/,
     /\bbutton batter/,
+    /\b(two|2|three|3|both|multiple|another|second) (doses|dose|pills)\b.*\b(accident|mistake|instead|too (soon|early|close))/, /\b(accident\w*|by mistake|mistakenly)\b.*\b(gave|given|dose|doses|medicines?|twice)\b|\b(gave|given|got|took)\b.*\b(twice|two times|again)\b.*\b(accident\w*|by mistake|too (soon|early))/, /\b(medicines?|tylenol|motrin|ibuprofen|acetaminophen|advil|benadryl|dose)\b.*\b(too (soon|early|close)|(by|on) (accident|mistake)|accidentally|mistakenly)\b/, /\bdouble.?dosed\b/, /\bdouble (the|his|her|their) dose\b/, /\bwrong (amount|medication|meds)\b/,
+    /\b(gave|given)\b.*\b(medicines?|meds|tylenol|motrin|ibuprofen|acetaminophen|advil|benadryl)\b.*\b(twice(?! (a|per|each|every) )|two times(?! (a|per|each|every) )|gave (him|her|them) (more|another|some))\b/, /\balready (gave|given|had|got|took)\b.*\b(medicines?|meds|tylenol|motrin|ibuprofen|acetaminophen|advil|benadryl)\b.*\b(more|again|another|too|also)\b/,
   ]],
 ];
 function emergencyKind(query) {
