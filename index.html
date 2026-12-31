@@ -507,7 +507,62 @@
     .welcome-go { margin-top:28px; width:100%; }
     .welcome-skip { margin-top:8px; min-height:44px; background:none; border:none; color:var(--text3); font:500 15px 'DM Sans',sans-serif; cursor:pointer; }
     .parent-tag, .parent-tag.dad, .parent-tag.mom { background:var(--bg4) !important; color:var(--text3) !important; border-color:var(--border2) !important; }
+    /* ── Calm screens: Sick day, SOS, Bedtime, and shared pieces ── */
+    [hidden] { display:none !important; }
+    .title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+    .title-row .section-title { margin:0; }
+    .side-act { min-height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border2); background:var(--bg4); color:var(--text); font:600 15px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; }
+    .h-lbl { font-size:15px; font-weight:600; color:var(--text); margin:18px 4px 9px; }
+    .list-card { padding:2px 16px; }
+    .line { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:8px 0; border:none; border-top:1px solid var(--border); background:none; color:var(--text); font:400 16px/1.35 'DM Sans',sans-serif; text-align:left; }
+    .line:first-child { border-top:none; }
+    button.line { cursor:pointer; }
+    .line-main { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .line small { display:block; font-size:13px; color:var(--text3); margin-top:2px; }
+    .line time { flex:none; width:70px; font-size:14px; color:var(--text3); }
+    .line > i { flex:none; font-size:20px; color:var(--text3); }
+    .tick { flex:none; width:30px; height:30px; border-radius:50%; border:2px solid var(--text3); display:flex; align-items:center; justify-content:center; font-size:17px; color:transparent; }
+    .line.on .tick { background:var(--green); border-color:var(--green); color:#0B1F12; }
+    .line.on.fade .line-main { color:var(--text3); }
+    .big-answer { font-family:'Fraunces',serif; font-size:28px; font-weight:500; line-height:1.15; color:var(--text); margin:3px 0 6px; }
+    .dose + .dose { border-top:1px solid var(--border); margin-top:14px; padding-top:14px; }
+    .log-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .log-tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:76px; border-radius:16px; border:1px solid var(--border2); background:var(--bg3); color:var(--text); font:600 15px 'DM Sans',sans-serif; cursor:pointer; }
+    .log-tile i { font-size:25px; color:var(--green); }
+    .log-tile.on { border-color:var(--green); }
+    .log-form { margin:10px 0 0; }
+    .help-row { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:0 16px; margin:10px 0 0; border-radius:16px; border:1px solid var(--red); background:var(--red-dim); color:var(--text); font:600 16px 'DM Sans',sans-serif; text-align:left; cursor:pointer; }
+    .help-row span { flex:1; } .help-row i { color:var(--red); font-size:22px; }
+    .call-big { display:flex; align-items:center; gap:14px; min-height:80px; padding:12px 20px; margin-bottom:10px; border-radius:20px; border:2px solid #C62828; background:#C62828; color:#fff; font:600 21px/1.2 'DM Sans',sans-serif; text-decoration:none; }
+    .call-big i { font-size:28px; }
+    .call-big small { display:block; font-size:15px; font-weight:500; margin-top:3px; }
+    .call-big.outline { background:var(--bg3); border-color:var(--red); color:var(--text); }
+    .call-big.outline i { color:var(--red); } .call-big.outline small { color:var(--text2); }
+    .call-dot { flex:none; width:48px; height:48px; border-radius:50%; background:var(--green); color:#0B1F12; font-size:22px; display:flex; align-items:center; justify-content:center; text-decoration:none; }
+    .contact-open { flex:1; min-width:0; min-height:48px; background:none; border:none; color:var(--text); font:600 16px/1.35 'DM Sans',sans-serif; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+    .contact-open small { font-weight:400; }
+    .big-btn { width:100%; min-height:56px; border:none; border-radius:16px; background:var(--green); color:#0B1F12; font:600 18px 'DM Sans',sans-serif; cursor:pointer; margin:6px 0 4px; }
+    .night-row { display:grid; grid-template-columns:92px minmax(0,1fr) auto 18px; }
+    .night-bar { height:10px; border-radius:5px; background:var(--bg4); overflow:hidden; } .night-bar b { display:block; height:100%; border-radius:5px; background:var(--green); }
+    .night-edit { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:4px 0 14px; }
+    .field-err { font-size:14px; color:var(--red); margin-top:6px; } .field-err:empty { display:none; }
+    .item-delete, .growth-delete { min-width:44px; min-height:44px; font-size:18px; margin-right:-10px; flex:none; }
+    .form-row > *, .growth-inputs > *, .form-input, .growth-input { min-width:0; }
+    .growth-inputs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .growth-input { width:100%; }
+    input[type=date], input[type=time] { -webkit-appearance:none; appearance:none; min-height:46px; color-scheme:dark; }
+    #sick .dad-stat-lbl, #bedtime .dad-stat-lbl, #vaccines .dad-stat-lbl, #potty .dad-stat-lbl, #potty .potty-day, #timeline .timeline-content span,
+    #growth .growth-entry-left span, #doctor .visit-item-date { font-size:13px; line-height:1.45; }
+    #potty .src-line, #bedtime .src-line, #sick .src-line { font-size:12px; }
+    #timeline .timeline-content p { font-size:15px; }
+    #packing .pack-item { min-height:52px; padding:0; gap:0; }
+    #packing .line { border-top:none; } #packing .tick { border-radius:9px; }
+    #packing .pack-btn { width:44px; height:44px; font-size:18px; }
+    #packing .line.on .line-main { text-decoration:line-through; color:var(--text3); }
+    .undo-bar { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 80px); z-index:55; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:4px 6px 4px 16px; border-radius:14px; background:#F2F1EC; color:#121312; font-size:15px; }
+    .undo-bar button { min-height:44px; padding:0 14px; border:none; background:none; color:#0F6B35; font:700 16px 'DM Sans',sans-serif; cursor:pointer; }
     @media print {
+      body.printing-report .undo-bar { display:none !important; }
       body.printing-report .header, body.printing-report .nav, body.printing-report .nav-groups, body.printing-report .tabbar,
       body.printing-report #subnav, body.printing-report .no-print { display:none !important; }
       body.printing-report .section { display:none !important; }
@@ -652,9 +707,8 @@
 
     <!-- GROWTH -->
     <div id="growth" class="section">
-      <p class="section-title">Growth tracker</p>
-      <p class="section-sub">Height and weight over time</p>
-      <div class="card ga">
+      <div class="title-row"><p class="section-title">Growth</p><button class="side-act" onclick="toggleForm('growth-form')">Add</button></div>
+      <div class="card ga" id="growth-form" hidden>
         <div class="lbl g" style="margin-bottom:10px">Log a measurement</div>
         <div class="growth-inputs">
           <div class="growth-field"><div class="form-label">Date</div><input class="growth-input" type="date" id="growth-date" /></div>
@@ -663,6 +717,7 @@
           <div class="growth-field"><div class="form-label">Weight (lbs)</div><input class="growth-input" type="number" id="growth-weight" placeholder="e.g. 28.5" step="0.1" /></div>
         </div>
         <input class="growth-input" type="text" id="growth-note" placeholder="Notes (e.g. 2-year well visit)" style="width:100%;margin-bottom:8px" />
+        <p class="field-err" id="growth-error" role="alert"></p>
         <button class="growth-add-btn" onclick="addGrowth()"><i class="ti ti-plus"></i> Save measurement</button>
       </div>
       <div class="card ba" id="growth-chart-card" style="display:none">
@@ -671,15 +726,14 @@
       </div>
       <div class="card">
         <div class="lbl g" style="margin-bottom:10px">History</div>
-        <div id="growth-list"><p class="empty-state">No measurements yet — add the first one above.</p></div>
+        <div id="growth-list"><p class="empty-state">No measurements yet. Tap Add to save the first one.</p></div>
       </div>
     </div>
 
     <!-- DOCTOR -->
     <div id="doctor" class="section">
-      <p class="section-title">Doctor visits</p>
-      <p class="section-sub">Well visits, sick visits, vaccinations</p>
-      <div class="card ba">
+      <div class="title-row"><p class="section-title">Doctor</p><button class="side-act" onclick="toggleForm('visit-form')">Add visit</button></div>
+      <div class="card ba" id="visit-form" hidden>
         <div class="lbl b" style="margin-bottom:10px">Log a visit</div>
         <div class="visit-form">
           <div><div class="form-label">Date</div><input class="form-input" type="date" id="visit-date" /></div>
@@ -695,8 +749,18 @@
           <div><div class="form-label">Vaccinations given</div><input class="form-input" type="text" id="visit-vaccines" placeholder="e.g. MMR, DTaP, flu shot" /></div>
           <div><div class="form-label">Notes / what doctor said</div><textarea class="form-textarea" id="visit-notes" rows="3" placeholder="Growth looks great, ear infection, follow up in 2 weeks..."></textarea></div>
           <div><div class="form-label">Follow-up needed</div><input class="form-input" type="text" id="visit-followup" placeholder="e.g. Recheck ears in 2 weeks" /></div>
+          <p class="field-err" id="visit-error" role="alert"></p>
           <button class="add-btn blue" onclick="addVisit()"><i class="ti ti-plus"></i> Save visit</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="lbl b">Visit history</span></div>
+        <div class="filter-bar">
+          <button class="filter-btn active" id="vf-all" onclick="setVisitFilter('all')">All</button>
+          <button class="filter-btn dad" id="vf-dad" onclick="setVisitFilter('dad')">Dad</button>
+          <button class="filter-btn mom" id="vf-mom" onclick="setVisitFilter('mom')">Mom</button>
+        </div>
+        <div id="visit-list"><p class="empty-state">No visits yet. Tap Add visit to save one.</p></div>
       </div>
       <div class="card ga" id="visit-report-card">
         <div class="card-head"><span class="lbl g">Visit report</span></div>
@@ -708,15 +772,6 @@
           <div id="visit-report-body"></div>
           <button class="ms-tool-btn no-print" style="margin-top:10px" onclick="printVisitReport()"><i class="ti ti-printer"></i> Print or save as PDF</button>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="lbl b">Visit history</span></div>
-        <div class="filter-bar">
-          <button class="filter-btn active" id="vf-all" onclick="setVisitFilter('all')">All</button>
-          <button class="filter-btn dad" id="vf-dad" onclick="setVisitFilter('dad')">Dad</button>
-          <button class="filter-btn mom" id="vf-mom" onclick="setVisitFilter('mom')">Mom</button>
-        </div>
-        <div id="visit-list"><p class="empty-state">No visits logged yet.</p></div>
       </div>
     </div>
 
@@ -799,7 +854,7 @@
     <!-- PACKING LIST -->
     <div id="packing" class="section">
       <p class="section-title">Pack</p>
-      <p class="section-sub">Your lists. Tap an item to edit it.</p>
+      <p class="section-sub">Tap an item when it is packed.</p>
       <div id="packing-content"></div>
     </div>
 
@@ -876,15 +931,13 @@
 
     <!-- SICK DAY -->
     <div id="sick" class="section">
-      <p class="section-title">Sick day</p>
-      <p class="section-sub">Fever, symptoms and doses on one timeline</p>
       <div id="sick-content"></div>
     </div>
 
     <!-- VACCINES -->
     <div id="vaccines" class="section">
       <p class="section-title">Vaccines</p>
-      <p class="section-sub">AAP schedule for ages 2 to 6. Tick each shot as he gets it</p>
+      <p class="section-sub">AAP schedule for ages 2 to 6. Tap each shot once he has had it</p>
       <div id="vaccines-content"></div>
     </div>
 
@@ -904,8 +957,6 @@
 
     <!-- BEDTIME -->
     <div id="bedtime" class="section">
-      <p class="section-title">Bedtime</p>
-      <p class="section-sub">Tonight's routine and how he slept</p>
       <div id="bedtime-content"></div>
     </div>
 
@@ -918,35 +969,32 @@
 
     <!-- EMERGENCY / SOS -->
     <div id="emergency" class="section">
-      <p class="section-title">Emergency contacts</p>
-      <p class="section-sub">Everything you need in one place</p>
-      <div class="card ra">
-        <div class="lbl r" style="margin-bottom:10px">Quick dial</div>
-        <div class="contact-item">
-          <div class="contact-name">Poison Control</div>
-          <a class="contact-phone" href="tel:18002221222"><i class="ti ti-phone"></i> 1-800-222-1222</a>
-        </div>
-        <div class="contact-item">
-          <div class="contact-name">Emergency</div>
-          <a class="contact-phone" href="tel:911"><i class="ti ti-phone"></i> 911</a>
+      <p class="section-title" style="margin-bottom:12px">SOS</p>
+      <a class="call-big" href="tel:911"><i class="ti ti-phone"></i><span>Call 911</span></a>
+      <a class="call-big outline" href="tel:18002221222"><i class="ti ti-phone"></i><span>Call Poison Control<small>1-800-222-1222, free, day or night</small></span></a>
+      <p class="h-lbl">Your contacts</p>
+      <div class="card list-card">
+        <div id="contact-list"></div>
+        <button class="line" id="contact-add" onclick="openContact()"><span class="line-main" style="color:var(--green);font-weight:600">Add a contact</span><i class="ti ti-plus"></i></button>
+        <div id="contact-form" style="padding:6px 0 14px" hidden>
+          <label class="form-label" for="contact-name">Name and role</label>
+          <input class="form-input" type="text" id="contact-name" placeholder="e.g. Dr. Smith, pediatrician" style="margin-bottom:8px" />
+          <label class="form-label" for="contact-phone">Phone</label>
+          <input class="form-input" type="tel" id="contact-phone" placeholder="e.g. (555) 123-4567" style="margin-bottom:8px" />
+          <label class="form-label" for="contact-notes">Notes</label>
+          <input class="form-input" type="text" id="contact-notes" placeholder="e.g. Open 8 to 5" style="margin-bottom:8px" />
+          <p class="field-err" id="contact-error" role="alert"></p>
+          <button class="add-btn green" onclick="saveContact()">Save contact</button>
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="side-act" style="flex:1" onclick="closeContact()">Cancel</button><button class="side-act" id="contact-delete" style="flex:1;color:var(--red)" onclick="deleteContact()">Delete contact</button></div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-head"><span class="lbl g">Saved contacts</span><button class="refresh-btn" onclick="showAddContact()"><i class="ti ti-plus"></i> Add</button></div>
-        <div id="contact-form" style="display:none;margin-bottom:12px">
-          <div class="form-label" style="margin-bottom:4px">Name / role</div>
-          <input class="form-input" type="text" id="contact-name" placeholder="e.g. Dr. Smith — Pediatrician" style="margin-bottom:6px" />
-          <div class="form-label" style="margin-bottom:4px">Phone</div>
-          <input class="form-input" type="tel" id="contact-phone" placeholder="e.g. (555) 123-4567" style="margin-bottom:6px" />
-          <div class="form-label" style="margin-bottom:4px">Notes</div>
-          <input class="form-input" type="text" id="contact-notes" placeholder="e.g. Clinic hours 8am–5pm" style="margin-bottom:8px" />
-          <button class="add-btn green" onclick="addContact()"><i class="ti ti-plus"></i> Save contact</button>
+      <p class="h-lbl">Insurance and pharmacy</p>
+      <div class="card list-card">
+        <button class="line" id="insurance-row" onclick="editInsurance(true)"><span class="line-main" id="insurance-text" style="white-space:pre-line"></span><i class="ti ti-pencil"></i></button>
+        <div id="insurance-edit" style="padding:12px 0" hidden>
+          <textarea class="form-textarea" id="insurance-info" rows="4" aria-label="Insurance and pharmacy" placeholder="Provider, policy number, group number, pharmacy name and address" oninput="saveInsurance()"></textarea>
+          <button class="add-btn green" onclick="editInsurance(false)">Done</button>
         </div>
-        <div id="contact-list"><p class="empty-state">Add your pediatrician, pharmacy, and any other important contacts.</p></div>
-      </div>
-      <div class="card ba">
-        <div class="lbl b" style="margin-bottom:10px">Insurance &amp; info</div>
-        <textarea class="form-textarea" id="insurance-info" rows="4" placeholder="Insurance provider, policy number, group number, pharmacy name and address..." onchange="saveInsurance()"></textarea>
       </div>
     </div>
 
@@ -984,6 +1032,7 @@
       <div id="setup-restore"></div>
     </div>
   </div>
+  <div class="undo-bar" id="undo-bar" role="status" hidden><span id="undo-text"></span><button onclick="runUndo()">Undo</button></div>
   <div class="full-note" id="full-note" role="alert" hidden>
     <p><strong>That didn't save.</strong> The app is out of room on this phone. Download a backup in Settings, then delete some old photos in Journal.</p>
     <button class="ms-tool-btn" onclick="document.getElementById('full-note').hidden=true">OK</button>
@@ -1036,6 +1085,35 @@ function store(key, value) {
   catch (e) { console.warn('Could not save', key, e); showFull(); return false; }
 }
 function showFull() { document.getElementById('full-note').hidden = false; }
+
+// ── UNDO ──────────────────────────────────────
+// Deleting happens right away; this bar offers a few seconds to take it back.
+let undoFn = null, undoTimer = 0;
+function showUndo(text, fn) {
+  undoFn = fn; clearTimeout(undoTimer);
+  document.getElementById('undo-text').textContent = text;
+  document.getElementById('undo-bar').hidden = false;
+  undoTimer = setTimeout(hideUndo, 6000);
+}
+function hideUndo() { clearTimeout(undoTimer); undoFn = null; document.getElementById('undo-bar').hidden = true; }
+function runUndo() { const fn = undoFn; hideUndo(); if (fn) fn(); }
+// Removes one record from a list, saves, redraws, and puts it back in the same place on Undo.
+// The getter is used again on Undo, so anything saved in between is kept.
+function removeWithUndo(get, id, save, text) {
+  const list = get(), i = list.findIndex(x => x.id === id);
+  if (i < 0) return;
+  const item = list[i];
+  save(list.filter(x => x.id !== id));
+  showUndo(text, () => { const now = get().slice(); now.splice(Math.min(i, now.length), 0, item); save(now); });
+}
+function toggleForm(id) { const f = document.getElementById(id); f.hidden = !f.hidden; }
+// "Today", "Mon, Dec 28", or with the year for older records. Anything unreadable is shown as saved.
+function niceDate(s) {
+  const d = parseLocalDate(s);
+  if (isNaN(d)) return String(s || '');
+  if (ymd(d) === ymd()) return 'Today';
+  return fmtDay(d) + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
+}
 
 // ── THE CHILD ─────────────────────────────────
 // Name, birthday and pronoun are typed in once and kept only in this phone's storage,
@@ -1740,7 +1818,9 @@ async function addGrowth() {
   const weight = document.getElementById('growth-weight').value;
   const note = document.getElementById('growth-note').value.trim();
   const ageLabel = document.getElementById('growth-age-label').value.trim();
-  if (!date || (!height && !weight)) { alert('Please enter a date and at least one measurement.'); return; }
+  const problem = !date ? 'Add a date.' : !height && !weight ? 'Add a height or a weight.' : '';
+  document.getElementById('growth-error').textContent = problem;
+  if (problem) return;
   const entry = { date, height: height ? parseFloat(height) : null, weight: weight ? parseFloat(weight) : null, note, age_label: ageLabel, parent: currentParent };
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
     try {
@@ -1749,7 +1829,11 @@ async function addGrowth() {
       const row = Array.isArray(saved) ? saved[0] : saved;
       growthData.unshift({ ...row, ageLabel: row.age_label });
     } catch(e) { growthData.unshift({ ...entry, ageLabel, id: Date.now() }); }
-  } else { growthData.unshift({ ...entry, ageLabel, id: Date.now() }); store('growth', JSON.stringify(growthData)); }
+  } else {
+    growthData.unshift({ ...entry, ageLabel, id: Date.now() });
+    if (!setJSON('growth', growthData)) { growthData.shift(); return; } // phone is full: keep what was typed
+  }
+  document.getElementById('growth-form').hidden = true;
   ['growth-height','growth-weight','growth-note','growth-age-label'].forEach(id => { document.getElementById(id).value = ''; });
   renderGrowth();
 }
@@ -1757,17 +1841,17 @@ async function deleteGrowth(id) {
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
     try { await fetch(SUPABASE_URL + '/rest/v1/growth?id=eq.' + id, { method:'DELETE', headers:sbH() }); } catch(e) {}
   }
-  growthData = growthData.filter(g => g.id !== id); setJSON('growth', growthData); renderGrowth();
+  removeWithUndo(() => growthData, id, l => { growthData = l; setJSON('growth', l); renderGrowth(); }, 'Measurement deleted.');
 }
 function renderGrowth() {
   const list = document.getElementById('growth-list');
-  if (!growthData.length) { list.innerHTML = '<p class="empty-state">No measurements yet.</p>'; document.getElementById('growth-chart-card').style.display = 'none'; return; }
+  if (!growthData.length) { list.innerHTML = '<p class="empty-state">No measurements yet. Tap Add to save the first one.</p>'; document.getElementById('growth-chart-card').style.display = 'none'; return; }
   document.getElementById('growth-chart-card').style.display = 'block';
   list.innerHTML = growthData.map(g => `
     <div class="growth-entry">
-      <div class="growth-entry-left"><p>${escHtml(g.ageLabel || g.date)}</p><span>${escHtml(g.date)}${g.note ? ' · ' + escHtml(g.note) : ''}</span></div>
+      <div class="growth-entry-left"><p>${escHtml(g.ageLabel || niceDate(g.date))}</p><span>${escHtml(niceDate(g.date))}${g.note ? ' · ' + escHtml(g.note) : ''}</span></div>
       <div class="growth-entry-right">${g.height ? Number(g.height) + '"' : ''} ${g.weight ? Number(g.weight) + ' lbs' : ''}</div>
-      <button class="growth-delete" onclick="deleteGrowth(${g.id})"><i class="ti ti-trash"></i></button>
+      <button class="growth-delete" aria-label="Delete measurement" onclick="deleteGrowth(${g.id})"><i class="ti ti-trash"></i></button>
     </div>`).join('');
   renderGrowthChart();
 }
@@ -1785,7 +1869,7 @@ function renderGrowthChart() {
   }
   if (withW.length) {
     html += '<div class="growth-chart-title" style="margin-top:10px">Weight (lbs)</div>';
-    html += withW.map(g => `<div class="growth-bar-row"><div class="growth-bar-label">${escHtml(g.ageLabel || g.date.slice(5))}</div><div class="growth-bar-wrap"><div class="growth-bar-fill" style="width:${Math.round(g.weight/maxW*100)};background:var(--amber)"></div></div><div class="growth-bar-val">${Number(g.weight)} lbs</div></div>`).join('');
+    html += withW.map(g => `<div class="growth-bar-row"><div class="growth-bar-label">${escHtml(g.ageLabel || g.date.slice(5))}</div><div class="growth-bar-wrap"><div class="growth-bar-fill" style="width:${Math.round(g.weight/maxW*100)}%;background:var(--amber)"></div></div><div class="growth-bar-val">${Number(g.weight)} lbs</div></div>`).join('');
   }
   chart.innerHTML = html;
 }
@@ -1808,7 +1892,8 @@ async function addVisit() {
   const vaccines = document.getElementById('visit-vaccines').value.trim();
   const notes = document.getElementById('visit-notes').value.trim();
   const followup = document.getElementById('visit-followup').value.trim();
-  if (!date) { alert('Please enter a date.'); return; }
+  document.getElementById('visit-error').textContent = date ? '' : 'Add a date.';
+  if (!date) return;
   const entry = { date, type, doctor, vaccines, notes, followup, parent: currentParent };
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
     try {
@@ -1816,26 +1901,31 @@ async function addVisit() {
       const saved = await res.json();
       visits.unshift(Array.isArray(saved) ? saved[0] : saved);
     } catch(e) { visits.unshift({ ...entry, id: Date.now() }); }
-  } else { visits.unshift({ ...entry, id: Date.now() }); store('visits', JSON.stringify(visits)); }
-  ['visit-date','visit-doctor','visit-vaccines','visit-notes','visit-followup'].forEach(id => { document.getElementById(id).value = ''; });
+  } else {
+    visits.unshift({ ...entry, id: Date.now() });
+    if (!setJSON('visits', visits)) { visits.shift(); return; } // phone is full: keep what was typed
+  }
+  document.getElementById('visit-form').hidden = true;
+  document.getElementById('visit-date').value = ymd();
+  ['visit-doctor','visit-vaccines','visit-notes','visit-followup'].forEach(id => { document.getElementById(id).value = ''; });
   renderVisits();
 }
 async function deleteVisit(id) {
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
     try { await fetch(SUPABASE_URL + '/rest/v1/visits?id=eq.' + id, { method:'DELETE', headers:sbH() }); } catch(e) {}
   }
-  visits = visits.filter(v => v.id !== id); setJSON('visits', visits); renderVisits();
+  removeWithUndo(() => visits, id, l => { visits = l; setJSON('visits', l); renderVisits(); }, 'Visit deleted.');
 }
 function renderVisits() {
   const list = document.getElementById('visit-list');
   const filtered = visitFilter === 'all' ? visits : visits.filter(v => v.parent === visitFilter);
-  if (!filtered.length) { list.innerHTML = '<p class="empty-state">No visits logged yet.</p>'; return; }
+  if (!filtered.length) { list.innerHTML = '<p class="empty-state">No visits yet. Tap Add visit to save one.</p>'; return; }
   const typeMap = { well:'Well visit', sick:'Sick visit', vacc:'Vaccination', other:'Other' };
   list.innerHTML = filtered.map(v => `
     <div class="visit-item">
       <div class="visit-item-head">
         <div><span class="visit-tag ${escHtml(v.type)}">${escHtml(typeMap[v.type]||v.type)}</span>${parentTag(v.parent)}<div class="visit-item-title">${escHtml(v.doctor || 'Doctor visit')}</div></div>
-        <div style="display:flex;align-items:center;gap:6px"><span class="visit-item-date">${escHtml(v.date)}</span><button class="item-delete" onclick="deleteVisit(${v.id})"><i class="ti ti-trash"></i></button></div>
+        <div style="display:flex;align-items:center;gap:6px"><span class="visit-item-date">${escHtml(niceDate(v.date))}</span><button class="item-delete" aria-label="Delete visit" onclick="deleteVisit(${v.id})"><i class="ti ti-trash"></i></button></div>
       </div>
       ${v.vaccines ? `<div class="visit-item-detail"><strong>Vaccines:</strong> ${escHtml(v.vaccines)}</div>` : ''}
       ${v.notes ? `<div class="visit-item-detail">${escHtml(v.notes)}</div>` : ''}
@@ -1906,7 +1996,7 @@ function doseTiming(doses, since, now = Date.now()) {
     seen.add(key); // doses are newest first, so this is the last one
     if (d.end < Math.min(since, now - 864e5)) return;
     const set = doses.find(x => medKey(x.name) === key && x.hrs), last = `Last dose ${doseWhen(d, now)}`;
-    const line = (state, text) => out.push({ name: d.name, state, text });
+    const line = (state, text, big, rest) => out.push({ name: d.name, state, text, big, rest: rest || text });
     if (d.at > now + 6e4) return line('check', `${last}, which hasn't happened yet. Fix the date or time in Meds, and check the label for timing.`);
     if (!set) return line('check', `${last}. Check the label for timing.`);
     const wait = set.hrs * 3600e3, next = d.end + wait;
@@ -1915,7 +2005,10 @@ function doseTiming(doses, since, now = Date.now()) {
     const other = doses.find(x => medKey(x.name) !== key && x.at <= now + 6e4 && x.end + wait > Math.max(now, next));
     const also = other ? ` ${other.name} was also given (${doseWhen(other, now)}). If it could be the same medicine, count from that dose. Check both labels.` : '';
     if (next > now && !d.timed) return line('check', `${last}. Check the label for timing.${also}`);
-    if (next > now) return line('wait', `not before ${whenLabel(next, now)}. ${last}, based on ${hours}.${also}`);
+    if (next > now) {
+      const big = `not before ${whenLabel(next, now)}`, rest = `${last}, based on ${hours}.${also}`;
+      return line('wait', `${big}. ${rest}`, big[0].toUpperCase() + big.slice(1), rest);
+    }
     if (other) return line('check', `${last}.${also}`);
     line('passed', `${hours[0].toUpperCase() + hours.slice(1)} have passed. ${last}.`);
   });
@@ -2066,18 +2159,19 @@ function renderPacking() {
       </div>
       ${list.items.length ? list.items.map((it, i) => `
         <div class="pack-item">
-          <div class="pack-check${it.done ? ' done' : ''}" onclick="togglePack('${it.id}')" role="checkbox" aria-checked="${it.done}" aria-label="${escHtml(it.text)}"><i class="ti ti-check"></i></div>
-          ${packEditing === it.id
+          ${!packEdit ? `<button class="line${it.done ? ' on' : ''}" onclick="togglePack('${it.id}')" aria-pressed="${!!it.done}"><span class="tick"><i class="ti ti-check"></i></span><span class="line-main">${escHtml(it.text)}${it.src ? ' <span class="pack-src">AAP</span>' : ''}</span></button>`
+          : (packEditing === it.id
             ? `<input class="form-input" id="pack-edit" value="${escHtml(it.text)}" onkeydown="if(event.key==='Enter')this.blur()" onblur="editPackItem('${it.id}', this.value)" />`
-            : `<div class="pack-text${it.done ? ' done' : ''}" onclick="packEditing='${it.id}';renderPacking();setTimeout(()=>document.getElementById('pack-edit').focus(),0)">${escHtml(it.text)}${it.src ? ' <span class="pack-src">AAP</span>' : ''}</div>`}
-          ${i ? `<button class="pack-btn" onclick="movePackItem('${it.id}')" aria-label="Move up"><i class="ti ti-arrow-up"></i></button>` : '<span class="pack-btn-gap"></span>'}
-          <button class="pack-btn" onclick="deletePackItem('${it.id}')" aria-label="Remove"><i class="ti ti-x"></i></button>
+            : `<button class="line" onclick="packEditing='${it.id}';renderPacking();setTimeout(()=>document.getElementById('pack-edit').focus(),0)"><span class="line-main">${escHtml(it.text)}</span><i class="ti ti-pencil"></i></button>`)
+          + (i ? `<button class="pack-btn" onclick="movePackItem('${it.id}')" aria-label="Move up"><i class="ti ti-arrow-up"></i></button>` : '<span class="pack-btn-gap" style="width:44px"></span>')
+          + `<button class="pack-btn" onclick="deletePackItem('${it.id}')" aria-label="Remove"><i class="ti ti-x"></i></button>`}
         </div>`).join('') : '<p class="empty-state">Nothing on this list yet. Add an item below or tap a suggestion.</p>'}
       <div style="display:flex;gap:8px;margin-top:10px">
         <input class="form-input" id="pack-new" placeholder="Add an item" onkeydown="if(event.key==='Enter')addPackItem()" />
         <button class="save-btn" style="margin-top:0" onclick="addPackItem()">Add</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="refresh-btn" onclick="packEdit=!packEdit;packEditing=null;renderPacking()"><i class="ti ti-pencil"></i> ${packEdit ? 'Done editing' : 'Edit items'}</button>
         <button class="refresh-btn" onclick="clearPackTicks()"><i class="ti ti-refresh"></i> Clear ticks</button>
         ${lists.length > 1 ? `<button class="refresh-btn" onclick="deletePackList()"><i class="ti ti-trash"></i> ${packConfirmDelete ? 'Tap again to delete this list' : 'Delete list'}</button>` : ''}
       </div>
@@ -2105,6 +2199,7 @@ function deletePackList() {
   const rest = lists.filter(x => x.id !== l.id); packActive = rest[0] && rest[0].id; store('pack-active', packActive || '');
   savePackLists(rest);
 }
+let packEdit = false; // off: a tap ticks an item. on: rename, move and remove
 function togglePack(id) { updatePackList(l => { const it = l.items.find(x => x.id === id); if (it) it.done = !it.done; }); }
 function editPackItem(id, v) {
   packEditing = null;
@@ -2115,7 +2210,15 @@ function editPackItem(id, v) {
   });
 }
 function movePackItem(id) { updatePackList(l => { const i = l.items.findIndex(x => x.id === id); if (i > 0) [l.items[i - 1], l.items[i]] = [l.items[i], l.items[i - 1]]; }); }
-function deletePackItem(id) { updatePackList(l => { l.items = l.items.filter(x => x.id !== id); }); }
+function deletePackItem(id) {
+  const list = activePackList(getPackLists()), i = list.items.findIndex(x => x.id === id), item = list.items[i];
+  if (!item) return;
+  updatePackList(l => { l.items = l.items.filter(x => x.id !== id); });
+  showUndo('Item removed.', () => {
+    const lists = getPackLists(), l = lists.find(x => x.id === list.id);
+    if (l) { l.items.splice(Math.min(i, l.items.length), 0, item); savePackLists(lists); }
+  });
+}
 function addPackItem() {
   const f = document.getElementById('pack-new'), v = f && f.value.trim();
   if (!v) return;
@@ -2377,9 +2480,9 @@ function renderTimeline() {
   const el = document.getElementById('timeline-list');
   const allItems = [];
   memories.forEach(m => allItems.push({ date:m.date, type:'journal', icon:'📝', text:memText(m), sub:'Memory', photo:m.photo }));
-  visits.forEach(v => allItems.push({ date:v.date, type:'doctor', icon:'🩺', text:(v.doctor||'Doctor visit') + (v.vaccines ? ' · ' + v.vaccines : ''), sub:v.type }));
+  visits.forEach(v => allItems.push({ date:v.date, type:'doctor', icon:'🩺', text:(v.doctor||'Doctor visit') + (v.vaccines ? ' · ' + v.vaccines : ''), sub:({ well:'Well visit', sick:'Sick visit', vacc:'Vaccination' })[v.type] || 'Visit' }));
   growthData.forEach(g => allItems.push({ date:g.date, type:'growth', icon:'📏', text:(g.height?g.height+'"':'') + (g.height&&g.weight?' · ':'') + (g.weight?g.weight+' lbs':''), sub:g.ageLabel||'Measurement' }));
-  moods.forEach(m => allItems.push({ date:m.date, type:'mood', icon:m.emoji, text:m.note||'Mood logged', sub:m.date }));
+  moods.forEach(m => allItems.push({ date:m.date, type:'mood', icon:m.emoji, text:m.note||'Mood logged', sub:'Mood' }));
   allDoses().forEach(m => allItems.push({ date:m.date, type:'doctor', icon:'💊', text:m.name + (m.amount?' · '+m.amount:''), sub:'Medication' }));
   // Milestones across all bands
   ['2','3','4','5'].forEach(band => {
@@ -2397,7 +2500,7 @@ function renderTimeline() {
       <div class="timeline-dot ${item.type}" style="font-size:16px;background:var(--bg3)">${ic(item.icon)}</div>
       <div class="timeline-content">
         <p>${escHtml(item.text)}</p>
-        <span>${escHtml(item.sub)} · ${escHtml(item.date)}</span>
+        <span>${escHtml(item.sub)} · ${escHtml(niceDate(item.date))}</span>
         ${item.photo ? `<img src="${photoSrc(item.photo)}" class="mem-photo" alt="" />` : ''}
       </div>
     </div>`).join('');
@@ -2405,33 +2508,53 @@ function renderTimeline() {
 
 // ── EMERGENCY ─────────────────────────────────
 let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
-function showAddContact() { const f = document.getElementById('contact-form'); f.style.display = f.style.display === 'none' ? 'block' : 'none'; }
-function addContact() {
-  const name = document.getElementById('contact-name').value.trim();
-  const phone = document.getElementById('contact-phone').value.trim();
-  const notes = document.getElementById('contact-notes').value.trim();
-  if (!name) return;
-  contacts.push({ name, phone, notes, id: Date.now() });
-  store('contacts', JSON.stringify(contacts));
-  ['contact-name','contact-phone','contact-notes'].forEach(id => { document.getElementById(id).value = ''; });
-  document.getElementById('contact-form').style.display = 'none';
-  renderContacts();
+let contactOpen = null;
+function openContact(id) {
+  const c = contacts.find(x => x.id === id);
+  contactOpen = c ? id : null;
+  for (const k of ['name', 'phone', 'notes']) document.getElementById('contact-' + k).value = c ? c[k] || '' : '';
+  document.getElementById('contact-error').textContent = '';
+  document.getElementById('contact-delete').hidden = !c;
+  document.getElementById('contact-add').hidden = true;
+  document.getElementById('contact-form').hidden = false;
+  document.getElementById('contact-form').scrollIntoView({ block:'nearest' });
 }
-function deleteContact(id) { contacts = contacts.filter(c => c.id !== id); store('contacts', JSON.stringify(contacts)); renderContacts(); }
+function closeContact() {
+  contactOpen = null;
+  document.getElementById('contact-form').hidden = true;
+  document.getElementById('contact-add').hidden = false;
+}
+function saveContact() {
+  const v = k => document.getElementById('contact-' + k).value.trim(), before = contacts;
+  document.getElementById('contact-error').textContent = v('name') ? '' : 'Add a name.';
+  if (!v('name')) return;
+  const next = { name: v('name'), phone: v('phone'), notes: v('notes') };
+  contacts = contactOpen === null ? [...contacts, { ...next, id: Date.now() }] : contacts.map(c => c.id === contactOpen ? { ...c, ...next } : c);
+  if (!setJSON('contacts', contacts)) { contacts = before; return; } // phone is full: keep what was typed
+  closeContact(); renderContacts();
+}
+function deleteContact() {
+  const id = contactOpen; closeContact();
+  removeWithUndo(() => contacts, id, l => { contacts = l; setJSON('contacts', l); renderContacts(); }, 'Contact deleted.');
+}
+// Digits to dial, without an extension ("x12", "ext. 12").
+function telFor(phone) { return String(phone || '').split(/\s*(?:x|ext)/i)[0].replace(/(?!^\+)\D/g, ''); }
 function renderContacts() {
-  const list = document.getElementById('contact-list');
-  if (!contacts.length) { list.innerHTML = '<p class="empty-state">Add your pediatrician, pharmacy, and other important contacts.</p>'; return; }
-  list.innerHTML = contacts.map(c => `
-    <div class="contact-item">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between">
-        <div class="contact-name">${escHtml(c.name)}</div>
-        <button class="item-delete" onclick="deleteContact(${c.id})"><i class="ti ti-trash"></i></button>
-      </div>
-      ${c.phone ? `<a class="contact-phone" href="tel:${String(c.phone).replace(/\D/g,'')}"><i class="ti ti-phone"></i> ${escHtml(c.phone)}</a>` : ''}
-      ${c.notes ? `<div class="contact-detail">${escHtml(c.notes)}</div>` : ''}
-    </div>`).join('');
+  document.getElementById('contact-list').innerHTML = contacts.length ? contacts.map(c => `
+    <div class="line"><button class="contact-open" onclick="openContact(${c.id})" aria-label="Edit ${escHtml(c.name)}">${escHtml(c.name)}<small>${escHtml([c.phone, c.notes].filter(Boolean).join(', ') || 'No phone number')}</small></button>
+      ${telFor(c.phone) ? `<a class="call-dot" href="tel:${telFor(c.phone)}" aria-label="Call ${escHtml(c.name)}"><i class="ti ti-phone"></i></a>` : ''}</div>`).join('')
+    : '<p class="empty-state" style="padding:14px 0 6px">Add your pediatrician and pharmacy so you can call in one tap.</p>';
 }
 function saveInsurance() { store('insurance', document.getElementById('insurance-info').value); }
+function editInsurance(open) {
+  document.getElementById('insurance-edit').hidden = !open;
+  document.getElementById('insurance-row').hidden = open;
+  if (open) document.getElementById('insurance-info').focus(); else renderInsurance();
+}
+function renderInsurance() {
+  const text = document.getElementById('insurance-info').value.trim();
+  document.getElementById('insurance-text').innerHTML = text ? escHtml(text) : 'Not added yet<small>Provider, policy number, pharmacy</small>';
+}
 
 // ── ICONS ─────────────────────────────────────
 // Saved entries still store an emoji (older data uses them), but the app shows a matching icon.
@@ -2891,6 +3014,7 @@ function comingUpItems() {
 function quickAdd(tab, fieldId) {
   showTab(tab);
   const f = document.getElementById(fieldId);
+  if (f && f.closest('.card[hidden]')) f.closest('.card[hidden]').hidden = false;
   if (f) setTimeout(() => f.focus(), 50);
 }
 
@@ -3292,9 +3416,18 @@ function startSickDay() {
 }
 function endSickDay() {
   const list = getSickDays(), s = list.find(x => !x.end);
-  if (s) s.end = new Date().toISOString();
-  setJSON('sick-days', list); renderSickDay();
+  if (!s) return;
+  s.end = new Date().toISOString();
+  setJSON('sick-days', list); sickForm = ''; renderSickDay();
+  showUndo('Sick day ended.', () => {
+    const now = getSickDays(), same = now.find(x => x.id === s.id);
+    if (same && !now.some(x => !x.end)) { same.end = null; setJSON('sick-days', now); }
+    renderSickDay();
+  });
 }
+let sickForm = '', sickHelp = false; // which log form is open, and whether the warning signs are
+function openSickForm(k) { sickForm = sickForm === k ? '' : k; refreshSickDay(); const f = document.getElementById(SICK_FIELDS[k][0]); if (sickForm && k !== 'symptom') f.focus(); }
+function toggleSickHelp() { sickHelp = !sickHelp; refreshSickDay(); }
 // Redraws the page without wiping what is half typed, except in the part that was just logged.
 const SICK_FIELDS = { temp:['sick-temp'], symptom:['sick-symptom-other'], dose:['sick-med', 'sick-amount', 'sick-interval'] };
 function refreshSickDay(logged) {
@@ -3308,11 +3441,12 @@ function addSickEntry(entry) {
   if (!s) return;
   s.entries.unshift({ at: new Date().toISOString(), parent: currentParent, ...entry });
   const saved = setJSON('sick-days', list);
+  if (saved && entry.kind !== 'symptom') sickForm = '';
   refreshSickDay(saved ? entry.kind : '');
 }
 function logTemp() {
   const v = parseFloat(document.getElementById('sick-temp').value);
-  if (!v || v < 90 || v > 110) return;
+  if (!v || v < 90 || v > 110) { document.getElementById('sick-temp-error').textContent = 'Enter a temperature from 90 to 110°F.'; return; }
   addSickEntry({ kind:'temp', value: v });
 }
 function logSymptom(name) {
@@ -3325,7 +3459,7 @@ function logDose() {
   const med = document.getElementById('sick-med').value.trim();
   const hrs = parseFloat(document.getElementById('sick-interval').value);
   const amount = document.getElementById('sick-amount').value.trim();
-  if (!med) return;
+  if (!med) { document.getElementById('sick-med-error').textContent = 'Add the medicine name.'; return; }
   addSickEntry({ kind:'dose', value: med, amount, intervalHrs: hrs || null });
 }
 function sickWarnings(s) {
@@ -3342,7 +3476,7 @@ function renderSickDay() {
   const s = activeSickDay();
   const past = getSickDays().filter(x => x.end).slice(0, 5);
   const signs = say`
-    <div class="card ra">
+    <div class="card ra" style="margin-top:10px">
       <div class="lbl r" style="margin-bottom:6px">Call 911 or go to the ER if he has</div>
       ${CALL_911_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
       <div class="lbl a" style="margin:12px 0 6px">Call the doctor if</div>
@@ -3351,6 +3485,7 @@ function renderSickDay() {
     </div>`;
   if (!s) {
     el.innerHTML = say`
+      <p class="section-title" style="margin-bottom:10px">Sick day</p>
       <div class="card">
         <p class="weekly-text" style="margin-bottom:10px">{name} not feeling well? Start a sick day to keep his temperatures, symptoms and medicine in one place.</p>
         <button class="save-btn" onclick="startSickDay()">Start a sick day</button>
@@ -3365,38 +3500,49 @@ function renderSickDay() {
   }
   const warn = sickWarnings(s);
   const now = Date.now(), given = allDoses(now);
-  const timing = doseTiming(given, new Date(s.start).getTime(), now), today = given.filter(d => d.end >= now - 864e5);
+  const start = new Date(s.start).getTime(), timing = doseTiming(given, start, now);
+  // One timeline: everything from this sick day, plus every dose from the last 24 hours wherever it was logged.
+  const from = Math.min(start, now - 864e5);
+  const items = s.entries.filter(e => e.kind !== 'dose').map(e => ({ at: new Date(e.at).getTime(), timed: true, parent: e.parent, text: e.kind === 'temp' ? e.value + '°F' : e.value }))
+    .concat(given.filter(d => d.end >= from).map(d => ({ at: d.at, end: d.end, timed: d.timed, parent: d.parent, text: d.name + (d.amount ? ', ' + d.amount : ''), dose: true })))
+    .sort((a, b) => (b.end || b.at) - (a.end || a.at));
+  const days = [];
+  items.forEach(e => { const k = e.at ? niceDate(ymd(new Date(e.at))) : 'Date unknown'; if (!days.length || days.at(-1).k !== k) days.push({ k, items: [] }); days.at(-1).items.push(e); });
+  const used = [...new Map(given.slice().reverse().map(d => [medKey(d.name), d.name])).values()].reverse().slice(0, 3);
+  const form = (k, html) => `<div class="card log-form"${sickForm === k ? '' : ' hidden'}>${html}</div>`;
+  const tile = (k, icon, label) => `<button class="log-tile${sickForm === k ? ' on' : ''}" onclick="openSickForm('${k}')" aria-expanded="${sickForm === k}"><i class="ti ${icon}"></i>${label}</button>`;
   el.innerHTML = say`
+    <div class="title-row"><p class="section-title">Sick day</p><button class="side-act" onclick="endSickDay()">He's better</button></div>
     ${warn.map(w => `<div class="card ra"><p class="weekly-text"><strong>${w}</strong></p></div>`).join('')}
-    <div class="card aa">
-      <div class="card-head"><span class="lbl a">Sick day since ${fmtDay(s.start)}, ${fmtTime(s.start)}</span>
-        <button class="refresh-btn" onclick="endSickDay()">He's better</button></div>
-      ${timing.length ? timing.map(d => `<p class="weekly-text" style="margin-bottom:8px"><i class="ti ti-pill"></i> <strong>${escHtml(d.name)}</strong>: ${escHtml(d.text)}</p>`).join('') : '<p class="weekly-text">Log a dose to keep track of when it was given.</p>'}
-      ${today.length ? `<div class="lbl" style="margin:12px 0 4px">Every dose in the last 24 hours</div>${today.map(d => `<p class="weekly-text">${escHtml(doseWhen(d, now))} · ${escHtml(d.name)}${d.amount ? ' (' + escHtml(d.amount) + ')' : ''}</p>`).join('')}` : ''}
-      ${timing.length ? '<p class="dad-stat-lbl" style="margin-top:8px">Only counts doses logged on this phone, in Meds or Sick day. Always check the label or ask the doctor before another dose.</p>' : ''}
+    <div class="card" style="margin-bottom:10px">
+      ${timing.length ? timing.map(d => `<div class="dose"><p class="weekly-text">${escHtml(d.name)}</p>${d.big ? `<p class="big-answer">${escHtml(d.big)}</p>` : ''}<p class="weekly-text"${d.big ? '' : ' style="color:var(--text);font-weight:600"'}>${escHtml(d.rest)}</p></div>`).join('')
+        + '<p class="dad-stat-lbl" style="margin-top:10px">Only counts doses logged on this phone. Always check the label or ask the doctor before another dose.</p>'
+        : '<p class="weekly-text">No medicine logged yet. When you give some, log it here to keep track of the time.</p>'}
     </div>
-    <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Temperature</div>
-      <div style="display:flex;gap:8px"><input class="form-input" id="sick-temp" type="number" step="0.1" placeholder="°F, e.g. 101.2" /><button class="save-btn" onclick="logTemp()">Log</button></div>
-      <div class="lbl g" style="margin:14px 0 6px">Symptoms</div>
-      <div class="goal-ideas">${SYMPTOMS.map(x => `<button class="sub-btn" onclick="logSymptom('${x}')">${x}</button>`).join('')}</div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="sick-symptom-other" placeholder="Something else" /><button class="save-btn" onclick="logSymptom()">Log</button></div>
-      <div class="lbl g" style="margin:14px 0 6px">Medicine given</div>
-      <input class="form-input" id="sick-med" placeholder="Medicine, e.g. Children's Tylenol" style="margin-bottom:8px" />
-      <div style="display:flex;gap:8px">
-        <input class="form-input" id="sick-amount" placeholder="Amount given" />
-        <select class="form-input" id="sick-interval" style="width:auto">
-          <option value="">Hours between doses</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
-        </select>
-        <button class="save-btn" onclick="logDose()">Log</button>
+    <div class="log-3">${tile('temp', 'ti-thermometer', 'Temp')}${tile('dose', 'ti-pill', 'Medicine')}${tile('symptom', 'ti-plus', 'Symptom')}</div>
+    ${form('temp', `<label class="form-label" for="sick-temp">Temperature in °F</label>
+      <input class="form-input" id="sick-temp" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 101.2" />
+      <p class="field-err" id="sick-temp-error" role="alert"></p>
+      <button class="add-btn green" style="margin-top:10px" onclick="logTemp()">Save temperature</button>`)}
+    ${form('dose', `<label class="form-label" for="sick-med">Medicine</label>
+      <input class="form-input" id="sick-med" placeholder="e.g. Children's Tylenol" />
+      ${used.length ? `<div class="chip-row">${used.map((n, i) => `<button class="sq" style="min-height:44px" data-i="${i}">${escHtml(n)}</button>`).join('')}</div>` : ''}
+      <p class="field-err" id="sick-med-error" role="alert"></p>
+      <div class="form-row" style="margin-top:8px">
+        <div><label class="form-label" for="sick-amount">Amount given</label><input class="form-input" id="sick-amount" placeholder="From the label" /></div>
+        <div><label class="form-label" for="sick-interval">Hours between doses</label><select class="form-input" id="sick-interval">
+          <option value="">Not set</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
+        </select></div>
       </div>
-      <p class="dad-stat-lbl" style="margin-top:6px">Use the amount and timing on the label or from your doctor. The app doesn't suggest doses.</p>
-    </div>
-    <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Timeline</div>
-      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${whenLabel(e.at, now)} · ${e.kind === 'temp' ? '<i class="ti ti-temperature"></i> ' + escHtml(e.value) + '°F' : e.kind === 'dose' ? '<i class="ti ti-pill"></i> ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '<i class="ti ti-thermometer"></i> ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
-    </div>
-    ${signs}`;
+      <button class="add-btn green" style="margin-top:10px" onclick="logDose()">Save medicine given now</button>
+      <p class="dad-stat-lbl" style="margin-top:8px">Use the amount and timing on the label or from your doctor. The app doesn't suggest doses. Gave it earlier? Log it in <a href="#" onclick="showTab('meds');return false" style="color:var(--green)">Meds</a> with the right time.</p>`)}
+    ${form('symptom', `<div class="goal-ideas">${SYMPTOMS.map(x => `<button class="sub-btn" style="min-height:44px" onclick="logSymptom('${x}')">${x}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input class="form-input" id="sick-symptom-other" placeholder="Something else" /><button class="save-btn" style="margin-top:0" onclick="logSymptom()">Save</button></div>`)}
+    <button class="help-row" onclick="toggleSickHelp()" aria-expanded="${sickHelp}"><i class="ti ti-alert-circle"></i><span>When to call the doctor or 911</span><i class="ti ${sickHelp ? 'ti-chevron-up' : 'ti-chevron-down'}"></i></button>
+    ${sickHelp ? signs : ''}
+    ${days.length ? days.map(d => `<p class="h-lbl">${d.k}</p><div class="card list-card">${d.items.map(e => `<div class="line"><time>${e.timed ? fmtTime(e.at) : 'No time'}</time><span class="line-main">${escHtml(e.text)}</span>${e.dose ? '<i class="ti ti-pill"></i>' : ''}</div>`).join('')}</div>`).join('') : '<p class="empty-state" style="margin-top:12px">Nothing logged yet.</p>'}
+    <p class="dad-stat-lbl" style="margin:12px 4px 0">Sick day started ${fmtDay(s.start)}, ${fmtTime(s.start)}.</p>`;
+  el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { document.getElementById('sick-med').value = used[b.dataset.i]; });
 }
 
 // ── VACCINES ──────────────────────────────────
@@ -3415,9 +3561,10 @@ function fluSeason(d) {
 }
 function getShots() { return getJSON('vaccines', {}); }
 function setShot(id, given) {
-  const v = getShots();
+  const v = getShots(), was = v[id];
   if (given) v[id] = ymd(); else delete v[id];
   setJSON('vaccines', v); renderVaccines();
+  if (!given && was) showUndo('Shot unticked.', () => { setJSON('vaccines', { ...getShots(), [id]: was }); renderVaccines(); });
 }
 function setShotDate(id, date) {
   const v = getShots();
@@ -3432,11 +3579,10 @@ function shotsDue() {
   return out;
 }
 function shotRow(id, name, when) {
-  const v = getShots();
-  return `<div class="goal-row">
-    <button class="goal-tick${v[id] ? ' on' : ''}" onclick="setShot('${id}', ${!v[id]})" aria-label="Mark given">${v[id] ? '✓' : ''}</button>
-    <div style="flex:1"><p class="weekly-text" style="color:var(--text)">${escHtml(name)}</p><p class="dad-stat-lbl">${when}</p></div>
-    ${v[id] ? `<input type="date" class="form-input" style="width:auto;padding:4px 6px;font-size:12px" value="${escHtml(v[id])}" onchange="setShotDate('${id}', this.value)" />` : ''}
+  const date = getShots()[id];
+  return `<div class="goal-row" style="padding:0">
+    <button class="line${date ? ' on' : ''}" style="border:none" onclick="setShot('${id}', ${!date})" aria-pressed="${!!date}"><span class="tick"><i class="ti ti-check"></i></span><span class="line-main">${escHtml(name)}<small>${when}</small></span></button>
+    ${date ? `<input type="date" class="form-input" style="width:140px;flex:none" aria-label="Date given" value="${escHtml(date)}" onchange="setShotDate('${id}', this.value)" />` : ''}
   </div>`;
 }
 function renderVaccines() {
@@ -3959,54 +4105,69 @@ function tonight() {
   if (!n) { n = { night: k, steps: {}, bedtime: null, wake: null }; log.push(n); saveSleepLog(log); }
   return n;
 }
-function toggleBedStep(i) {
-  const log = getSleepLog(), k = nightKey();
-  let n = log.find(x => x.night === k);
-  if (!n) { n = { night: k, steps: {}, bedtime: null, wake: null }; log.push(n); }
-  const step = getBedSteps().at(i);
-  n.steps[step] = !n.steps[step];
-  if (step === 'Lights out' && n.steps[step]) n.bedtime = new Date().toISOString();
-  saveSleepLog(log); renderBedtime();
-}
-function logWake() {
-  // Wake-up belongs to the most recent night that has a bedtime and no wake time.
+const isLightsOut = x => /^lights out$/i.test(x);
+function changeNight(night, fn) {
   const log = getSleepLog();
-  const n = [...log].reverse().find(x => x.bedtime && !x.wake);
-  if (!n) return;
-  n.wake = new Date().toISOString();
-  saveSleepLog(log); renderBedtime();
+  let n = log.find(x => x.night === night);
+  if (!n) { n = { night, steps: {}, bedtime: null, wake: null }; log.push(n); log.sort((a, b) => a.night.localeCompare(b.night)); }
+  fn(n); saveSleepLog(log); renderBedtime();
 }
+function toggleBedStep(i) { const step = getBedSteps().at(i); changeNight(nightKey(), n => { n.steps[step] = !n.steps[step]; }); }
+function lightsOut() { changeNight(nightKey(), n => { n.bedtime = new Date().toISOString(); n.wake = null; n.steps['Lights out'] = true; }); }
+function undoLightsOut(night) { changeNight(night, n => { n.bedtime = null; n.steps['Lights out'] = false; }); }
+// The night he is still asleep from: lights out in the last 20 hours and no wake-up yet.
+function sleepingNow() { return [...getSleepLog()].reverse().find(x => x.bedtime && !x.wake && Date.now() - new Date(x.bedtime) < 20 * 3600e3) || null; }
+function logWake() { const n = sleepingNow(); if (n) changeNight(n.night, x => { x.wake = new Date().toISOString(); }); }
+// A clock time typed for a night. Bedtime before noon and any wake-up belong to the next morning.
+function nightTime(night, hhmm, wake) {
+  if (!/^\d{2}:\d{2}/.test(hhmm)) return null;
+  const [h, m] = hhmm.split(':').map(Number), d = new Date(night + 'T12:00:00');
+  if (wake || h < 12) d.setDate(d.getDate() + 1);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+function setNightTime(night, field, hhmm) {
+  changeNight(night, n => { n[field] = nightTime(night, hhmm, field === 'wake'); if (field === 'bedtime') n.steps['Lights out'] = !!n.bedtime; });
+}
+let bedNight = '', bedEditing = false; // the night whose times are open, and whether the steps are
 function editBedSteps() {
-  const v = document.getElementById('bed-steps-input').value.split(',').map(s => s.trim()).filter(Boolean);
-  if (v.length) setJSON('bed-steps', v.slice(0, 10));
-  renderBedtime();
+  const v = document.getElementById('bed-steps-input').value.split('\n').map(x => x.trim()).filter(x => x && !isLightsOut(x));
+  if (v.length) setJSON('bed-steps', [...v.slice(0, 10), 'Lights out']);
+  bedEditing = false; renderBedtime();
 }
 function renderBedtime() {
   const el = document.getElementById('bedtime-content');
   if (!el) return;
-  const steps = getBedSteps(), n = tonight();
-  const log = getSleepLog().filter(x => x.bedtime).slice(-7).reverse();
-  const waiting = [...getSleepLog()].reverse().find(x => x.bedtime && !x.wake);
-  const hrs = x => x.wake ? ((new Date(x.wake) - new Date(x.bedtime)) / 3600e3) : null;
+  const steps = getBedSteps(), n = tonight(), asleep = sleepingNow(), key = nightKey();
+  const clock = t => { const d = new Date(t); return t ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
+  const upCard = asleep ? say`<button class="big-btn" onclick="logWake()">He's up</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><label class="form-label" for="bed-time-edit" style="flex:1;margin:0">Lights out at</label>
+        <input type="time" class="form-input" style="width:130px" id="bed-time-edit" value="${clock(asleep.bedtime)}" onchange="if(this.value)setNightTime('${asleep.night}','bedtime',this.value)" />
+        <button class="side-act" onclick="undoLightsOut('${asleep.night}')">Undo</button></div>` : '';
+  const tonightDone = asleep && asleep.night === key;
+  // The last 7 nights, not counting tonight. Nights with nothing logged can be filled in.
+  const log = getSleepLog(), nights = [];
+  for (let i = 1; i <= 7; i++) { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() - i); const k = ymd(d); nights.push(log.find(x => x.night === k) || { night: k }); }
+  if (n.bedtime && n.wake) nights.unshift(n);
+  const row = x => {
+    const h = x.bedtime && x.wake ? (new Date(x.wake) - new Date(x.bedtime)) / 3600e3 : 0, ok = h > 0;
+    const text = ok ? h.toFixed(1) + ' h' : x.bedtime ? 'Add wake-up' : 'Add times';
+    return `<button class="line night-row" onclick="bedNight=bedNight==='${x.night}'?'':'${x.night}';renderBedtime()" aria-expanded="${bedNight === x.night}"><span>${fmtDay(x.night + 'T12:00:00')}</span><span class="${ok ? 'night-bar' : ''}">${ok ? `<b style="width:${Math.min(100, h / 14 * 100)}%"></b>` : ''}</span><span style="font-size:14px;color:var(${ok ? '--text' : '--text3'})">${text}</span><i class="ti ti-chevron-${bedNight === x.night ? 'up' : 'down'}" style="font-size:18px"></i></button>
+      ${bedNight === x.night ? `<div class="night-edit"><label class="form-label">Lights out<input type="time" class="form-input" value="${clock(x.bedtime)}" onchange="setNightTime('${x.night}','bedtime',this.value)" /></label><label class="form-label">Woke up<input type="time" class="form-input" value="${clock(x.wake)}" onchange="setNightTime('${x.night}','wake',this.value)" /></label></div>` : ''}`;
+  };
   el.innerHTML = say`
-    <div class="card ga">
-      <div class="lbl g" style="margin-bottom:6px">Tonight</div>
-      ${steps.map((s, i) => `<div class="goal-row"><button class="goal-tick${n.steps[s] ? ' on' : ''}" onclick="toggleBedStep(${i})" aria-label="Done">${n.steps[s] ? '✓' : ''}</button><p class="weekly-text" style="color:var(--text);flex:1">${escHtml(s)}</p>${s === 'Lights out' && n.bedtime ? `<span class="dad-stat-lbl">${fmtTime(n.bedtime)}</span>` : ''}</div>`).join('')}
-      ${steps.includes('Lights out') ? '' : '<p class="dad-stat-lbl" style="margin-top:6px">Add a "Lights out" step to track bedtime.</p>'}
-    </div>
-    <div class="card">
-      <button class="save-btn" onclick="logWake()" ${waiting ? '' : 'disabled'}>He's up</button>
-      <p class="dad-stat-lbl" style="margin-top:6px">${waiting ? 'Lights out was ' + fmtTime(waiting.bedtime) + say('. Tap when he wakes up.') : say('Tick "Lights out" tonight, then tap this when he wakes up.')}</p>
-    </div>
-    <div class="card">
-      <div class="lbl g" style="margin-bottom:6px">Last 7 nights</div>
-      ${log.length ? log.map(x => `<p class="weekly-text">${fmtDay(x.night + 'T12:00:00')} · ${fmtTime(x.bedtime)} to ${x.wake ? fmtTime(x.wake) : '…'}${hrs(x) ? ' · <strong>' + hrs(x).toFixed(1) + ' h</strong>' : ''}</p>`).join('') : '<p class="empty-state">No nights logged yet.</p>'}
-      <p class="dad-stat-lbl" style="margin-top:8px">Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'} hours of sleep a day, naps included. Source: <a href="https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx" target="_blank" rel="noopener" style="color:var(--text2)">AAP</a>.</p>
-    </div>
-    <div class="card">
-      <div class="form-label">Your routine (comma-separated)</div>
-      <div style="display:flex;gap:8px"><input class="form-input" id="bed-steps-input" value="${escHtml(steps.join(', '))}" /><button class="save-btn" onclick="editBedSteps()">Save</button></div>
-    </div>`;
+    <div class="title-row"><p class="section-title">Bedtime</p><button class="side-act" onclick="bedEditing=!bedEditing;renderBedtime()">${bedEditing ? 'Cancel' : 'Edit steps'}</button></div>
+    ${asleep && !tonightDone ? `<div class="card">${upCard}</div>` : ''}
+    ${bedEditing ? `<div class="card"><label class="form-label" for="bed-steps-input">Your steps, one per line. Lights out always comes last.</label>
+      <textarea class="form-textarea" id="bed-steps-input" rows="7">${escHtml(steps.filter(x => !isLightsOut(x)).join('\n'))}</textarea>
+      <button class="add-btn green" style="margin-top:10px" onclick="editBedSteps()">Save steps</button></div>` : `
+    <div class="card" style="padding:4px 16px 14px">
+      ${steps.map((x, i) => isLightsOut(x) ? '' : `<button class="line fade${n.steps[x] ? ' on' : ''}" onclick="toggleBedStep(${i})" aria-pressed="${!!n.steps[x]}"><span class="tick"><i class="ti ti-check"></i></span><span class="line-main">${escHtml(x)}</span></button>`).join('')}
+      ${tonightDone ? upCard : `<button class="big-btn" onclick="lightsOut()">Lights out</button><p class="dad-stat-lbl" style="text-align:center;margin-top:6px">Saves the time. You can change it after.</p>`}
+    </div>`}
+    <p class="h-lbl">Recent nights</p>
+    <div class="card list-card">${nights.map(row).join('')}</div>
+    <p class="dad-stat-lbl" style="margin:0 4px">Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'} hours of sleep a day, naps included. Source: <a href="https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx" target="_blank" rel="noopener" style="color:var(--text2)">AAP</a>.</p>`;
 }
 
 // ── CALENDAR ──────────────────────────────────
@@ -4029,7 +4190,7 @@ function addEventFromForm() {
   });
   if (ok) renderCalendar();
 }
-function deleteEvent(id) { setEvents(getEvents().filter(e => e.id !== id)); renderCalendar(); }
+function deleteEvent(id) { removeWithUndo(getEvents, id, l => { setEvents(l); renderCalendar(); }, 'Event deleted.'); }
 function upcomingEvents(days) {
   const today = ymd(), limit = ymd(new Date(Date.now() + days * 864e5));
   return getEvents().filter(e => e.date >= today && e.date <= limit);
@@ -4252,10 +4413,11 @@ function wipeEverything() {
 
 // ── INIT ──────────────────────────────────────
 function startApp() {
-  document.getElementById('growth-date').value = new Date().toISOString().split('T')[0];
-  document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('growth-date').value = ymd();
+  document.getElementById('visit-date').value = ymd();
   fillMedNow();
   document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
+  renderInsurance();
   setParent(currentParent);
   renderAskIdeas();
   showChildPhoto(localStorage.getItem(PHOTO_KEY) || '');
