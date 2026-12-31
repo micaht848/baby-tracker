@@ -2015,7 +2015,7 @@ function doseTiming(doses, since, now = Date.now()) {
     seen.add(key); // doses are newest first, so this is the last one
     if (d.end < Math.min(since, now - 864e5)) return;
     const set = doses.find(x => medKey(x.name) === key && x.hrs), last = `Last dose ${doseWhen(d, now)}`;
-    const line = (state, text, big, rest) => out.push({ name: d.name, state, text, big, rest: rest || text });
+    const line = (state, text, big, rest, lead) => out.push({ name: d.name, state, text, big, lead, rest: rest || text });
     if (d.at > now + 6e4) return line('check', `${last}, which hasn't happened yet. Fix the date or time in Meds, and check the label for timing.`);
     if (!set) return line('check', `${last}. Check the label for timing.`);
     const wait = set.hrs * 3600e3, next = d.end + wait;
@@ -2026,6 +2026,8 @@ function doseTiming(doses, since, now = Date.now()) {
     if (next > now && !d.timed) return line('check', `${last}. Check the label for timing.${also}`);
     if (next > now) {
       const big = `not before ${whenLabel(next, now)}`, rest = `${last}, based on ${hours}.${also}`;
+      // If another medicine could be the same one, this time may be too early, so it is never the headline.
+      if (also) return line('wait', `${big}. ${rest}`, '', `${big[0].toUpperCase() + big.slice(1)}. ${rest}`, 'Check both labels');
       return line('wait', `${big}. ${rest}`, big[0].toUpperCase() + big.slice(1), rest);
     }
     if (other) return line('check', `${last}.${also}`);
@@ -3472,6 +3474,17 @@ function endSickDay() {
   });
 }
 let sickForm = '', sickHelp = false; // which log form is open, and whether the warning signs are
+function deleteSickEntry(i) {
+  const list = getSickDays(), s = list.find(x => !x.end), gone = s && s.entries[i];
+  if (!gone) return;
+  s.entries.splice(i, 1); setJSON('sick-days', list); refreshSickDay();
+  showUndo('Entry deleted.', () => {
+    const now = getSickDays(), same = now.find(x => x.id === s.id);
+    if (!same) return;
+    same.entries.push(gone); same.entries.sort((a, b) => new Date(b.at) - new Date(a.at)); // newest first
+    setJSON('sick-days', now); refreshSickDay();
+  });
+}
 function openSickForm(k) { sickForm = sickForm === k ? '' : k; refreshSickDay(); const f = document.getElementById(SICK_FIELDS[k][0]); if (sickForm && k !== 'symptom') f.focus(); }
 function toggleSickHelp() { sickHelp = !sickHelp; refreshSickDay(); }
 // Redraws the page without wiping what is half typed, except in the part that was just logged.
@@ -3527,7 +3540,7 @@ function renderSickDay() {
       ${CALL_911_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
       <div class="lbl a" style="margin:12px 0 6px">Call the doctor if</div>
       ${CALL_DOCTOR_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
-      <p class="src-line">Sources: American Academy of Pediatrics, <a href="https://www.healthychildren.org/English/family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx" target="_blank" rel="noopener">Urgent care, ER or pediatrician?</a> and <a href="https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx" target="_blank" rel="noopener">Fever: when to call the pediatrician</a>. Not a substitute for your doctor's advice.</p>
+      <p class="src-line">Sources: American Academy of Pediatrics, <a href="https://www.healthychildren.org/English/family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx" target="_blank" rel="noopener">Urgent care, ER or pediatrician?</a>, <a href="https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx" target="_blank" rel="noopener">Fever: when to call the pediatrician</a> and <a href="https://www.healthychildren.org/English/health-issues/injuries-emergencies/Pages/When-to-Call-Emergency-Medical-Services-EMS.aspx" target="_blank" rel="noopener">When to call 911</a>. Not a substitute for your doctor's advice.</p>
     </div>`;
   if (!s) {
     el.innerHTML = say`
@@ -3549,8 +3562,9 @@ function renderSickDay() {
   const start = new Date(s.start).getTime(), timing = doseTiming(given, start, now);
   // One timeline: everything from this sick day, plus every dose from the last 24 hours wherever it was logged.
   const from = Math.min(start, now - 864e5);
-  const items = s.entries.filter(e => e.kind !== 'dose').map(e => ({ at: new Date(e.at).getTime(), timed: true, parent: e.parent, text: e.kind === 'temp' ? e.value + '°F' : e.value }))
-    .concat(given.filter(d => d.end >= from).map(d => ({ at: d.at, end: d.end, timed: d.timed, parent: d.parent, text: d.name + (d.amount ? ', ' + d.amount : ''), dose: true })))
+  const own = new Set(s.entries.filter(e => e.kind === 'dose').map(e => new Date(e.at).getTime() + e.value));
+  const items = s.entries.map((e, del) => ({ del, at: new Date(e.at).getTime(), timed: true, dose: e.kind === 'dose', text: e.kind === 'temp' ? e.value + '°F' : e.value + (e.amount ? ', ' + e.amount : '') }))
+    .concat(given.filter(d => d.end >= from && !(d.sick && own.has(d.at + d.name))).map(d => ({ at: d.at, end: d.end, timed: d.timed, parent: d.parent, text: d.name + (d.amount ? ', ' + d.amount : ''), dose: true })))
     .sort((a, b) => (b.end || b.at) - (a.end || a.at));
   const days = [];
   items.forEach(e => { const k = e.at ? niceDate(ymd(new Date(e.at))) : 'Date unknown'; if (!days.length || days.at(-1).k !== k) days.push({ k, items: [] }); days.at(-1).items.push(e); });
@@ -3561,7 +3575,7 @@ function renderSickDay() {
     <div class="title-row"><p class="section-title">Sick day</p><button class="side-act" onclick="endSickDay()">He's better</button></div>
     ${warn.map(w => `<div class="card ra"><p class="weekly-text"><strong>${w}</strong></p></div>`).join('')}
     <div class="card" style="margin-bottom:10px">
-      ${timing.length ? timing.map(d => `<div class="dose"><p class="weekly-text">${escHtml(d.name)}</p>${d.big ? `<p class="big-answer">${escHtml(d.big)}</p>` : ''}<p class="weekly-text"${d.big ? '' : ' style="color:var(--text);font-weight:600"'}>${escHtml(d.rest)}</p></div>`).join('')
+      ${timing.length ? timing.map(d => `<div class="dose"><p class="weekly-text">${escHtml(d.name)}</p>${d.big || d.lead ? `<p class="big-answer">${escHtml(d.big || d.lead)}</p>` : ''}<p class="weekly-text"${d.big || d.lead ? '' : ' style="color:var(--text);font-weight:600"'}>${escHtml(d.rest)}</p></div>`).join('')
         + '<p class="dad-stat-lbl" style="margin-top:10px">Only counts doses logged on this phone. Always check the label or ask the doctor before another dose.</p>'
         : '<p class="weekly-text">No medicine logged yet. When you give some, log it here to keep track of the time.</p>'}
     </div>
@@ -3586,7 +3600,7 @@ function renderSickDay() {
       <div style="display:flex;gap:8px;margin-top:10px"><input class="form-input" id="sick-symptom-other" placeholder="Something else" /><button class="save-btn" style="margin-top:0" onclick="logSymptom()">Save</button></div>`)}
     <button class="help-row" onclick="toggleSickHelp()" aria-expanded="${sickHelp}"><i class="ti ti-alert-circle"></i><span>When to call the doctor or 911</span><i class="ti ${sickHelp ? 'ti-chevron-up' : 'ti-chevron-down'}"></i></button>
     ${sickHelp ? signs : ''}
-    ${days.length ? days.map(d => `<p class="h-lbl">${d.k}</p><div class="card list-card">${d.items.map(e => `<div class="line"><time>${e.timed ? fmtTime(e.at) : 'No time'}</time><span class="line-main">${escHtml(e.text)}</span>${e.dose ? '<i class="ti ti-pill"></i>' : ''}</div>`).join('')}</div>`).join('') : '<p class="empty-state" style="margin-top:12px">Nothing logged yet.</p>'}
+    ${days.length ? days.map(d => `<p class="h-lbl">${d.k}</p><div class="card list-card">${d.items.map(e => `<div class="line"><time>${e.timed ? fmtTime(e.at) : 'No time'}</time><span class="line-main">${escHtml(e.text)}</span>${e.dose ? '<i class="ti ti-pill"></i>' : ''}${e.del === undefined ? '' : `<button class="item-delete" aria-label="Delete ${escHtml(e.text)}" onclick="deleteSickEntry(${e.del})"><i class="ti ti-trash"></i></button>`}</div>`).join('')}</div>`).join('') : '<p class="empty-state" style="margin-top:12px">Nothing logged yet.</p>'}
     <p class="dad-stat-lbl" style="margin:12px 4px 0">Sick day started ${fmtDay(s.start)}, ${fmtTime(s.start)}.</p>`;
   el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { document.getElementById('sick-med').value = used[b.dataset.i]; });
 }
@@ -4150,15 +4164,28 @@ function changeNight(night, fn) {
   fn(n); saveSleepLog(log); renderBedtime();
 }
 function toggleBedStep(i) { const step = getBedSteps().at(i); changeNight(nightKey(), n => { n.steps[step] = !n.steps[step]; }); }
-function lightsOut() { changeNight(nightKey(), n => { n.bedtime = new Date().toISOString(); n.wake = null; n.steps['Lights out'] = true; }); }
-function undoLightsOut(night) { changeNight(night, n => { n.bedtime = null; n.steps['Lights out'] = false; }); }
+let lightsOutTap = 0;
+// Settling again the same night keeps the first bedtime. What was there before is kept so Undo can put it back.
+function lightsOut() {
+  lightsOutTap = Date.now(); closeUndo(); // an older "Up at" Undo no longer applies
+  changeNight(nightKey(), n => {
+    n.before = { bedtime: n.bedtime || null, wake: n.wake || null };
+    n.bedtime = n.bedtime || new Date().toISOString(); n.wake = null; n.steps['Lights out'] = true;
+  });
+}
+function undoLightsOut(night) {
+  changeNight(night, n => {
+    const was = n.before || {}; delete n.before;
+    n.bedtime = was.bedtime || null; n.wake = was.wake || null; n.steps['Lights out'] = !!n.bedtime;
+  });
+}
 // The night he is still asleep from: lights out in the last 20 hours and no wake-up yet.
 function sleepingNow() { return [...getSleepLog()].reverse().find(x => x.bedtime && !x.wake && Date.now() - new Date(x.bedtime) < 20 * 3600e3) || null; }
 function logWake() {
   const n = sleepingNow();
-  if (!n || Date.now() - new Date(n.bedtime) < 60e3) return; // a double tap on Lights out is not a wake-up
+  if (!n || Date.now() - lightsOutTap < 60e3) return; // a double tap on Lights out is not a wake-up
   const now = new Date().toISOString();
-  changeNight(n.night, x => { x.wake = now; });
+  changeNight(n.night, x => { x.wake = now; delete x.before; });
   showUndo('Up at ' + fmtTime(now) + ' saved.', () => changeNight(n.night, x => { x.wake = null; }));
 }
 // A clock time typed for a night. Bedtime before noon and any wake-up belong to the next morning.

@@ -157,3 +157,20 @@ test('call buttons dial the number without its extension', () => {
   assert.strictEqual(telFor('555-0100 x3'), '5550100');
   assert.strictEqual(telFor(''), '');
 });
+
+test('a time that another medicine may push later is never the headline', () => {
+  const doubt = timing([med("Children's Tylenol", 1)], [sickDose('Tylenol', 2, 4)]).find(t => t.name === 'Tylenol');
+  assert.strictEqual(doubt.big, '');
+  assert.strictEqual(doubt.lead, 'Check both labels');
+  assert.match(doubt.rest, /^Not before .*count from that dose/);
+  assert.match(timing([], [sickDose('Tylenol', 2, 4)])[0].big, /^Not before/);
+});
+
+test('Lights out twice in a night keeps the first bedtime, and Undo restores what was there', () => {
+  const n = { night: 'x', steps: { 'Lights out': true }, bedtime: 'first', wake: 'woke' };
+  const { lightsOut, undoLightsOut } = new Function('changeNight', 'nightKey', 'closeUndo', between('let lightsOutTap', '// The night he is still') + 'return { lightsOut, undoLightsOut };')((_, fn) => fn(n), () => 'x', () => {});
+  lightsOut();
+  assert.deepStrictEqual([n.bedtime, n.wake], ['first', null]);
+  undoLightsOut('x');
+  assert.deepStrictEqual(n, { night: 'x', steps: { 'Lights out': true }, bedtime: 'first', wake: 'woke' });
+});
