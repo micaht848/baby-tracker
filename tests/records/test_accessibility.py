@@ -84,8 +84,8 @@ class AccessibilityTests(unittest.TestCase):
         seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
         page.wait_for_timeout(120)
 
-        # Open Medicine sheet via keyboard, verify focus moves into sheet, Escape returns focus
-        med_key = page.locator("#thisweek .log-grid-6 button:has-text('Medicine')")
+        # Open Medicine sheet via keyboard from bottom bar, verify focus moves into sheet, Escape returns focus
+        med_key = page.locator("#cmd-meds")
         med_key.focus()
         page.keyboard.press("Enter")
         self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
@@ -106,25 +106,28 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(len(meds), 1)
         self.assertEqual(meds[0]["name"], "Children's Tylenol")
 
-        # Keyboard-only: add a Mood
-        mood_key = page.locator("#thisweek .log-grid-6 button:has-text('Mood')")
+        # Keyboard-only: add a Mood via Records hub
+        records_tab = page.locator("button.group-btn[data-group='child']")
+        records_tab.focus()
+        page.keyboard.press("Enter")
+        mood_key = page.locator("#child-hub-list button[data-rec-tab='mood']")
         mood_key.focus()
         page.keyboard.press("Enter")
         page.locator("#mood-😄").focus()
         page.keyboard.press("Enter")
-        page.keyboard.press("Escape")
         moods = json.loads(dump_storage(page).get("moods", "[]"))
         self.assertEqual(len(moods), 1)
 
-        # Keyboard-only: add a Memory
-        mem_key = page.locator("#thisweek .log-grid-6 button:has-text('Memory')")
+        # Keyboard-only: add a Memory via Records hub
+        records_tab.focus()
+        page.keyboard.press("Enter")
+        mem_key = page.locator("#child-hub-list button[data-rec-tab='journal']")
         mem_key.focus()
         page.keyboard.press("Enter")
         page.locator("#journal-input").focus()
         page.keyboard.type("Sam rode his balance bike down the driveway.")
         page.locator("#save-btn").focus()
         page.keyboard.press("Enter")
-        page.keyboard.press("Escape")
         memories = json.loads(dump_storage(page).get("memories", "[]"))
         self.assertEqual(len(memories), 1)
         self.assertIn("balance bike", memories[0]["text"])

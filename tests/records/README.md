@@ -19,3 +19,9 @@ Requires Python 3 and Playwright with Chromium (`pip install playwright && pytho
 - `ms-version`, `ms-data-all`, `ms-data-before-cdc`: on upgrade from pre-CDC records, `loadMsData()` saves a backup in `ms-data-before-cdc`, migrates ticks to `ms-data-all`, and records `ms-version = "cdc-2022"`.
 - `pack-lists`: if absent, `getPackLists()` creates default lists and migrates ticks from legacy `packing-<band>`.
 - `bed-lamp-added`, `weekly-start`: set once if absent when Bedtime or This week opens.
+
+## Before you run these
+
+- Set `DAD_PREV_DIR` to a folder holding the older `index.html` to test upgrades from.
+- `test_item9_records`, `test_item10_remove_ai_pages` and `test_item11_emergency_phrases` compare with `../results/before-pocket-deck/index.html`, which is in Devin's results zip and not in this repository.
+- Run them with a daytime clock (for example `TZ=America/Chicago` in the afternoon). From 6 PM to 10 PM Home shows the bedtime card, which has no "10-min play" button, so the play tests fail.

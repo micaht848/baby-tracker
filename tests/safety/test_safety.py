@@ -456,9 +456,19 @@ class SafetyTests(unittest.TestCase):
         """Even when AI consent (#ai-ask) is open, #sos-btn stays uncovered and opens Emergency."""
         page, errors, _ = self._new_page()
         seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
-        page.evaluate("() => showTab('research')")
-        page.wait_for_timeout(100)
-        # #ai-ask should be open, yet #sos-btn must still be clickable and dismiss #ai-ask
+        page.evaluate("() => showTab('chat')")
+        page.locator("#chat-input").fill("Can you suggest a rainy day craft for a toddler?")
+        page.locator("#chat-send").click()
+        page.wait_for_function("() => !document.getElementById('ai-ask').hidden")
+        self.assertTrue(page.locator("#ai-ask").is_visible())
+        # #ai-ask is open, yet #sos-btn must stay uncovered, clickable, and dismiss #ai-ask
+        uncovered = page.evaluate("""() => {
+            const btn = document.getElementById('sos-btn');
+            const r = btn.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!(hit && (hit === btn || btn.contains(hit)));
+        }""")
+        self.assertTrue(uncovered, "#sos-btn is covered while #ai-ask is open")
         page.locator(SELECTORS["sos_btn"]).click()
         self.assertTrue(page.locator(SELECTORS["emergency_section"]).is_visible())
         self.assertTrue(page.locator("#ai-ask").is_hidden())

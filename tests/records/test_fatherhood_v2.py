@@ -63,12 +63,21 @@ class FatherhoodV2Tests(unittest.TestCase):
             self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "10-minute play")
             self.assertEqual(page.locator("#play-timer-display").inner_text().strip(), "10:00")
 
-            # #sos-btn stays visible and above the sheet
+            # #sos-btn stays visible, uncovered, and reachable in the bottom bar below the sheet
             sos_box = page.locator("#sos-btn").bounding_box()
             sheet_box = page.locator("#log-sheet-wrap").bounding_box()
             self.assertIsNotNone(sos_box)
+            self.assertIsNotNone(sheet_box)
             self.assertGreaterEqual(sos_box["height"], 43.5)
-            self.assertLessEqual(sos_box["y"] + sos_box["height"], sheet_box["y"] + 2)
+            self.assertLessEqual(sos_box["y"] + sos_box["height"], 664)
+            self.assertLessEqual(sheet_box["y"] + sheet_box["height"], sos_box["y"] + 2)
+            uncovered = page.evaluate("""() => {
+                const btn = document.getElementById('sos-btn');
+                const r = btn.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return !!(hit && (hit === btn || btn.contains(hit)));
+            }""")
+            self.assertTrue(uncovered, "#sos-btn must remain uncovered while play10 sheet is open")
 
             # Start timer, verify countdown ticks, pause, resume, reset
             page.locator("#play-timer-toggle").click()
@@ -115,22 +124,33 @@ class FatherhoodV2Tests(unittest.TestCase):
                 });
             }""")
 
-            page.locator("#home-handoff-btn").click()
+            page.locator("#cmd-handoff").click()
             self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
             self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "Co-parent handoff")
 
             preview = page.locator("#handoff-preview").inner_text()
             self.assertIn("Sam handoff —", preview)
-            self.assertIn("Medicine:", preview)
+            self.assertIn("Meds (last 24h):", preview)
             self.assertIn("Sleep:", preview)
             self.assertIn("Mood:", preview)
             self.assertIn("Meals:", preview)
             self.assertNotRegex(preview, r"\b20\d\d-\d\d-\d\d\b")
 
-            # #sos-btn stays visible above sheet
+            # #sos-btn stays visible, uncovered, and reachable in the bottom bar below the sheet
             sos_box = page.locator("#sos-btn").bounding_box()
             sheet_box = page.locator("#log-sheet-wrap").bounding_box()
-            self.assertLessEqual(sos_box["y"] + sos_box["height"], sheet_box["y"] + 2)
+            self.assertIsNotNone(sos_box)
+            self.assertIsNotNone(sheet_box)
+            self.assertGreaterEqual(sos_box["height"], 43.5)
+            self.assertLessEqual(sos_box["y"] + sos_box["height"], 664)
+            self.assertLessEqual(sheet_box["y"] + sheet_box["height"], sos_box["y"] + 2)
+            uncovered = page.evaluate("""() => {
+                const btn = document.getElementById('sos-btn');
+                const r = btn.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return !!(hit && (hit === btn || btn.contains(hit)));
+            }""")
+            self.assertTrue(uncovered, "#sos-btn must remain uncovered while handoff sheet is open")
 
             page.locator("#handoff-copy-btn").click()
             page.wait_for_timeout(50)
