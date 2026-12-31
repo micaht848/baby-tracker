@@ -672,7 +672,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     .growth-bar-val { width:52px; } .med-item-left p, .growth-entry-left p, .growth-entry-right, .visit-item-title, .visit-item-detail, .mem-text, .mood-item-text p, .history-text p, .pack-text, .meal-day, .report-v, .ai-body p, .ai-body li, .empty-state, .timeline-content p { font-size:16px; }
     .growth-bar-fill { background:var(--bar) !important; }
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
-    @media (max-width:374px) { .sos-btn { padding:0 10px; font-size:15px; } .child-name { font-size:24px; } .log-btn { font-size:17px; gap:8px; } }
+    @media (max-width:374px) { .sos-btn { padding:0 10px; font-size:15px; } .child-name { font-size:21px; } .log-btn { font-size:17px; gap:8px; } }
     @media (max-height:720px) { .log-btn { min-height:62px; padding:6px 12px; } .sick-key { min-height:58px; margin:8px 0; } .log-grid { margin-top:8px; } .big-btn { min-height:60px; } }
     @media print {
       body.printing-report .tape { display:none !important; }
@@ -1764,6 +1764,13 @@ function clockTape(now, mins, small, big, start, dose) {
   const clear = lx => Math.abs(lx - x) > room && lx > (big < 60 ? 28 : 8) && lx < tapeWidth() - (big < 60 ? 28 : 8) && !(dose && Math.abs(lx - px(dose)) < room);
   return tapeSvg(ticks, labels.filter(([lx]) => clear(lx)), doseMark + tapeMark(x, fmtTime(now)));
 }
+// Only the newest dose can be marked. If its time is missing or hasn't happened yet, nothing is marked:
+// an older dose on the tape could be counted from by mistake.
+function doseInFuture(d, now) { return d.at > now + 6e4; }
+function tapeDose(doses, now) {
+  const last = doses[0];
+  return last && last.timed && !doseInFuture(last, now) && now - last.at < 5 * 3600e3 ? last.at : 0;
+}
 function updateTape() {
   const el = document.getElementById('tape');
   if (!el || !BIRTH) return;
@@ -1771,8 +1778,8 @@ function updateTape() {
   let html = '', label = '';
   if (activeTab === 'thisweek') { html = ageTape(BIRTH, new Date(now)); }
   else if (sick) {
-    const last = allDoses(now).find(d => d.timed && d.at <= now), near = last && now - last.at < 5 * 3600e3;
-    html = clockTape(now, 420, 15, 60, near ? last.at - 50 * 6e4 : now - 150 * 6e4, near ? last.at : 0);
+    const dose = tapeDose(allDoses(now), now);
+    html = clockTape(now, 420, 15, 60, dose ? dose - 50 * 6e4 : now - 150 * 6e4, dose);
   }
   else if (activeTab === 'bedtime') html = clockTape(now, 80, 5, 30, now - 40 * 6e4);
   el.classList.toggle('full', !!html);
@@ -3244,6 +3251,7 @@ function dayLabel(d) { return ymd(d) === ymd() ? '' : shortDate(d); }
 function lastMedLabel() {
   const m = allDoses()[0];
   if (!m) return 'None yet';
+  if (doseInFuture(m, Date.now())) return 'Check the time';
   return `${m.at ? dayLabel(new Date(m.at)) || (m.timed ? fmtTime(m.at) : 'Today') : 'No date'} · ${escHtml(m.name)}`;
 }
 function lastMoodLabel() {
@@ -3275,7 +3283,7 @@ function sickKeyHtml() {
   const s = activeSickDay();
   if (!s) return '';
   const temp = s.entries.find(e => e.kind === 'temp'), dose = allDoses().find(d => d.end >= new Date(s.start).getTime());
-  return `<button class="sick-key" onclick="showTab('sick')"><i class="ti ti-thermometer" aria-hidden="true"></i><span>Sick day${temp ? ': ' + escHtml(temp.value) + '°F' : ''}<small>${temp ? 'at ' + whenLabel(new Date(temp.at).getTime()) + '. ' : ''}${dose ? 'Last medicine: ' + doseWhen(dose) : 'No medicine logged'}</small></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`;
+  return `<button class="sick-key" onclick="showTab('sick')"><i class="ti ti-thermometer" aria-hidden="true"></i><span>Sick day${temp ? ': ' + escHtml(temp.value) + '°F' : ''}<small>${temp ? 'at ' + whenLabel(new Date(temp.at).getTime()) + '. ' : ''}${!dose ? 'No medicine logged.' : doseInFuture(dose, Date.now()) ? 'Check the time of the last medicine.' : `Last medicine: ${escHtml(dose.name)}, ${doseWhen(dose)}.`}</small></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`;
 }
 function nextUpHtml() {
   const items = comingUpItems().filter(i => i.tab !== 'sick'), shown = nextAll || items.length <= 3 ? items : items.slice(0, 3);

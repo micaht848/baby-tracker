@@ -218,3 +218,12 @@ test('the clock tape shows now and the last dose, never a time for the next one'
   const svg = clockTape(now, 420, 15, 60, dose - 50 * 6e4, dose);
   assert.deepStrictEqual([...svg.matchAll(/<text[^>]*>([^<]*)</g)].map(m => m[1]), ['9', '10', '11', '12', '1', 'Dose', 'NOW']);
 });
+
+test('the tape never marks an older dose when the newest one is in doubt', () => {
+  const tapeDose = new Function(between('function doseInFuture(', 'function updateTape') + 'return tapeDose;')();
+  const now = Date.now(), old = { timed: true, at: now - 4 * 36e5, end: now - 4 * 36e5 };
+  assert.strictEqual(tapeDose([old], now), old.at);
+  assert.strictEqual(tapeDose([{ timed: false, at: now - 8 * 36e5, end: now }, old], now), 0);
+  assert.strictEqual(tapeDose([{ timed: true, at: now + 2 * 36e5, end: now + 2 * 36e5 }, old], now), 0);
+  assert.strictEqual(tapeDose([], now), 0);
+});
