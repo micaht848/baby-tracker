@@ -499,6 +499,8 @@
     .ms-more { min-height:44px; margin-bottom:-10px; padding:0; background:none; border:none; color:var(--text3); font:500 14px 'DM Sans',sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
     .ms-details .ms-tool-btn { margin:0 8px 0 0; }
 
+    .share-btn { min-height:44px; font-size:15px; }
+
     /* Faster logging */
     .med-recent { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
     .med-recent:empty { display:none; }
@@ -800,13 +802,13 @@
             <div><div class="form-label">Date</div><input class="form-input" type="date" id="med-date" oninput="medTimeEdited=true;fillMedNow()" /></div>
             <div><div class="form-label">Time</div><input class="form-input" type="time" id="med-time" oninput="medTimeEdited=true;fillMedNow()" /></div>
           </div>
-          <p class="dad-stat-lbl" id="med-time-note" style="margin:-2px 0 2px"></p>
+          <p class="dad-stat-lbl" id="med-time-note" style="margin:-2px 0 2px;font-size:13px"></p>
           <div><div class="form-label">Medication</div><input class="form-input" type="text" id="med-name" placeholder="e.g. Children's Tylenol" /><div class="med-recent" id="med-recent"></div></div>
           <div><div class="form-label">Dose</div><input class="form-input" type="text" id="med-dose" placeholder="e.g. 5ml / 160mg" /></div>
           <div><div class="form-label">Reason</div><input class="form-input" type="text" id="med-reason" placeholder="e.g. Fever 102.4°F" /></div>
           <div><div class="form-label">Notes</div><input class="form-input" type="text" id="med-notes" placeholder="e.g. Felt better within 1 hour" /></div>
           <p class="field-error" id="med-error" role="alert"></p>
-          <button class="add-btn red" onclick="addMed()"><i class="ti ti-plus"></i> Save medication</button>
+          <button class="add-btn green" onclick="addMed()"><i class="ti ti-plus"></i> Save medication</button>
         </div>
       </div>
       <div class="card">
@@ -893,7 +895,7 @@
           <button class="mood-btn" onclick="selectMood('😢')" id="mood-😢" aria-label="Sad"><i class="ti ti-mood-cry" aria-hidden="true"></i></button>
           <button class="mood-btn" onclick="selectMood('😠')" id="mood-😠" aria-label="Angry"><i class="ti ti-mood-angry" aria-hidden="true"></i></button>
         </div>
-        <p class="dad-stat-lbl" id="mood-hint">Tap a face to save it.</p>
+        <p class="dad-stat-lbl" id="mood-hint" style="font-size:14px">Tap a face to save it.</p>
         <div id="mood-after" hidden>
           <div class="mood-saved"><span id="mood-saved-text" role="status"></span><button class="side-btn" onclick="undoMood()">Undo</button></div>
           <input class="form-input" type="text" id="mood-note" aria-label="Note" placeholder="Optional note (sleep, tantrums, big wins...)" style="margin:6px 0 8px" />
