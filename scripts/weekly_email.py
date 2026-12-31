@@ -102,7 +102,7 @@ def build_email(nudge: dict, week: date, index: int, count: int, app_url: str = 
         lines += [f"ONE TO REMEMBER: {memory_question}",
                   "Write it down in Story" + (f": {app_url}" if app_url else " in the app."), ""]
     if app_url:
-        lines += [f"When you've done it, tap Did it: {app_url}", ""]
+        lines += [f"When you've done it, tap Done: {app_url}", ""]
     msg.set_content("\n".join(lines))
     return msg
 

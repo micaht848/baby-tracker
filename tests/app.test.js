@@ -205,3 +205,16 @@ test('nearby everyday questions stay everyday', () => {
   const wrong = everyday.filter(q => emergencyKind(q));
   assert.deepStrictEqual(wrong, []);
 });
+
+test('the app is dark from 7 PM to 7 AM unless the phone is set', () => {
+  const lookFor = new Function(between('function lookFor(', 'function applyLook') + 'return lookFor;')();
+  assert.deepStrictEqual([6, 7, 18, 19].map(h => lookFor(null, h)), ['night', 'day', 'day', 'night']);
+  assert.deepStrictEqual([lookFor('day', 23), lookFor('night', 12)], ['day', 'night']);
+});
+
+test('the clock tape shows now and the last dose, never a time for the next one', () => {
+  const clockTape = new Function('document', 'fmtTime', between('function tapeWidth(', 'function updateTape') + 'return clockTape;')({ getElementById: () => ({ clientWidth: 390 }) }, () => 'NOW');
+  const now = new Date(2026, 11, 30, 20, 5).getTime(), dose = now - 36e5;
+  const svg = clockTape(now, 420, 15, 60, dose - 50 * 6e4, dose);
+  assert.deepStrictEqual([...svg.matchAll(/<text[^>]*>([^<]*)</g)].map(m => m[1]), ['9', '10', '11', '12', '1', 'Dose', 'NOW']);
+});
