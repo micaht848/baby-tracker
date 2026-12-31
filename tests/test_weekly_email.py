@@ -33,7 +33,7 @@ class WeeklyEmailTests(unittest.TestCase):
         nudges = we.load_nudges()
         start = date(2026, 12, 7)
         index, pos, count = we.pick_nudge(nudges, start, date(2026, 12, 14), BIRTH)
-        self.assertEqual((index, pos, count), (1, 1, 26))
+        self.assertEqual((index, pos, count), (1, 1, 28))
 
     def test_age_three_gets_age_three_nudges(self):
         nudges = we.load_nudges()

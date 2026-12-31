@@ -434,6 +434,62 @@
       "do": "Plan a 1-hour outing just the two of you, his pick within reason. Leave your phone in your pocket.",
       "ask": "Ask, \"What was your favorite part of our day?\"",
       "age": 5
+    },
+    {
+      "title": "You're the announcer",
+      "know": "Describing his play, without steering it, shows him you're paying attention.",
+      "do": "Sit on the floor and call the action like a sports announcer: \"The truck is going up the hill!\" Copy what he does.",
+      "ask": "\"What should I copy next?\"",
+      "age": 2
+    },
+    {
+      "title": "Cheer the try",
+      "know": "Toddlers who heard more praise for effort were more likely to believe, at 7 or 8, that people can improve.",
+      "do": "Do something a bit hard together, like opening containers. Praise the trying: \"You kept turning it!\"",
+      "ask": "\"Want to try it another way?\"",
+      "age": 2
+    },
+    {
+      "title": "One small promise",
+      "know": "In one small study, kids aged 3 to 5 waited about four times longer for a treat when the adult had just kept their word.",
+      "do": "Make one small promise in the morning, like a game after dinner. Keep it, and say so: \"I said we would, and we did.\"",
+      "ask": "Ask, \"What should we do together after dinner?\"",
+      "age": 3
+    },
+    {
+      "title": "Remember when?",
+      "know": "When parents learned to talk about shared memories in detail, their kids remembered more.",
+      "do": "Pick something you did together last week. Take turns adding one detail each, including how you felt.",
+      "ask": "Ask, \"What do you remember that I forgot?\"",
+      "age": 3
+    },
+    {
+      "title": "What would a hero do?",
+      "know": "Kids aged 4 and 6 stuck with a boring task longer when they pretended to be a character like Batman.",
+      "do": "Before cleanup, let him pick a hero. Then clean up together for a few minutes as that hero.",
+      "ask": "Ask, \"What would your hero pick up next?\"",
+      "age": 4
+    },
+    {
+      "title": "Over, under, between",
+      "know": "Preschoolers gained more spatial skill when an adult described the building as they played.",
+      "do": "Build a small town from boxes and toys. Say where things go: \"The car is between the two houses.\"",
+      "ask": "Ask, \"What is under the bridge?\"",
+      "age": 4
+    },
+    {
+      "title": "Street practice",
+      "know": "One-on-one practice helps kids walk more safely, but most aren't ready to cross alone until at least 10.",
+      "do": "Walk to a crosswalk holding hands. Stop at the curb, look left, right and left again, and let him tell you when it's clear. You decide when to go.",
+      "ask": "Ask, \"What did you look for before we crossed?\"",
+      "age": 5
+    },
+    {
+      "title": "Watch it together",
+      "know": "Watching with him is the best way to know what he sees and how he takes it.",
+      "do": "Watch 10 minutes of his favorite show with your phone away. Pause once to talk about it.",
+      "ask": "Ask, \"Why do you think they did that?\"",
+      "age": 5
     }
   ],
   "memory_questions": [

@@ -112,7 +112,7 @@ test('the app never says a dose is allowed', () => assert.doesNotMatch(html, /do
 function medForm(start) {
   const f = {}, el = id => f[id] || (f[id] = { value: '', textContent: '' }), saved = [], clock = { t: start };
   class D extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.t); } static now() { return clock.t; } }
-  const code = between('let medTimeEdited', '// Coming back to an open page') + between('async function addMed', 'async function deleteMed') + doseCode;
+  const code = between('let medTimeEdited', '// Coming back to an open page') + between('async function addMed', 'function deleteMed(') + doseCode;
   const api = new Function('document', 'Date', 'meds', 'getSickDays', 'setJSON', 'SUPABASE_URL', 'currentParent', 'alert', 'renderMeds',
     code.replace(/^function renderMeds\(\)[\s\S]*?^}\n/m, '') + ';return { openMeds, addMed, edit: () => { medTimeEdited = true; fillMedNow(); } };')(
     { getElementById: el }, D, saved, () => [], () => true, 'YOUR_SUPABASE_PROJECT_URL', 'dad', () => {}, () => {});
@@ -134,6 +134,57 @@ test('a changed time is kept and shown, but not reused for the next dose', async
   assert.strictEqual(f.saved[0].time, '21:00');
 });
 
+test('only a chosen "Not yet" past the checklist age, or a flag, goes to the doctor list', () => {
+  const f = age => new Function('getAgeMonths', between('function msAnswer', 'function msLeft') + 'return { msAnswer, msToDiscuss };')(() => age);
+  const m = { range: [18, 24, 30] }, { msAnswer, msToDiscuss } = f(31);
+  assert.deepStrictEqual([undefined, {}, { done: false, date: '2026-01-01' }, { done: true }, { done: false, ans: 'no' }, { done: true, ans: 'no' }].map(msAnswer), ['', '', '', 'yes', 'no', 'yes']);
+  assert.deepStrictEqual([undefined, { done: false }, { ans: 'unsure' }, { done: true }, { ans: 'no' }, { flag: true }].map(d => msToDiscuss(m, d)), [false, false, false, false, true, true]);
+  assert.strictEqual(f(20).msToDiscuss(m, { ans: 'no' }), false);
+});
+
+test('a bedtime or wake-up typed later lands on the right day', () => {
+  const nightTime = new Function(between('function nightTime(', 'function setNightTime') + 'return nightTime;')();
+  const at = (...a) => { const d = new Date(nightTime('2026-12-31', ...a)); return [d.getDate(), d.getHours(), d.getMinutes()]; };
+  assert.deepStrictEqual(at('20:15', false), [31, 20, 15]);
+  assert.deepStrictEqual(at('00:30', false), [1, 0, 30]);
+  assert.deepStrictEqual(at('06:45', true), [1, 6, 45]);
+  assert.strictEqual(nightTime('2026-12-31', '', true), null);
+});
+
+test('call buttons dial the number without its extension', () => {
+  const telFor = new Function(between('function telFor(', 'function renderContacts') + 'return telFor;')();
+  assert.strictEqual(telFor('+1 (555) 010-0100 ext. 12'), '+15550100100');
+  assert.strictEqual(telFor('555-0100 x3'), '5550100');
+  assert.strictEqual(telFor(''), '');
+});
+
+test('a time that another medicine may push later is never the headline', () => {
+  const doubt = timing([med("Children's Tylenol", 1)], [sickDose('Tylenol', 2, 4)]).find(t => t.name === 'Tylenol');
+  assert.strictEqual(doubt.big, '');
+  assert.strictEqual(doubt.lead, 'Check both labels');
+  assert.match(doubt.rest, /^Not before .*count from that dose/);
+  assert.match(timing([], [sickDose('Tylenol', 2, 4)])[0].big, /^Not before/);
+});
+
+test('Lights out again keeps an evening bedtime but not a nap, and Undo restores what was there', () => {
+  const again = (h, m, wakeH) => {
+    const at = (hh, mm) => new Date(2026, 11, 30, hh, mm).toISOString();
+    const n = { night: 'x', steps: { 'Lights out': true }, bedtime: at(h, m), wake: at(wakeH, 0) }, was = structuredClone(n), start = Date.now();
+    const { lightsOut, undoLightsOut } = new Function('changeNight', 'nightKey', 'closeUndo', between('let lightsOutTap', '// The night he is still') + 'return { lightsOut, undoLightsOut };')((_, fn) => fn(n), () => 'x', () => {});
+    lightsOut();
+    assert.strictEqual(n.wake, null);
+    const kept = n.bedtime === was.bedtime;
+    if (!kept) assert.ok(new Date(n.bedtime) >= start);
+    undoLightsOut('x');
+    assert.deepStrictEqual(n, was);
+    return kept;
+  };
+  assert.strictEqual(again(20, 0, 22), true);  // 8 PM, up 10 PM
+  assert.strictEqual(again(0, 30, 2), true);   // after midnight
+  assert.strictEqual(again(5, 45, 7), false);  // early-morning resettle
+  assert.strictEqual(again(13, 0, 15), false); // nap
+});
+
 test('every sign the app lists under "Call 911" gets the call buttons in Ask', () => {
   const signs = new Function(between('const CALL_911_SIGNS', '\n];') + '\n]; return CALL_911_SIGNS;')();
   for (const s of signs) assert.strictEqual(emergencyKind(s), '911', s);
@@ -153,4 +204,26 @@ test('nearby everyday questions stay everyday', () => {
     'He runs fast, what sports fit?', 'How do I stay calm and breathe during a tantrum?', 'He is confused about sharing', 'Should I give him medicine twice a day?', 'I gave him his medicine twice a day like the doctor said', 'no pee accidents all day', 'his ribs show is he too thin', 'He is not potty trained and will not pee on the potty today'];
   const wrong = everyday.filter(q => emergencyKind(q));
   assert.deepStrictEqual(wrong, []);
+});
+
+test('the app is dark from 7 PM to 7 AM unless the phone is set', () => {
+  const lookFor = new Function(between('function lookFor(', 'function applyLook') + 'return lookFor;')();
+  assert.deepStrictEqual([6, 7, 18, 19].map(h => lookFor(null, h)), ['night', 'day', 'day', 'night']);
+  assert.deepStrictEqual([lookFor('day', 23), lookFor('night', 12)], ['day', 'night']);
+});
+
+test('the clock tape shows now and the last dose, never a time for the next one', () => {
+  const clockTape = new Function('document', 'fmtTime', between('function tapeWidth(', 'function updateTape') + 'return clockTape;')({ getElementById: () => ({ clientWidth: 390 }) }, () => 'NOW');
+  const now = new Date(2026, 11, 30, 20, 5).getTime(), dose = now - 36e5;
+  const svg = clockTape(now, 420, 15, 60, dose - 50 * 6e4, dose);
+  assert.deepStrictEqual([...svg.matchAll(/<text[^>]*>([^<]*)</g)].map(m => m[1]), ['9', '10', '11', '12', '1', 'Dose', 'NOW']);
+});
+
+test('the tape never marks an older dose when the newest one is in doubt', () => {
+  const tapeDose = new Function(between('function doseInFuture(', 'function updateTape') + 'return tapeDose;')();
+  const now = Date.now(), old = { timed: true, at: now - 4 * 36e5, end: now - 4 * 36e5 };
+  assert.strictEqual(tapeDose([old], now), old.at);
+  assert.strictEqual(tapeDose([{ timed: false, at: now - 8 * 36e5, end: now }, old], now), 0);
+  assert.strictEqual(tapeDose([{ timed: true, at: now + 2 * 36e5, end: now + 2 * 36e5 }, old], now), 0);
+  assert.strictEqual(tapeDose([], now), 0);
 });
