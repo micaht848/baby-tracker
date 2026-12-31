@@ -728,9 +728,10 @@
         <div class="lbl r" style="margin-bottom:10px">Log a medication</div>
         <div class="visit-form">
           <div class="form-row">
-            <div><div class="form-label">Date</div><input class="form-input" type="date" id="med-date" /></div>
-            <div><div class="form-label">Time</div><input class="form-input" type="time" id="med-time" /></div>
+            <div><div class="form-label">Date</div><input class="form-input" type="date" id="med-date" oninput="medTimeEdited=true" /></div>
+            <div><div class="form-label">Time</div><input class="form-input" type="time" id="med-time" oninput="medTimeEdited=true" /></div>
           </div>
+          <p class="dad-stat-lbl" style="margin:-2px 0 2px">Set to now. Change it if you gave it earlier.</p>
           <div><div class="form-label">Medication</div><input class="form-input" type="text" id="med-name" placeholder="e.g. Children's Tylenol" /></div>
           <div><div class="form-label">Dose</div><input class="form-input" type="text" id="med-dose" placeholder="e.g. 5ml / 160mg" /></div>
           <div><div class="form-label">Reason</div><input class="form-input" type="text" id="med-reason" placeholder="e.g. Fever 102.4°F" /></div>
@@ -1463,7 +1464,7 @@ function hubSummary(id) {
       return [g.height ? g.height + ' in' : '', g.weight ? g.weight + ' lb' : ''].filter(Boolean).join(' · ') + ' · ' + day(g.date);
     }
     if (id === 'doctor' && visits.length) { const v = latest(visits); return `Last visit ${day(v.date)}` + (v.doctor ? ` · ${escHtml(v.doctor)}` : ''); }
-    if (id === 'meds' && meds.length) { const m = latest(meds); return `Last: ${escHtml(m.name)} · ${day(m.date)}`; }
+    if (id === 'meds') { const m = allDoses()[0]; if (m) return `Last: ${escHtml(m.name)} · ${doseWhen(m)}`; }
     if (id === 'sick') { const sd = activeSickDay(); if (sd) return `In progress since ${fmtDay(sd.start)}`; }
     if (id === 'vaccines') { const due = shotsDue(); return due.length ? `Due now: ${due.map(escHtml).join(', ')}` : 'Nothing due right now'; }
     if (id === 'potty') return pottySummary();
@@ -1526,6 +1527,7 @@ function showTab(tab) {
   if (tab === 'thisweek') renderThisWeek();
   if (tab === 'dad') renderDadPage();
   if (tab === 'sick') renderSickDay();
+  if (tab === 'meds') { fillMedNow(); renderMeds(); }
   if (tab === 'vaccines') renderVaccines();
   if (tab === 'potty') renderPotty();
   if (tab === 'packing') renderPacking();
@@ -1852,6 +1854,73 @@ async function loadMeds() {
     meds = data; renderMeds();
   } catch(e) { meds = JSON.parse(localStorage.getItem('meds') || '[]'); renderMeds(); }
 }
+let medTimeEdited = false;
+// Fills in today and the current time, unless a parent already changed them or started a dose.
+function fillMedNow() {
+  if (medTimeEdited || document.getElementById('med-dose').value.trim()) return;
+  const d = new Date();
+  document.getElementById('med-date').value = ymd(d);
+  document.getElementById('med-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+// Coming back to an open page: refresh the times so an old one can't pass for today's.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (activeTab === 'meds') { fillMedNow(); renderMeds(); }
+  if (activeTab === 'sick') refreshSickDay();
+});
+
+// ── ALL DOSES ─────────────────────────────────
+// Doses are saved in two places: Meds (`meds`) and Sick day (`sick-days`). Anything that shows medicine
+// reads both through allDoses(), newest first. Nothing is copied or rewritten.
+// A Meds entry can have no time: then `at` is the start of that day and `end` the latest it could have been.
+function allDoses(now = Date.now()) {
+  const list = meds.map(m => {
+    const day = parseLocalDate(m.date), [h, min] = String(m.time || '').split(':').map(Number);
+    if (isNaN(day)) return { name: m.name, amount: m.dose, reason: m.reason, notes: m.notes, parent: m.parent, id: m.id, date: m.date, at: 0, end: now, timed: false };
+    const timed = !!m.time && !isNaN(h), at = new Date(day), end = new Date(day);
+    if (timed) at.setHours(h, min || 0); else end.setHours(23, 59);
+    return { name: m.name, amount: m.dose, reason: m.reason, notes: m.notes, parent: m.parent, id: m.id, date: m.date,
+      at: at.getTime(), end: timed ? at.getTime() : Math.max(at.getTime(), Math.min(end.getTime(), now)), timed };
+  });
+  getSickDays().forEach(s => s.entries.filter(e => e.kind === 'dose').forEach(e => {
+    const at = new Date(e.at).getTime();
+    list.push({ name: e.value, amount: e.amount, parent: e.parent, hrs: e.intervalHrs || null, sick: true, date: ymd(new Date(at)), at, end: at, timed: true });
+  }));
+  return list.sort((a, b) => b.end - a.end || b.at - a.at);
+}
+function medKey(name) { return String(name || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim(); }
+// Time alone for today, day and time otherwise.
+function whenLabel(t, now = Date.now()) { return ymd(new Date(t)) === ymd(new Date(now)) ? fmtTime(t) : fmtDay(t) + ', ' + fmtTime(t); }
+function doseWhen(d, now = Date.now()) {
+  if (d.timed) return whenLabel(d.at, now);
+  return (d.at ? (ymd(new Date(d.at)) === ymd(new Date(now)) ? 'today' : fmtDay(d.at)) : 'date unknown') + ' (no time saved)';
+}
+// For each medicine given since `since` or in the last 24 hours: what is known about timing.
+// It only repeats the hours a parent set. It never says a dose is allowed, and when the
+// time, the hours or the medicine's name leave doubt, it says to check the label.
+function doseTiming(doses, since, now = Date.now()) {
+  const out = [], seen = new Set();
+  doses.forEach(d => {
+    const key = medKey(d.name);
+    if (seen.has(key)) return;
+    seen.add(key); // doses are newest first, so this is the last one
+    if (d.end < Math.min(since, now - 864e5)) return;
+    const set = doses.find(x => medKey(x.name) === key && x.hrs), last = `Last dose ${doseWhen(d, now)}`;
+    const line = (state, text) => out.push({ name: d.name, state, text });
+    if (d.at > now + 6e4) return line('check', `${last}, which hasn't happened yet. Fix the date or time in Meds, and check the label for timing.`);
+    if (!set) return line('check', `${last}. Check the label for timing.`);
+    const wait = set.hrs * 3600e3, next = d.end + wait;
+    const hours = `the ${set.hrs} hours you ${set === d ? 'set' : 'last set for it' + (ymd(new Date(set.at)) === ymd(new Date(now)) ? '' : ' on ' + fmtDay(set.at))}`;
+    // A dose under another name may be the same medicine ("Tylenol" and "Children's Tylenol").
+    const other = doses.find(x => medKey(x.name) !== key && x.at <= now + 6e4 && x.end + wait > Math.max(now, next));
+    const also = other ? ` ${other.name} was also given (${doseWhen(other, now)}). If it could be the same medicine, count from that dose. Check both labels.` : '';
+    if (next > now && !d.timed) return line('check', `${last}. Check the label for timing.${also}`);
+    if (next > now) return line('wait', `not before ${whenLabel(next, now)}. ${last}, based on ${hours}.${also}`);
+    if (other) return line('check', `${last}.${also}`);
+    line('passed', `${hours[0].toUpperCase() + hours.slice(1)} have passed. ${last}.`);
+  });
+  return out;
+}
 async function addMed() {
   const date = document.getElementById('med-date').value;
   const time = document.getElementById('med-time').value;
@@ -1867,8 +1936,12 @@ async function addMed() {
       const saved = await res.json();
       meds.unshift(Array.isArray(saved) ? saved[0] : saved);
     } catch(e) { meds.unshift({ ...entry, id: Date.now() }); }
-  } else { meds.unshift({ ...entry, id: Date.now() }); store('meds', JSON.stringify(meds)); }
+  } else {
+    meds.unshift({ ...entry, id: Date.now() });
+    if (!setJSON('meds', meds)) { meds.shift(); return; } // phone is full: keep what was typed
+  }
   ['med-name','med-dose','med-reason','med-notes'].forEach(id => { document.getElementById(id).value = ''; });
+  medTimeEdited = false; fillMedNow();
   renderMeds();
 }
 async function deleteMed(id) {
@@ -1879,16 +1952,16 @@ async function deleteMed(id) {
 }
 function renderMeds() {
   const list = document.getElementById('med-list');
-  const filtered = medFilter === 'all' ? meds : meds.filter(m => m.parent === medFilter);
+  const all = allDoses(), filtered = medFilter === 'all' ? all : all.filter(m => m.parent === medFilter);
   if (!filtered.length) { list.innerHTML = '<p class="empty-state">No medications logged yet.</p>'; return; }
   list.innerHTML = filtered.map(m => `
     <div class="med-item">
       <div class="med-item-left">
-        <p>${escHtml(m.name)}${m.dose ? ' · ' + escHtml(m.dose) : ''}${parentTag(m.parent)}</p>
-        <span>${escHtml(m.date)}${m.time ? ' at ' + escHtml(m.time) : ''}${m.reason ? ' · ' + escHtml(m.reason) : ''}</span>
+        <p>${escHtml(m.name)}${m.amount ? ' · ' + escHtml(m.amount) : ''}${parentTag(m.parent)}</p>
+        <span>${escHtml(doseWhen(m))}${m.sick ? ' · logged in Sick day' : ''}${m.reason ? ' · ' + escHtml(m.reason) : ''}</span>
         ${m.notes ? `<div style="font-size:12px;color:var(--text3);margin-top:2px">${escHtml(m.notes)}</div>` : ''}
       </div>
-      <button class="item-delete" onclick="deleteMed(${m.id})"><i class="ti ti-trash"></i></button>
+      ${m.sick ? '' : `<button class="item-delete" onclick="deleteMed(${m.id})" aria-label="Delete ${escHtml(m.name)}"><i class="ti ti-trash"></i></button>`}
     </div>`).join('');
 }
 
@@ -2307,7 +2380,7 @@ function renderTimeline() {
   visits.forEach(v => allItems.push({ date:v.date, type:'doctor', icon:'🩺', text:(v.doctor||'Doctor visit') + (v.vaccines ? ' · ' + v.vaccines : ''), sub:v.type }));
   growthData.forEach(g => allItems.push({ date:g.date, type:'growth', icon:'📏', text:(g.height?g.height+'"':'') + (g.height&&g.weight?' · ':'') + (g.weight?g.weight+' lbs':''), sub:g.ageLabel||'Measurement' }));
   moods.forEach(m => allItems.push({ date:m.date, type:'mood', icon:m.emoji, text:m.note||'Mood logged', sub:m.date }));
-  meds.forEach(m => allItems.push({ date:m.date, type:'doctor', icon:'💊', text:m.name + (m.dose?' · '+m.dose:''), sub:'Medication' }));
+  allDoses().forEach(m => allItems.push({ date:m.date, type:'doctor', icon:'💊', text:m.name + (m.amount?' · '+m.amount:''), sub:'Medication' }));
   // Milestones across all bands
   ['2','3','4','5'].forEach(band => {
     const data = msData[band] || {};
@@ -2513,7 +2586,7 @@ function childContext() {
   });
 
   // Medicines, last 30 days (names and reasons only).
-  const recentMeds = meds.filter(m => daysAgo(parseLocalDate(m.date)) <= 30);
+  const recentMeds = allDoses().filter(m => daysAgo(new Date(m.end)) <= 30);
   if (recentMeds.length) lines.push('Medicine in the last 30 days: ' + [...new Set(recentMeds.map(m =>
     m.name + (m.reason ? ' for ' + clip(m.reason, 30) : '')))].slice(0, 5).join('; ') + '.');
 
@@ -3190,7 +3263,7 @@ function parseJSONReply(text) {
 
 // ── SICK DAY ──────────────────────────────────
 // One "sick day" covers an illness from start to end: temperatures, symptoms and
-// doses on one timeline, with "next dose allowed at" for each medicine.
+// doses on one timeline, with what is known about timing for each medicine.
 const SYMPTOMS = ['Cough','Runny nose','Sore throat','Ear pain','Vomiting','Diarrhea','Rash','Not drinking','Very tired','Fussy'];
 const CALL_DOCTOR_SIGNS = [
   'Temperature above 104°F more than once',
@@ -3222,11 +3295,20 @@ function endSickDay() {
   if (s) s.end = new Date().toISOString();
   setJSON('sick-days', list); renderSickDay();
 }
+// Redraws the page without wiping what is half typed, except in the part that was just logged.
+const SICK_FIELDS = { temp:['sick-temp'], symptom:['sick-symptom-other'], dose:['sick-med', 'sick-amount', 'sick-interval'] };
+function refreshSickDay(logged) {
+  const typed = Object.keys(SICK_FIELDS).filter(k => k !== logged).flatMap(k => SICK_FIELDS[k])
+    .map(id => document.getElementById(id)).filter(Boolean).map(f => [f.id, f.value]);
+  renderSickDay();
+  typed.forEach(([id, v]) => { const f = document.getElementById(id); if (f) f.value = v; });
+}
 function addSickEntry(entry) {
   const list = getSickDays(), s = list.find(x => !x.end);
   if (!s) return;
   s.entries.unshift({ at: new Date().toISOString(), parent: currentParent, ...entry });
-  setJSON('sick-days', list); renderSickDay();
+  const saved = setJSON('sick-days', list);
+  refreshSickDay(saved ? entry.kind : '');
 }
 function logTemp() {
   const v = parseFloat(document.getElementById('sick-temp').value);
@@ -3245,17 +3327,6 @@ function logDose() {
   const amount = document.getElementById('sick-amount').value.trim();
   if (!med) return;
   addSickEntry({ kind:'dose', value: med, amount, intervalHrs: hrs || null });
-}
-// For each medicine, when the next dose is allowed (last dose + the hours you set).
-function nextDoses(s) {
-  const seen = {};
-  s.entries.filter(e => e.kind === 'dose').forEach(e => {
-    const k = e.value.toLowerCase();
-    if (!seen[k]) seen[k] = e; // entries are newest first
-  });
-  return Object.values(seen).filter(e => e.intervalHrs).map(e => ({
-    med: e.value, at: new Date(new Date(e.at).getTime() + e.intervalHrs * 3600e3)
-  }));
 }
 function sickWarnings(s) {
   const temps = s.entries.filter(e => e.kind === 'temp');
@@ -3293,14 +3364,16 @@ function renderSickDay() {
     return;
   }
   const warn = sickWarnings(s);
-  const doses = nextDoses(s);
-  const now = Date.now();
+  const now = Date.now(), given = allDoses(now);
+  const timing = doseTiming(given, new Date(s.start).getTime(), now), today = given.filter(d => d.end >= now - 864e5);
   el.innerHTML = say`
     ${warn.map(w => `<div class="card ra"><p class="weekly-text"><strong>${w}</strong></p></div>`).join('')}
     <div class="card aa">
       <div class="card-head"><span class="lbl a">Sick day since ${fmtDay(s.start)}, ${fmtTime(s.start)}</span>
         <button class="refresh-btn" onclick="endSickDay()">He's better</button></div>
-      ${doses.length ? doses.map(d => `<p class="weekly-text"><i class="ti ti-pill"></i> <strong>${escHtml(d.med)}</strong>: ${d.at.getTime() <= now ? 'next dose allowed now' : 'next dose allowed at ' + fmtTime(d.at)}</p>`).join('') : '<p class="weekly-text">Log a dose to see when the next one is allowed.</p>'}
+      ${timing.length ? timing.map(d => `<p class="weekly-text" style="margin-bottom:8px"><i class="ti ti-pill"></i> <strong>${escHtml(d.name)}</strong>: ${escHtml(d.text)}</p>`).join('') : '<p class="weekly-text">Log a dose to keep track of when it was given.</p>'}
+      ${today.length ? `<div class="lbl" style="margin:12px 0 4px">Every dose in the last 24 hours</div>${today.map(d => `<p class="weekly-text">${escHtml(doseWhen(d, now))} · ${escHtml(d.name)}${d.amount ? ' (' + escHtml(d.amount) + ')' : ''}</p>`).join('')}` : ''}
+      ${timing.length ? '<p class="dad-stat-lbl" style="margin-top:8px">Only counts doses logged on this phone, in Meds or Sick day. Always check the label or ask the doctor before another dose.</p>' : ''}
     </div>
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Temperature</div>
@@ -3313,7 +3386,7 @@ function renderSickDay() {
       <div style="display:flex;gap:8px">
         <input class="form-input" id="sick-amount" placeholder="Amount given" />
         <select class="form-input" id="sick-interval" style="width:auto">
-          <option value="">Next dose in…</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
+          <option value="">Hours between doses</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
         </select>
         <button class="save-btn" onclick="logDose()">Log</button>
       </div>
@@ -3321,7 +3394,7 @@ function renderSickDay() {
     </div>
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Timeline</div>
-      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${fmtTime(e.at)} · ${e.kind === 'temp' ? '<i class="ti ti-temperature"></i> ' + escHtml(e.value) + '°F' : e.kind === 'dose' ? '<i class="ti ti-pill"></i> ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '<i class="ti ti-thermometer"></i> ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
+      ${s.entries.length ? s.entries.map(e => `<p class="weekly-text">${whenLabel(e.at, now)} · ${e.kind === 'temp' ? '<i class="ti ti-temperature"></i> ' + escHtml(e.value) + '°F' : e.kind === 'dose' ? '<i class="ti ti-pill"></i> ' + escHtml(e.value) + (e.amount ? ' (' + escHtml(e.amount) + ')' : '') : '<i class="ti ti-thermometer"></i> ' + escHtml(e.value)}${parentTag(e.parent)}</p>`).join('') : '<p class="empty-state">Nothing logged yet.</p>'}
     </div>
     ${signs}`;
 }
@@ -3404,7 +3477,7 @@ function renderVisitReport() {
     const d = (msData[band] || {})[i] || {};
     return d.flag || (!d.done && m.range && getAgeMonths() >= m.range[1]);
   });
-  const recentMeds = meds.filter(m => parseLocalDate(m.date).getTime() >= since(30));
+  const recentMeds = allDoses().filter(m => m.end >= since(30));
   const sick = getSickDays().filter(s => new Date(s.start).getTime() >= since(60));
   const recentMoods = moods.filter(m => new Date(m.date).getTime() >= since(30));
   const moodCounts = {};
@@ -3418,7 +3491,7 @@ function renderVisitReport() {
     <p class="dad-stat-lbl" style="margin-bottom:10px">Born ${BIRTH.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })} · report from ${new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })}</p>
     ${row('Latest growth', g ? `${g.height ? Number(g.height) + ' in' : ''}${g.height && g.weight ? ' · ' : ''}${g.weight ? Number(g.weight) + ' lbs' : ''} (${escHtml(g.date)})` : 'Nothing logged')}
     ${row('Milestones to discuss', flagged.length ? flagged.map(m => '• ' + escHtml(m.text)).join('<br>') : 'None flagged')}
-    ${row('Medicine, last 30 days', recentMeds.length ? recentMeds.map(m => `• ${escHtml(m.date)}: ${escHtml(m.name)}${m.dose ? ' ' + escHtml(m.dose) : ''}${m.reason ? ' (' + escHtml(m.reason) + ')' : ''}`).join('<br>') : 'None')}
+    ${row('Medicine, last 30 days', recentMeds.length ? recentMeds.map(m => `• ${m.at ? fmtDay(m.at) + (m.timed ? ', ' + fmtTime(m.at) : '') : 'Date unknown'}: ${escHtml(m.name)}${m.amount ? ' ' + escHtml(m.amount) : ''}${m.reason ? ' (' + escHtml(m.reason) + ')' : ''}`).join('<br>') : 'None')}
     ${row('Sick days, last 60 days', sick.length ? sick.map(s => {
       const temps = s.entries.filter(e => e.kind === 'temp').map(e => e.value);
       const sym = [...new Set(s.entries.filter(e => e.kind === 'symptom').map(e => e.value))];
@@ -4181,7 +4254,7 @@ function wipeEverything() {
 function startApp() {
   document.getElementById('growth-date').value = new Date().toISOString().split('T')[0];
   document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
-  document.getElementById('med-date').value = new Date().toISOString().split('T')[0];
+  fillMedNow();
   document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
   setParent(currentParent);
   renderAskIdeas();

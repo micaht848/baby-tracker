@@ -67,3 +67,43 @@ test('wording follows the child', () => {
     assert.strictEqual(wording('Sam', 'they')(he), they);
   }
 });
+
+// Doses: Meds and Sick day are read together.
+const doseCode = between('function allDoses(', 'async function addMed') + between('function parseLocalDate', '\n}\n') + '\n}\n' + between('function ymd(', 'function getJSON');
+const doses = (meds, sick, now, since = now) => new Function('meds', 'getSickDays', doseCode + '; return { allDoses, doseTiming };')(meds, () => sick);
+const NOW = new Date(2027, 0, 5, 19, 0).getTime(), H = 3600e3;
+const iso = h => new Date(NOW - h * H).toISOString();
+const day = [{ start: iso(30), end: null, entries: [] }];
+const sickDose = (value, h, intervalHrs) => ({ kind: 'dose', value, at: iso(h), intervalHrs });
+const med = (name, h) => { const d = new Date(NOW - h * H); return { id: 1, name, date: `2027-01-0${d.getDate()}`, time: `${d.getHours()}:00`, dose: '5 ml' }; };
+const timing = (meds, entries) => { const f = doses(meds, [{ ...day[0], entries }], NOW); return f.doseTiming(f.allDoses(NOW), NOW - 30 * H, NOW); };
+
+test('a dose logged in Meds counts in Sick day', () => {
+  assert.strictEqual(timing([], [sickDose('Tylenol', 5, 4)])[0].state, 'passed');
+  const [t, ...rest] = timing([med('  tylenol ', 1)], [sickDose('Tylenol', 5, 4)]);
+  assert.strictEqual(rest.length, 0);
+  assert.strictEqual(t.state, 'wait');
+  assert.match(t.text, /not before 10:00.PM\. Last dose 6:00.PM, based on the 4 hours you last set for it\./);
+});
+
+test('doubt never reads as clear to give', () => {
+  const states = (...a) => timing(...a).map(t => t.state);
+  // another name inside the hours set could be the same medicine
+  assert.deepStrictEqual(states([med("Children's Tylenol", 1)], [sickDose('Tylenol', 5, 4)]), ['check', 'check']);
+  assert.match(timing([med("Children's Tylenol", 1)], [sickDose('Tylenol', 3, 4)]).find(t => t.name === 'Tylenol').text, /count from that dose/);
+  // outside the hours set it can't change the answer
+  assert.ok(states([med('Vitamin D', 9)], [sickDose('Tylenol', 5, 4)]).includes('passed'));
+  // no hours, no time, or a time that hasn't happened yet
+  assert.deepStrictEqual(states([med('Motrin', 9)], []), ['check']);
+  assert.deepStrictEqual(states([{ ...med('Tylenol', 1), time: '' }], [sickDose('Tylenol', 9, 4)]), ['check']);
+  assert.deepStrictEqual(states([{ ...med('Tylenol', 1), date: '2027-01-06' }], [sickDose('Tylenol', 9, 4)]), ['check']);
+  assert.deepStrictEqual(states([{ ...med('Tylenol', 1), date: 'x' }], [sickDose('Tylenol', 9, 4)]), ['check']);
+});
+
+test('doses from both places are listed newest first and nothing is rewritten', () => {
+  const meds = [med('Motrin', 2)], sick = [{ ...day[0], entries: [sickDose('Tylenol', 1, 4), sickDose('Tylenol', 6, 4)] }], before = JSON.stringify([meds, sick]);
+  assert.deepStrictEqual(doses(meds, sick).allDoses(NOW).map(d => d.name), ['Tylenol', 'Motrin', 'Tylenol']);
+  assert.strictEqual(JSON.stringify([meds, sick]), before);
+});
+
+test('the app never says a dose is allowed', () => assert.doesNotMatch(html, /dose allowed/));
