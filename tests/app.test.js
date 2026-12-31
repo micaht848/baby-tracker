@@ -112,7 +112,7 @@ test('the app never says a dose is allowed', () => assert.doesNotMatch(html, /do
 function medForm(start) {
   const f = {}, el = id => f[id] || (f[id] = { value: '', textContent: '' }), saved = [], clock = { t: start };
   class D extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.t); } static now() { return clock.t; } }
-  const code = between('let medTimeEdited', '// Coming back to an open page') + between('async function addMed', 'async function deleteMed') + doseCode;
+  const code = between('let medTimeEdited', '// Coming back to an open page') + between('async function addMed', 'function deleteMed(') + doseCode;
   const api = new Function('document', 'Date', 'meds', 'getSickDays', 'setJSON', 'SUPABASE_URL', 'currentParent', 'alert', 'renderMeds',
     code.replace(/^function renderMeds\(\)[\s\S]*?^}\n/m, '') + ';return { openMeds, addMed, edit: () => { medTimeEdited = true; fillMedNow(); } };')(
     { getElementById: el }, D, saved, () => [], () => true, 'YOUR_SUPABASE_PROJECT_URL', 'dad', () => {}, () => {});
@@ -132,4 +132,12 @@ test('a changed time is kept and shown, but not reused for the next dose', async
   assert.strictEqual(f.saved[0].time, '23:30');
   f.el('med-name').value = 'Motrin'; f.el('med-time').value = '21:00'; f.edit(); f.openMeds(); await f.addMed();
   assert.strictEqual(f.saved[0].time, '21:00');
+});
+
+test('only a chosen "Not yet" past the checklist age, or a flag, goes to the doctor list', () => {
+  const f = age => new Function('getAgeMonths', between('function msAnswer', 'function msLeft') + 'return { msAnswer, msToDiscuss };')(() => age);
+  const m = { range: [18, 24, 30] }, { msAnswer, msToDiscuss } = f(31);
+  assert.deepStrictEqual([undefined, {}, { done: false, date: '2026-01-01' }, { done: true }, { done: false, ans: 'no' }, { done: true, ans: 'no' }].map(msAnswer), ['', '', '', 'yes', 'no', 'yes']);
+  assert.deepStrictEqual([undefined, { done: false }, { ans: 'unsure' }, { done: true }, { ans: 'no' }, { flag: true }].map(d => msToDiscuss(m, d)), [false, false, false, false, true, true]);
+  assert.strictEqual(f(20).msToDiscuss(m, { ans: 'no' }), false);
 });
