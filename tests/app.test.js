@@ -107,3 +107,29 @@ test('doses from both places are listed newest first and nothing is rewritten', 
 });
 
 test('the app never says a dose is allowed', () => assert.doesNotMatch(html, /dose allowed/));
+
+// The Meds form with a clock we control.
+function medForm(start) {
+  const f = {}, el = id => f[id] || (f[id] = { value: '', textContent: '' }), saved = [], clock = { t: start };
+  class D extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.t); } static now() { return clock.t; } }
+  const code = between('let medTimeEdited', '// Coming back to an open page') + between('async function addMed', 'async function deleteMed') + doseCode;
+  const api = new Function('document', 'Date', 'meds', 'getSickDays', 'setJSON', 'SUPABASE_URL', 'currentParent', 'alert', 'renderMeds',
+    code.replace(/^function renderMeds\(\)[\s\S]*?^}\n/m, '') + ';return { openMeds, addMed, edit: () => { medTimeEdited = true; fillMedNow(); } };')(
+    { getElementById: el }, D, saved, () => [], () => true, 'YOUR_SUPABASE_PROJECT_URL', 'dad', () => {}, () => {});
+  return { ...api, el, saved, at: (h, m) => { clock.t = new Date(2027, 0, 5, h, m).getTime(); } };
+}
+test('a form left open saves the time of saving', async () => {
+  const f = medForm(new Date(2027, 0, 5, 20, 5).getTime());
+  f.openMeds(); f.el('med-name').value = 'Tylenol'; f.el('med-dose').value = '5 ml';
+  f.at(22, 5); await f.addMed();
+  assert.strictEqual(f.saved[0].time, '22:05');
+});
+test('a changed time is kept and shown, but not reused for the next dose', async () => {
+  const f = medForm(new Date(2027, 0, 5, 22, 0).getTime());
+  f.openMeds(); f.el('med-time').value = '21:00'; f.edit();
+  assert.match(f.el('med-time-note').textContent, /time you set: 9:00/);
+  f.at(23, 30); f.openMeds(); f.el('med-name').value = 'Motrin'; await f.addMed();
+  assert.strictEqual(f.saved[0].time, '23:30');
+  f.el('med-name').value = 'Motrin'; f.el('med-time').value = '21:00'; f.edit(); f.openMeds(); await f.addMed();
+  assert.strictEqual(f.saved[0].time, '21:00');
+});

@@ -728,10 +728,10 @@
         <div class="lbl r" style="margin-bottom:10px">Log a medication</div>
         <div class="visit-form">
           <div class="form-row">
-            <div><div class="form-label">Date</div><input class="form-input" type="date" id="med-date" oninput="medTimeEdited=true" /></div>
-            <div><div class="form-label">Time</div><input class="form-input" type="time" id="med-time" oninput="medTimeEdited=true" /></div>
+            <div><div class="form-label">Date</div><input class="form-input" type="date" id="med-date" oninput="medTimeEdited=true;fillMedNow()" /></div>
+            <div><div class="form-label">Time</div><input class="form-input" type="time" id="med-time" oninput="medTimeEdited=true;fillMedNow()" /></div>
           </div>
-          <p class="dad-stat-lbl" style="margin:-2px 0 2px">Set to now. Change it if you gave it earlier.</p>
+          <p class="dad-stat-lbl" id="med-time-note" style="margin:-2px 0 2px"></p>
           <div><div class="form-label">Medication</div><input class="form-input" type="text" id="med-name" placeholder="e.g. Children's Tylenol" /></div>
           <div><div class="form-label">Dose</div><input class="form-input" type="text" id="med-dose" placeholder="e.g. 5ml / 160mg" /></div>
           <div><div class="form-label">Reason</div><input class="form-input" type="text" id="med-reason" placeholder="e.g. Fever 102.4°F" /></div>
@@ -1527,7 +1527,7 @@ function showTab(tab) {
   if (tab === 'thisweek') renderThisWeek();
   if (tab === 'dad') renderDadPage();
   if (tab === 'sick') renderSickDay();
-  if (tab === 'meds') { fillMedNow(); renderMeds(); }
+  if (tab === 'meds') openMeds();
   if (tab === 'vaccines') renderVaccines();
   if (tab === 'potty') renderPotty();
   if (tab === 'packing') renderPacking();
@@ -1855,17 +1855,29 @@ async function loadMeds() {
   } catch(e) { meds = JSON.parse(localStorage.getItem('meds') || '[]'); renderMeds(); }
 }
 let medTimeEdited = false;
-// Fills in today and the current time, unless a parent already changed them or started a dose.
+// Shows the current date and time until a parent changes them. If they didn't, saving uses the moment of
+// saving, so a form left open can't record a dose earlier than it was given.
 function fillMedNow() {
-  if (medTimeEdited || document.getElementById('med-dose').value.trim()) return;
-  const d = new Date();
-  document.getElementById('med-date').value = ymd(d);
-  document.getElementById('med-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const date = document.getElementById('med-date'), time = document.getElementById('med-time');
+  if (!medTimeEdited) {
+    const d = new Date();
+    date.value = ymd(d);
+    time.value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  const set = date.value ? new Date(date.value + 'T' + (time.value || '00:00')) : null;
+  document.getElementById('med-time-note').textContent = !medTimeEdited ? 'Uses the time you tap Save. Change it if you gave it earlier.'
+    : !time.value ? 'No time set. Add the time you gave it.'
+    : 'Using the time you set: ' + (set && !isNaN(set) ? whenLabel(set) : fmtClock(time.value)) + '.';
+}
+// Opening Meds with nothing typed starts fresh, so a time changed earlier isn't reused.
+function openMeds() {
+  if (!document.getElementById('med-name').value.trim() && !document.getElementById('med-dose').value.trim()) medTimeEdited = false;
+  fillMedNow(); renderMeds();
 }
 // Coming back to an open page: refresh the times so an old one can't pass for today's.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (activeTab === 'meds') { fillMedNow(); renderMeds(); }
+  if (activeTab === 'meds') openMeds();
   if (activeTab === 'sick') refreshSickDay();
 });
 
@@ -1922,6 +1934,7 @@ function doseTiming(doses, since, now = Date.now()) {
   return out;
 }
 async function addMed() {
+  fillMedNow();
   const date = document.getElementById('med-date').value;
   const time = document.getElementById('med-time').value;
   const name = document.getElementById('med-name').value.trim();
