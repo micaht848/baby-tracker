@@ -89,6 +89,8 @@ async function checkRecall(q, note = '') {
   await askLists(mine);
 }
 async function askLists(mine) {
+  mine.offline = !navigator.onLine;
+  if (mine.offline) { mine.state = 'failed'; renderRecall(); return; }
   mine.state = 'asking'; renderRecall();
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   try {
@@ -97,7 +99,7 @@ async function askLists(mine) {
     const d = await r.json();
     if (!Array.isArray(d.matches) || !Array.isArray(d.near) || !d.checked) throw new Error('odd answer');
     Object.assign(mine, { matches: d.matches, near: d.near, more: Number(d.more) || 0, checked: d.checked, state: 'done' });
-  } catch (e) { mine.state = 'failed'; }
+  } catch (e) { mine.state = 'failed'; mine.offline = e instanceof TypeError; }
   clearTimeout(timer);
   if (recallNow === mine && activeTab === 'recall') renderRecall();
 }
@@ -134,7 +136,7 @@ function renderRecall() {
   else if (a === 'none') el.innerHTML = `${note}<div class="guide-top" role="status">${q}<h2>No recall found.</h2><p>That doesn't mean it's safe. Some unsafe products never get on a list. Check the spelling too.</p></div>
       <div class="head-row"><h2>Checked just now</h2></div><div class="rows">${RECALL_LISTS.map(([, t]) => `<div class="row"><span class="row-a">${t}</span><span class="row-b">No match</span></div>`).join('')}</div>
       <button type="button" class="dark-btn wide" onclick="${r.note ? "showTab('safeguide',{arg:'toys'})" : "showTab('safe')"}">${r.note ? 'See what to look for' : 'Check another'}</button>`;
-  else el.innerHTML = `${note}<div class="guide-top" role="alert">${q}<h2>I couldn't check.</h2><p>A recall list didn't answer, so I don't know if this was recalled.</p></div>${retry}${again}
+  else el.innerHTML = `${note}<div class="guide-top" role="alert">${q}<h2>${r.offline ? "I can't check offline." : "I couldn't check."}</h2><p>${r.offline ? 'The recall check needs the internet, so I don\'t know if this was recalled.' : 'A recall list didn\'t answer, so I don\'t know if this was recalled.'}</p></div>${retry}${again}
       <div class="head-row"><h2>Or look yourself</h2></div><a class="src" href="https://www.cpsc.gov/Recalls" target="_blank" rel="noopener">CPSC: toys, cribs and more</a><br><a class="src" href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener">NHTSA: car seats</a>`;
 }
 if (typeof module !== 'undefined') module.exports = { safeGuide, SAFE_SRC, recallAnswer, recallUrl };
