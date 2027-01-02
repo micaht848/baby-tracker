@@ -320,9 +320,9 @@ function renderHome() {
   const el = document.getElementById('home-content');
   if (!el) return;
   const now = Date.now(), ev = dayEvents(), left = getTodos().filter(t => !t.done || t.done === ymd()).sort((a, b) => !!a.done - !!b.done).slice(0, 2);
-  el.innerHTML = homeBoxes(ev, now) + homeTip() +
+  el.innerHTML = movedCard() + homeBoxes(ev, now) + homeTip() +
     `<div class="head-row"><h2>Left to do today</h2><button type="button" class="link" onclick="todayTab='todo';showTab('today')">${getTodos().length ? 'See all' : 'Add one'}</button></div>` +
-    (left.length ? left.map(t => todoRow(t, 'renderHome')).join('') : '<p class="quiet">Nothing on your list.</p>') + homeRows() + backupReminderHtml();
+    (left.length ? left.map(t => todoRow(t, 'renderHome')).join('') : '<p class="quiet">Nothing on your list.</p>') + homeRows() + (homeScreenCard() || (movedCard() ? '' : backupReminderHtml()));
 }
 let homeTimer = 0;
 function startHomeClock() { clearInterval(homeTimer); homeTimer = setInterval(() => { if (document.hidden) return; if (activeTab === 'home') renderHome(); if (activeTab === 'talk' && talk.mode === 'idle' && document.activeElement?.id !== 'talk-input') renderTalk(); }, 3e4); }

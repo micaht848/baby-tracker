@@ -177,3 +177,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .recall-body { padding:0 4px 10px; font-size:17px; line-height:1.45; } .recall-body h3 { font-size:20px; margin:16px 0 6px; } .recall-body p { margin:0 0 12px; } .recall-which summary { min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .recall-note { display:flex; align-items:center; gap:8px; margin:4px 4px 12px; font-weight:600; }
 #recall-content > .wide, #safeguide-content > .wide { margin-top:10px; }
+
+/* ── Home Screen, no internet, new versions ── */
+.keep-steps { padding-left:24px; margin:0 0 12px; font-size:17px; line-height:1.45; } .keep-steps li { margin-bottom:8px; }
+.keep-hint { margin:14px 0 18px; padding:16px 18px; font-size:16px; } .keep-hint summary { font-weight:600; min-height:28px; cursor:pointer; } .keep-hint[open] summary { margin-bottom:10px; } .keep-hint .soft-btn { background:var(--pill); }
+.keep-old { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0 0 12px; padding:14px 16px; border:2px solid var(--red); border-radius:20px; line-height:1.4; } .keep-old strong { color:var(--red); font-size:18px; }

@@ -8,10 +8,13 @@
   <meta name="apple-mobile-web-app-title" content="Dad Tracker" />
   <meta name="theme-color" content="#ffffff" />
   <title>Dad Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icon-180.png" />
   <script src="./picks.js"></script> <!-- book and toy picks by age, words only -->
   <script src="./help.js"></script> <!-- Help topics, steps and their sources, words only -->
   <script src="./safe.js"></script> <!-- "Is this safe?": what to look for, and the recall check -->
   <script src="./shell.js"></script> <!-- the five tabs: Home, Talk, Help, Play, More -->
+  <script src="./keep.js"></script> <!-- opening without internet, new versions, and moving to the Home Screen -->
   <script src="./sample-children.js"></script> <!-- three made-up children to look around as; must load before anything reads localStorage -->
   <script>
 // Light by day, dark from 7 PM to 7 AM, unless this phone is set to one or the other.
@@ -981,6 +984,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div id="cover" class="section"><div id="cover-content"></div></div>
     <div id="safe" class="section"><div id="safe-content"></div></div>
     <div id="safeguide" class="section"><div id="safeguide-content"></div></div>
+    <div id="homescreen" class="section"><div id="homescreen-content"></div></div>
     <div id="recall" class="section"><div id="recall-content"></div></div>
     <div id="more" class="section"><div class="seg-slot" data-seg="more"></div><div id="more-content"></div></div>
 
@@ -1063,7 +1067,7 @@ applyLook(); // before the page draws, so it never flashes white at night
             <p class="set-note" id="backup-msg" role="status" style="margin:8px 0 0;color:var(--text)"></p>
             <div id="settings-restore"></div>
             <p class="set-note" id="storage-used"></p>
-            <p class="set-note" style="margin-top:10px"><strong>iPhone tip:</strong> Safari may clear site data after 7 days without a visit. An app added to the Home Screen is exempt, but keeps its records apart from Safari. Download a backup first, add the app to your Home Screen, open it there, and load your backup.</p>
+            <button type="button" class="save-btn" style="background:var(--bg4);color:var(--text)" onclick="showTab('homescreen')">Home Screen and no internet</button>
           </div>
         </div>
       </div>
@@ -1459,6 +1463,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div class="welcome-inner">
       <h1 class="welcome-title">About your child</h1>
       <p class="welcome-text">Just a name and a birthday. Saved on this phone. You can change it in Settings.</p>
+      <div id="setup-home"></div>
       <label class="form-label" for="child-name-input">Child's name</label>
       <input class="form-input" id="child-name-input" maxlength="30" autocomplete="off" placeholder="First name or nickname" />
       <label class="form-label" for="child-birth-input" style="margin-top:14px">Birthday</label>
@@ -1480,8 +1485,8 @@ applyLook(); // before the page draws, so it never flashes white at night
       <button type="button" class="save-btn welcome-go" id="setup-start-btn" onclick="saveChild('child')">Start</button>
       <button type="button" class="welcome-skip setup-sos" onclick="showTab('emergency')">Emergency numbers</button>
       <button type="button" class="welcome-skip" id="setup-skip-btn" onclick="skipChildSetup()">Skip for now</button>
-      <label class="welcome-skip" style="text-align:center;cursor:pointer;font-size:14px;font-weight:500;margin-top:0">Restore from a backup instead<input type="file" accept="application/json,.json" style="display:none" onchange="pickBackup(this)" /></label>
-      <div id="setup-restore"></div>
+      <label class="welcome-skip" style="text-align:center;cursor:pointer;font-size:14px;font-weight:500;margin-top:0">Restore from a backup instead<input type="file" id="setup-restore-file" accept="application/json,.json" style="display:none" onchange="pickBackup(this)" /></label>
+      <div id="setup-restore" role="status"></div>
     </div>
   </div>
   <div class="sheet-wrap" id="log-sheet-wrap" hidden onclick="if(event.target===this)closeSheet()">
@@ -1494,7 +1499,8 @@ applyLook(); // before the page draws, so it never flashes white at night
       <div class="sheet-foot" id="log-sheet-foot" hidden></div>
     </div>
   </div>
-  <div class="undo-note" id="undo-note" role="status" aria-live="polite" hidden><span id="undo-text"></span><button class="side-btn" onclick="runUndo()">Undo</button></div>
+  <div class="undo-note" id="new-note" role="status" hidden><span>Dad Tracker has an update.</span><button type="button" class="side-btn" onclick="loadNewer()">Load it</button></div>
+<div class="undo-note" id="undo-note" role="status" aria-live="polite" hidden><span id="undo-text"></span><button class="side-btn" onclick="runUndo()">Undo</button></div>
 <div class="full-note" id="full-note" role="alert" aria-live="assertive" hidden>
     <p><strong>That didn't save.</strong> The app is out of room on this phone. Download a backup in Settings, then delete some old photos in Journal.</p>
     <button class="ms-tool-btn" onclick="document.getElementById('full-note').hidden=true">OK</button>
@@ -2130,7 +2136,7 @@ function setAgeBand(band, silent) {
 // The name at the top of each page. The five tabs themselves are in shell.js.
 const PAGE_NAMES = {
   today:'Today', thisweek:'This week', dad:'How you are doing', milestones:'Milestones', growth:'Growth', doctor:'Doctor visits', meds:'Medicine', sick:'Sick day',
-  vaccines:'Shots', potty:'Potty', packing:'Packing', timeline:say('His story'), journal:'Memories', mood:say('His mood'), emergency:'Emergency', meals:'Food', bedtime:'Bedtime', calendar:'Calendar', chat:'Ask', safe:'Is this safe?'
+  vaccines:'Shots', potty:'Potty', packing:'Packing', timeline:say('His story'), journal:'Memories', mood:say('His mood'), emergency:'Emergency', meals:'Food', bedtime:'Bedtime', calendar:'Calendar', chat:'Ask', safe:'Is this safe?', homescreen:'Home Screen'
 };
 function tabLabel(id) { return PAGE_NAMES[id] || ''; }
 
@@ -2866,6 +2872,7 @@ function showTab(tab, opts) {
   if (tab === 'safe') renderSafe();
   if (tab === 'safeguide') { safeAll = false; renderSafeGuide(); }
   if (tab === 'recall') renderRecall();
+  if (tab === 'homescreen') renderHomeScreen();
   if (tab === 'more') renderMore();
   if (tab === 'settings') {
     document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
@@ -5220,32 +5227,24 @@ function backupReminderHtml() {
     </span>
   </div>`;
 }
-function afterBackupDownloaded() {
+function backupNote(txt) { for (const id of ['backup-msg', 'records-backup-msg', 'homescreen-msg']) { const el = document.getElementById(id); if (el) el.textContent = txt; } }
+function afterBackupDownloaded(shared) {
   store('last-backup', new Date().toISOString());
   updateBackupStatusUi();
-  const txt = 'Backup downloaded. Check that you can find the file.';
-  const msg = document.getElementById('backup-msg');
-  if (msg) msg.textContent = txt;
-  const rmsg = document.getElementById('records-backup-msg');
-  if (rmsg) rmsg.textContent = txt;
+  const txt = (shared ? 'Backup saved.' : 'Backup downloaded.') + ' Check that you can find the file.';
+  backupNote(txt);
   if (activeTab === 'thisweek') renderThisWeek();
   if (activeTab === 'home') renderHome();
+  return txt;
 }
-function triggerBackupFromRecords() {
-  downloadBackup();
-  afterBackupDownloaded();
-}
+function triggerBackupFromRecords() { downloadBackup(); }
 async function pickBackupFromRecords(input) {
   await pickBackup(input);
   const src = document.getElementById('settings-restore');
   const dst = document.getElementById('records-restore');
   if (src && dst) dst.innerHTML = src.innerHTML;
 }
-function triggerBackupFromReminder() {
-  downloadBackup();
-  afterBackupDownloaded();
-  showUndo('Backup downloaded. Check that you can find the file.', null);
-}
+function triggerBackupFromReminder() { downloadBackup(txt => showUndo(txt, null)); }
 function snoozeBackupReminder() {
   store('backup-later', String(Date.now() + 7 * 864e5));
   renderThisWeek(); redrawDay();
@@ -5260,8 +5259,6 @@ function updateBackupStatusUi() {
   }
 }
 document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('settings-download-backup');
-  if (btn) btn.addEventListener('click', afterBackupDownloaded);
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
   }
@@ -5642,6 +5639,7 @@ function aiAllowed() {
 function aiProblem(e, fallback) { return (e && e.forParent) || fallback; }
 function stopAi(forParent) { return Object.assign(new Error(forParent), { forParent }); }
 async function askClaude(content, maxTokens) {
+  if (!navigator.onLine) throw stopAi("You're offline, and the AI needs the internet. You can still log things and read Help.");
   if (!await aiAllowed()) throw stopAi('AI is off. You can turn it on in Settings.');
   const used = getJSON('ai-used', {}), n = used.day === ymd() ? used.n : 0;
   if (n >= AI_DAILY_LIMIT) throw stopAi("That's the AI limit for today. It resets tomorrow.");
@@ -5649,7 +5647,7 @@ async function askClaude(content, maxTokens) {
   const res = await fetch('/api/ai', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ max_tokens: maxTokens || 1500, messages:[{ role:'user', content: typeof content === 'function' ? content() : content }] })
-  });
+  }).catch(() => { throw stopAi("Couldn't reach the AI. Check your internet and try again. Anything you logged is still saved."); });
   if (res.status === 429) throw stopAi('Too many AI requests at once. Wait a few minutes.');
   const data = await res.json();
   if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
@@ -6787,6 +6785,7 @@ function showChildSetup() {
   document.getElementById('child-birth-input').value = setupDraft.birth || '';
   document.getElementById('child-doctor-input').value = setupDraft.doctor || '';
   document.getElementById('child-setup').hidden = false;
+  setupHomeHint();
   updateCmdBar();
 }
 
@@ -6819,19 +6818,28 @@ function finishWelcome(skip) {
 
 // ── BACKUP ────────────────────────────────────
 // Saves everything this app keeps in the browser to a JSON file.
-function downloadBackup() {
+// The Home Screen app on an iPhone can't be counted on to download a file, so it opens the Share sheet (Save to Files).
+function downloadBackup(say = () => {}) {
   const raw = {};
   for (const k of Object.keys(localStorage)) raw[k] = localStorage.getItem(k);
   const backup = { app: 'dad-tracker', version: 2, exportedAt: new Date().toISOString(), raw };
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }), name = 'dad-tracker-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  const file = onIphone() && onHomeScreen() && navigator.canShare ? new File([blob], name, { type: 'application/json' }) : null;
+  if (file && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] }).then(() => say(afterBackupDownloaded(true)), e => {
+      const txt = e && e.name === 'AbortError' ? 'No backup was saved.' : "That didn't work. Try again, and pick Save to Files."; backupNote(txt); say(txt);
+    });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'dad-tracker-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  say(afterBackupDownloaded());
 }
 
 // Loads a backup file, from this version (raw) or an older one (data).
@@ -6854,16 +6862,17 @@ function readBackup(text) {
 async function pickBackup(input) {
   const file = input.files[0]; input.value = '';
   if (!file) return;
-  const box = document.getElementById(document.getElementById('child-setup').hidden ? 'settings-restore' : 'setup-restore');
+  const box = document.getElementById(document.getElementById('child-setup').hidden ? (activeTab === 'homescreen' ? 'homescreen-restore' : 'settings-restore') : 'setup-restore');
   try {
     backupToLoad = readBackup(await file.text());
     const at = new Date(backupToLoad.at);
-    box.innerHTML = `<p class="set-note" style="margin:12px 0 8px">Backup from ${isNaN(at) ? 'an unknown date' : fmtDay(at) + ', ' + at.getFullYear()}. Loading it replaces everything in the app on this phone.</p>
+    box.innerHTML = `<p class="set-note" style="margin:12px 0 8px">Backup from ${isNaN(at) ? 'an unknown date' : fmtDay(at) + ', ' + at.getFullYear()}. Loading it replaces everything in the app on this phone.</p>${countRows(recordCounts(k => backupToLoad.out[k]))}
       <button class="save-btn" style="margin-top:0" onclick="loadBackup()">Replace with this backup</button>`;
   } catch (e) {
     backupToLoad = null;
     box.innerHTML = '<p class="set-note" style="margin-top:12px">That file isn\'t a backup from this app. Nothing was changed.</p>';
   }
+  box.scrollIntoView({ block: 'center' }); // the button that opened this can be at the other end of the page
 }
 function loadBackup() {
   if (!backupToLoad) return;
@@ -6872,9 +6881,11 @@ function loadBackup() {
   const put = all => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); };
   try { put(backupToLoad.out); }
   catch (e) { put(before); showFull(); return; }
+  for (const k of ['moved-home', 'hs-later']) localStorage.removeItem(k); // about the place the backup came from, not this one
   // Child details typed in on this phone fill any gap in an older backup.
   for (const k of ['child-name', 'child-birth', 'child-pronoun']) if (!localStorage.getItem(k) && before[k]) setChild(k, before[k]);
   sessionStorage.clear();
+  if (onHomeScreen()) history.replaceState(null, '', '#homescreen'); // shows what came over, to compare with Safari
   location.reload();
 }
 let wipeReady = false;
@@ -6921,6 +6932,7 @@ window.addEventListener('hashchange', () => { if (!isSetupIncomplete()) routeFro
 window.addEventListener('resize', syncCmdBarHeight);
 document.querySelectorAll('.tab-ico').forEach(x => { x.innerHTML = svg(x.dataset.ico); });
 syncCmdBarHeight();
+startKeeping();
 if (!isSetupIncomplete()) { startApp(); routeFromHash(); }
 else showChildSetup();
 </script>
