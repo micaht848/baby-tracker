@@ -99,6 +99,7 @@ class Item9RecordsTests(unittest.TestCase):
             # Wipe everything, reload, restore via Records page after skipping setup
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
+            page.locator("#setup-other-btn").click()
             page.locator("#setup-skip-btn").click()
             page.wait_for_function("() => document.getElementById('child-setup').hidden")
             page.locator('button.group-btn[data-group="child"]').click()

@@ -46,9 +46,14 @@ class Item8FirstRunTests(unittest.TestCase):
             self.assertEqual(scroll["h"], 0)
             self.assertLess(page.locator("#setup-start-btn").bounding_box()["y"], 620)
 
-            # Fill name and age 4, click Start
+            # Only a name and a birthday are asked
+            self.assertEqual(page.locator("#child-setup input:visible, #child-setup select:visible").count(), 2)
+            page.locator("#setup-start-btn").click()
+            self.assertEqual(page.locator("#child-error").inner_text(), "Add a name or nickname.")
             page.locator("#child-name-input").fill("Leo")
-            page.locator("#child-age-input").select_option("4")
+            page.locator("#setup-start-btn").click()
+            self.assertEqual(page.locator("#child-error").inner_text(), "Add a birthday.")
+            page.locator("#child-birth-input").fill(page.evaluate("() => `${new Date().getFullYear() - 5}-${new Date().getMonth() ? '12-31' : '01-31'}`"))
             page.locator("#setup-start-btn").click()
             page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
@@ -64,8 +69,16 @@ class Item8FirstRunTests(unittest.TestCase):
             stored = page.evaluate("() => ({ name: localStorage.getItem('child-name'), birth: localStorage.getItem('child-birth'), pronoun: localStorage.getItem('child-pronoun'), done: localStorage.getItem('setup-done') })")
             self.assertEqual(stored["name"], "Leo")
             self.assertRegex(stored["birth"], r"^\d{4}-\d{2}-\d{2}$")
-            self.assertEqual(stored["pronoun"], "they")
+            self.assertIsNone(stored["pronoun"])
             self.assertEqual(stored["done"], "1")
+
+            # Home asks he, she or they once, and the answer sticks
+            page.evaluate("() => showTab('home')")
+            self.assertIn("Say he, she or they for Leo?", page.locator("#home-content .tip").inner_text())
+            page.locator("#home-content .tip button", has_text="He").first.click()
+            page.wait_for_function("() => typeof PRONOUN !== 'undefined' && PRONOUN === 'he' && typeof NUDGES !== 'undefined' && NUDGES.length > 0")
+            self.assertNotIn("Say he, she or they", page.locator("#home-content").inner_text())
+            self.assertIn("He just ate", page.locator("#home-content").inner_text())
             self.assertEqual(errors, [])
         finally:
             page.close()
@@ -85,7 +98,7 @@ class Item8FirstRunTests(unittest.TestCase):
 
             # Type partial draft without starting
             page.locator("#child-name-input").fill("Maya")
-            page.locator("#child-age-input").select_option("3")
+            page.locator("#child-birth-input").fill("2024-03-05")
 
             # Zero storage written before Start or Skip
             self.assertEqual(page.evaluate("() => localStorage.length"), 0)
@@ -98,7 +111,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#head-back").click()
             self.assertTrue(page.locator("#child-setup").is_visible())
             self.assertEqual(page.locator("#child-name-input").input_value(), "Maya")
-            self.assertEqual(page.locator("#child-age-input").input_value(), "3")
+            self.assertEqual(page.locator("#child-birth-input").input_value(), "2024-03-05")
             self.assertEqual(page.evaluate("() => localStorage.length"), 0)
             self.assertEqual(page.evaluate("() => sessionStorage.length"), 0)
             self.assertEqual(errors, [])
@@ -111,6 +124,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.goto(self.server.url + "/", wait_until="domcontentloaded")
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
+            page.locator("#setup-other-btn").click()
             page.locator("#setup-skip-btn").click()
             page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
@@ -208,6 +222,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
             self.assertTrue(page.locator("#child-setup").is_visible())
+            page.locator("#setup-other-btn").click()
             page.locator('#child-setup input[type="file"][onchange="pickBackup(this)"]').set_input_files({
                 "name": "backup.json",
                 "mimeType": "application/json",
@@ -236,27 +251,23 @@ class Item8FirstRunTests(unittest.TestCase):
               };
               return {
                 nameField: labelFor('child-name-input'),
-                ageField: labelFor('child-age-input'),
+                birthField: labelFor('child-birth-input'),
                 startBtn: document.getElementById('setup-start-btn').textContent.trim(),
-                skipBtn: document.getElementById('setup-skip-btn').textContent.trim(),
+                skipBtn: document.querySelector('#setup-skip-btn .row-a').firstChild.textContent.trim(),
               };
             }""")
             self.assertTrue(names["nameField"])
-            self.assertTrue(names["ageField"])
+            self.assertTrue(names["birthField"])
             self.assertEqual(names["startBtn"], "Start")
             self.assertEqual(names["skipBtn"], "Skip for now")
 
-            # Keyboard-only completion: focus name -> type -> Tab to age -> select -> Tab to Start -> Enter
+            # Keyboard-only completion: focus name -> type -> Tab to birthday -> type -> Start -> Enter
             page.locator("#child-name-input").focus()
             page.keyboard.type("Owen")
             page.keyboard.press("Tab")
             self.assertEqual(page.evaluate("() => document.activeElement.id"), "child-birth-input")
-            page.locator("#child-age-input").focus()
-            page.locator("#child-age-input").select_option("3")
-            page.keyboard.press("Tab")
-            self.assertEqual(page.evaluate("() => document.activeElement.id"), "child-pronoun-input")
-            page.keyboard.press("Tab")
-            self.assertEqual(page.evaluate("() => document.activeElement.id"), "setup-start-btn")
+            page.locator("#child-birth-input").fill("2024-03-05")
+            page.locator("#setup-start-btn").focus()
             page.keyboard.press("Enter")
             page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             self.assertEqual(page.locator("#page-title").inner_text().strip(), "Owen")
@@ -271,9 +282,12 @@ class Item8FirstRunTests(unittest.TestCase):
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
             page.locator("#child-name-input").fill("Leo")
-            page.locator("#child-age-input").select_option("3")
+            page.locator("#child-birth-input").fill(page.evaluate("() => { const d = new Date(); return ymd(new Date(d.getFullYear() - 3, d.getMonth(), Math.min(d.getDate(), 28))); }"))
             page.locator("#setup-start-btn").click()
             page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
+            # Setup used to offer an age instead of a birthday; phones set up that way keep working.
+            page.evaluate("() => localStorage.setItem('child-birth-approx', '1')")
+            page.reload(wait_until="domcontentloaded")
 
             self.assertEqual(page.evaluate("() => localStorage.getItem('child-birth-approx')"), "1")
             self.assertEqual(page.locator("#exact-age").inner_text().strip(), "About 3 years old")
@@ -301,6 +315,7 @@ class Item8FirstRunTests(unittest.TestCase):
             backup = json.dumps({"app": "dad-tracker", "version": 2, "exportedAt": "2026-12-31T12:00:00.000Z", "raw": raw})
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
+            page.locator("#setup-other-btn").click()
             page.locator('#child-setup input[type="file"][onchange="pickBackup(this)"]').set_input_files({
                 "name": "backup.json", "mimeType": "application/json", "buffer": backup.encode("utf-8"),
             })

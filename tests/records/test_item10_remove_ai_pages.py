@@ -106,6 +106,7 @@ class Item10RemoveAiPagesTests(unittest.TestCase):
 
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
+            page.locator("#setup-other-btn").click()
             page.locator('#child-setup input[type="file"][onchange="pickBackup(this)"]').set_input_files({
                 "name": "old-ai-backup.json",
                 "mimeType": "application/json",
