@@ -65,6 +65,13 @@ class LabelPhotoTests(unittest.TestCase):
         page.click("text=Yes, this matches the bottle")
         self.assertEqual(page.evaluate("getMedLabels().length"), 0)
 
+    def test_scanned_medicine_is_checked_against_saved_allergies(self):
+        page = self.open_sheet()
+        page.evaluate("localStorage.setItem('meal-prefs', JSON.stringify({ allergies: 'penicillin' }))")
+        self.snap(page, RX.replace("PREDNISOLONE 15", "AMOXICILLIN 400"))
+        self.assertEqual(page.input_value("#med-name"), "Amoxicillin")
+        self.assertIn("allerg", page.inner_text("#med-info .med-warn.stop").lower())
+
     def test_unreadable_photo_changes_nothing_and_typing_still_works(self):
         page = self.open_sheet()
         self.snap(page, "&nbsp;")

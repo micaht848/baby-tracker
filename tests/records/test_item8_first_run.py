@@ -49,7 +49,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#child-name-input").fill("Leo")
             page.locator("#child-age-input").select_option("4")
             page.locator("#setup-start-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
             # No second welcome popup
@@ -110,7 +110,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
             page.locator("#setup-skip-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
             # All command bar actions unlocked
@@ -209,7 +209,7 @@ class Item8FirstRunTests(unittest.TestCase):
                 "buffer": backup.encode("utf-8"),
             })
             page.locator("#setup-restore button.save-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             self.assertEqual(page.locator("#page-title").inner_text().strip(), "Eli")
             self.assertEqual(page.evaluate("() => meds.length"), 1)
             self.assertEqual(errors, [])
@@ -250,7 +250,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.keyboard.press("Tab")
             self.assertEqual(page.evaluate("() => document.activeElement.id"), "setup-start-btn")
             page.keyboard.press("Enter")
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             self.assertEqual(page.locator("#page-title").inner_text().strip(), "Owen")
             self.assertEqual(errors, [])
         finally:
@@ -265,7 +265,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#child-name-input").fill("Leo")
             page.locator("#child-age-input").select_option("3")
             page.locator("#setup-start-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
 
             self.assertEqual(page.evaluate("() => localStorage.getItem('child-birth-approx')"), "1")
             self.assertEqual(page.locator("#exact-age").inner_text().strip(), "About 3 years old")
@@ -297,7 +297,7 @@ class Item8FirstRunTests(unittest.TestCase):
                 "name": "backup.json", "mimeType": "application/json", "buffer": backup.encode("utf-8"),
             })
             page.locator("#setup-restore button.save-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             page.evaluate("() => { showTab('doctor'); renderVisitReport(); }")
             rep2 = page.locator("#visit-report-body").inner_text()
             self.assertNotIn("Born ", rep2)
@@ -308,7 +308,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#set-row-child").click()
             page.locator("#settings-birth-input").fill("2023-05-15")
             page.locator("#set-body-child button.save-btn").click()
-            page.wait_for_function("() => document.getElementById('child-setup').hidden")
+            page.wait_for_function("() => document.getElementById('child-setup')?.hidden")
             self.assertIsNone(page.evaluate("() => localStorage.getItem('child-birth-approx')"))
             page.evaluate("() => { showTab('doctor'); renderVisitReport(); }")
             self.assertIn("Born May 15, 2023", page.locator("#visit-report-body").inner_text())
