@@ -6,6 +6,8 @@ const HELP_SRC = {
   eat: ['AAP: how often and how much', AAP_SITE + 'ages-stages/baby/feeding-nutrition/pages/How-Often-and-How-Much-Should-Your-Baby-Eat.aspx'],
   calm: ['AAP: calming a fussy baby', AAP_SITE + 'ages-stages/baby/crying-colic/Pages/Calming-A-Fussy-Baby.aspx'],
   cry3: ['AAP: crying, 3 months and older', AAP_SYMPTOM + 'Crying+Child+-+3+Months+and+Older'],
+  newborn: ['AAP: newborn illness', AAP_SYMPTOM + 'Newborn+Illness+-+How+to+Recognize'],
+  er: ['AAP: urgent care, ER or pediatrician', AAP_SITE + 'family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx'],
   fever: ['AAP: fever, when to call', AAP_SITE + 'health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx'],
   feverS: ['AAP: fever', AAP_SYMPTOM + 'Fever'],
   sleep: ['AAP: safe sleep', AAP_SITE + 'ages-stages/baby/sleep/Pages/a-parents-guide-to-safe-sleep.aspx'],
@@ -62,11 +64,26 @@ const HELP_SRC = {
 // Which set of help fits. "mo" is his age in months; with no birthday saved the app uses the toddler set.
 function helpAge(mo) { return mo == null ? 'toddler' : mo < 6 ? 'newborn' : mo < 12 ? 'infant' : mo < 48 ? 'toddler' : 'big'; }
 
+// The answers to "How old is he?", asked only when no birthday is saved. Each stands for its youngest age, so the advice
+// is the more careful one: [words on the button, months].
+const HELP_ASK_AGE = [['Under 3 months', 0], ['3 to 5 months', 3], ['6 to 11 months', 6], ['1 to 3 years', 12], ['4 or older', 48]];
+// An age said out loud: "my 3 week old", "she's 10 months old", "a newborn". Months, or null.
+function saidAge(text) {
+  const x = String(text || '').toLowerCase(), words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11 };
+  if (/\bnew ?born\b/.test(x)) return 0;
+  const a = x.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[ -]?(day|week|wk|month|mo|year|yr)s?[ -]old\b/);
+  if (!a) return null;
+  const n = words[a[1]] || Number(a[1]), u = a[2][0];
+  return u === 'd' ? Math.floor(n / 30.5) : u === 'w' ? Math.floor(n / 4.35) : u === 'm' ? n : n * 12;
+}
+
 // ── TOPICS ────────────────────────────────────
 // Eight areas at each age: [name, picture, topics]. A topic is [guide, words on the button, what finds it when typed].
 // A guide name on its own means the area opens that guide straight away.
-const HURT_BABY = ['Hurt', 'hurt', [['fell', 'Fell or hit his head', /\bfell(?! a)|\bfall(?!s? a)|\bhead|dropped|bump/], ['choke', 'Choking', /chok|gag/], ['cut', 'Cut or bleeding', /\bcut\b|bleed|blood|scrape/], ['burn', 'Burned himself', /burn|scald/], ['toomuch', 'Swallowed something', /swallow|poison|pill|chemical|battery/], ['sos', "Can't breathe, blue or limp", /breath|blue|seiz|emergency|911|limp/]]];
+const HURT_BABY = ['Hurt', 'hurt', [['fell', 'Fell or hit his head', /\bfell(?! a)|\bfall(?!s? a)|\bhead|dropped|bump|\b(rolled|slid|slipped|tumbled|came|went) (right )?(off|out of)\b(?! (the )?(to|asleep))|\b(slipped|tumbled)\b/], ['choke', 'Choking', /chok|gag/], ['cut', 'Cut or bleeding', /^(?!.*(diaper|poo|pee\b|stool|spit|vomit)).*(\bcut\b|bleed|blood|scrape)/], ['burn', 'Burned himself', /burn|scald/], ['toomuch', 'Swallowed something', /swallow|poison|pill|chemical|battery/], ['sos', "Can't breathe, blue or limp", /breath|blue|seiz|emergency|911|limp/]]];
 const HURT_KID = ['Hurt', 'hurt', HURT_BABY[2].map(t => t[0] === 'fell' ? ['fellT', t[1], t[2]] : t[0] === 'choke' ? ['chokeT', t[1], t[2]] : t)];
+// "He ate nothing", "he skipped his bottle", "hasn't eaten in 6 hours".
+const NOT_EATING = /(won'?t|not|doesn'?t|didn'?t|hasn'?t|haven'?t|isn'?t|stopped|barely|hardly|never)( \w+)? (eat|ate|feed|fed|nurs|drink|drank|drunk|take|took)|\b(ate|drank|eaten) (almost |basically )?(nothing|none)|(skipp|spit|spat|push)\w*( out| away)? (his |her |their |a |the )?(bottle|feed|milk|meal)|refus|latch|not hungry|picky/;
 const ME_BABY = ['Me', 'me', [['c4', 'I need a break', /break|tired|exhaust|can'?t (do|take)|angry|mad|shake/], ['talk', 'I feel really down', /sad|down|depress|alone|anxi|hopeless|hurt/], ['tab:play', 'What do I do with him?', /bored|play|what do i do|toy|book|tummy time/], ['sheet:handoff', 'My turn is over', /hand ?over|hand ?off|turn is over|mom|babysit/]]];
 const ME_KID = ['Me', 'me', ME_BABY[2].map(t => t[0] === 'c4' ? ['brk', t[1], t[2]] : t[0] === 'talk' ? ['talk2', t[1], t[2]] : t)];
 // Potty problems, in the order the Potty page shows them.
@@ -81,18 +98,18 @@ const POTTY_TROUBLE = [
 const HELP_AREAS = {
   newborn: [
     ['Crying', 'cry', 'c1'],
-    ['Eating', 'feed', [['no', "Won't eat", /(won'?t|not|doesn'?t) (eat|feed|take)|refus|latch|not hungry/], ['eat', 'How much should he eat?', /how (much|often).*(eat|feed|milk|ounce)|enough|milk|bottle|formula|hungry/], ['spit', 'Spitting up', /spit|reflux/], ['burp', 'Burping', /burp/], ['hic', 'Hiccups', /hiccup/], ['gas', 'Gassy', /gas|fart|bloat|tummy|belly (ache|hurt)/]]],
+    ['Eating', 'feed', [['no', "Won't eat", NOT_EATING], ['eat', 'How much should he eat?', /how (much|often).*(eat|feed|milk|ounce)|enough|milk|bottle|formula|hungry/], ['spit', 'Spitting up', /spit|reflux/], ['burp', 'Burping', /burp/], ['hic', 'Hiccups', /hiccup/], ['gas', 'Gassy', /gas|fart|bloat|tummy|belly (ache|hurt)/]]],
     ['Sleep', 'sleep', [['s1', "Won't sleep", /(won'?t|not|can'?t) (go to )?(sleep|settle|nap)|settle|bedtime/], ['wake', 'Wakes up a lot', /wak(es|ing)|up all night/], ['safe', 'Is he sleeping safely?', /safe|crib|bassinet|swaddl|side|stomach|co-?sleep|our bed|blanket|sleep/]]],
-    ['Diapers', 'diaper', [['poopc', 'Odd-looking poop', /green|color|colour|poo|stool|diarrhea/], ['nopoop', "Hasn't pooped", /constip|strain|grunt|(no|hasn'?t|not|can'?t|won'?t).*poop/], ['rash', 'Diaper rash', /rash|red (bottom|butt)|sore/], ['wet', 'Not many wet diapers', /(dry|few|no|not).*(wet|pee|diaper)|dehydrat|\bpee/]]],
+    ['Diapers', 'diaper', [['poopc', 'Odd-looking poop', /green|color|colour|poo|stool|diarrhea|blood.*diaper|diaper.*blood/], ['nopoop', "Hasn't pooped", /constip|strain|grunt|(no|hasn'?t|not|can'?t|won'?t).*poop/], ['rash', 'Diaper rash', /rash|red (bottom|butt)|sore/], ['wet', 'Not many wet diapers', /(dry|few|no|not).*(wet|pee|diaper)|dehydrat|\bpee/]]],
     ['Sick', 'hot', [['f1', 'Feels hot', /fever|\bhot\b|temperature|\bsick\b/], ['stuffy', 'Stuffy nose', /stuff|snot|nose|congest|\bcold\b|sneez/], ['cough', 'Coughing', /cough/], ['vomit', 'Throwing up', /throw|vomit|threw|puk/], ['yellow', 'Yellow skin or eyes', /yellow|jaundice/]]],
     ['Skin and bath', 'bath', [['cord', 'Belly button', /cord|belly button|umbilic|navel/], ['bath', 'Giving a bath', /bath|wash|soap/], ['bumps', 'Rash on his face or body', /rash|acne|pimple|bumps|spots|blotch/], ['rash', 'Diaper rash', /^$/], ['yellow', 'Yellow skin or eyes', /^$/]]],
     HURT_BABY, ME_BABY
   ],
   infant: [
     ['Crying', 'cry', 'c1'],
-    ['Eating', 'plate', [['eat', 'How much should he eat?', /how (much|often).*(eat|feed|milk)|meals?\b|milk|bottle|formula|hungry/], ['finger', 'Finger foods', /finger food|solid|choke on|grape|peanut/], ['no', "Won't eat", /(won'?t|not|doesn'?t) (eat|feed|take)|refus|picky/], ['cup', 'Using a cup', /\bcup\b|sippy|bottle/]]],
+    ['Eating', 'plate', [['eat', 'How much should he eat?', /how (much|often).*(eat|feed|milk)|meals?\b|milk|bottle|formula|hungry/], ['finger', 'Finger foods', /finger food|solid|choke on|grape|peanut/], ['no', "Won't eat", NOT_EATING], ['cup', 'Using a cup', /\bcup\b|sippy|bottle/]]],
     ['Sleep', 'sleep', [['s1', "Won't go to sleep", /(won'?t|not|can'?t) (go to )?(sleep|settle|nap)|bedtime|sleep/], ['wake', 'Wakes up at night', /wak(es|ing)|up all night/], ['safe', 'Is he sleeping safely?', /safe|crib|blanket|our bed|sleep/]]],
-    ['Diapers', 'diaper', [['rash', 'Diaper rash', /rash|red (bottom|butt)|sore/], ['nopoop', "Hasn't pooped", /constip|strain|grunt|(no|hasn'?t|not|can'?t|won'?t).*poop/], ['poopc', 'Odd-looking poop', /green|color|colour|poo|stool|diarrhea/], ['wet', 'Not many wet diapers', /(dry|few|no|not).*(wet|pee|diaper)|dehydrat|\bpee/]]],
+    ['Diapers', 'diaper', [['rash', 'Diaper rash', /rash|red (bottom|butt)|sore/], ['nopoop', "Hasn't pooped", /constip|strain|grunt|(no|hasn'?t|not|can'?t|won'?t).*poop/], ['poopc', 'Odd-looking poop', /green|color|colour|poo|stool|diarrhea|blood.*diaper|diaper.*blood/], ['wet', 'Not many wet diapers', /(dry|few|no|not).*(wet|pee|diaper)|dehydrat|\bpee/]]],
     ['Sick', 'hot', [['f1', 'Feels hot', /fever|\bhot\b|temperature|\bsick\b/], ['stuffy', 'Stuffy nose', /stuff|snot|nose|congest|\bcold\b|sneez/], ['cough', 'Coughing', /cough/], ['vomit', 'Throwing up', /throw|vomit|threw|puk|spit/], ['teethT', 'Teething', /teeth|tooth|\bgums?\b/], ['rashT', 'Rash', /rash|spots|itch|hives/], ['ear', 'Ear hurts', /\bears?\b/]]],
     ['Clingy', 'heart', 'sep'], HURT_BABY, ME_BABY
   ],
@@ -100,7 +117,7 @@ const HELP_AREAS = {
     ['Meltdown', 'cry', 'm1'],
     ['Eating', 'plate', [['picky', "Won't eat", /\beat|picky|refus|vegetable|food/], ['tab:meals', "What's for dinner?", /dinner|hungry|\bmeal|lunch/]]],
     ['Sleep', 'sleep', [['bed', "Won't sleep", /sleep|bed|nap|wak/]]],
-    ['Potty', 'potty', [...POTTY_TROUBLE, ['ptips', 'Potty tips and tricks', /(potty|toilet).*(tip|trick|train|start)|(tip|trick|train|start).*(potty|toilet)/], ['acc', 'Potty accidents', /accident|potty|toilet|pee|wet/], ['constipT', "Can't poop", /constip|strain|poop|stool/], ['rash', 'Diaper rash', /diaper|red (bottom|butt)/]]],
+    ['Potty', 'potty', [...POTTY_TROUBLE, ['ptips', 'Potty tips and tricks', /(potty|toilet).*(tip|trick|train|start)|(tip|trick|train|start).*(potty|toilet)/], ['acc', 'Potty accidents', /accident|potty|toilet|pee|wet/], ['constipT', "Can't poop", /blood.*diaper|diaper.*blood|constip|strain|poop|stool/], ['rash', 'Diaper rash', /diaper|red (bottom|butt)/]]],
     ['Sick', 'hot', [['t1', 'Feels hot', /fever|\bhot\b|temperature|sick/], ['coughT', 'Cough or stuffy nose', /cough|stuff|nose|cold|snot/], ['vomitT', 'Throwing up', /throw|vomit|threw|puk/], ['rashT', 'Rash', /rash|spots|itch|hives/], ['ear', 'Ear hurts', /\bears?\b/], ['teethT', 'Teething', /teeth|tooth|gum/]]],
     ['Hits or bites', 'hit', 'hitting'], HURT_KID, ME_KID
   ],
@@ -110,23 +127,24 @@ const HELP_AREAS = {
     ['Eating', 'plate', [['picky', "Won't eat", /\beat|picky|refus|vegetable|food/], ['tab:meals', "What's for dinner?", /dinner|hungry|\bmeal|lunch/]]],
     ['Sleep', 'sleep', [['bed', "Won't go to bed", /sleep|\bbed\b|bedtime|wak/], ['dream', 'Bad dreams', /dream|nightmare|terror|monster/], ['wetbed', 'Wets the bed', /wet|pee|accident/]]],
     ['Worries', 'cloud', 'fear'],
-    ['Sick', 'hot', [['t1', 'Feels hot', /fever|\bhot\b|temperature|sick/], ['coughT', 'Cough or stuffy nose', /cough|stuff|nose|\bcold\b|snot/], ['vomitT', 'Throwing up', /throw|vomit|threw|puk/], ['tummy', 'Belly hurts', /belly|tummy|stomach/], ['constipT', "Can't poop", /constip|poop|stool/], ['rashT', 'Rash', /rash|spots|itch|hives/], ['ear', 'Ear hurts', /\bears?\b/]]],
+    ['Sick', 'hot', [['t1', 'Feels hot', /fever|\bhot\b|temperature|sick/], ['coughT', 'Cough or stuffy nose', /cough|stuff|nose|\bcold\b|snot/], ['vomitT', 'Throwing up', /throw|vomit|threw|puk/], ['tummy', 'Belly hurts', /belly|tummy|stomach/], ['constipT', "Can't poop", /blood.*diaper|diaper.*blood|constip|poop|stool/], ['rashT', 'Rash', /rash|spots|itch|hives/], ['ear', 'Ear hurts', /\bears?\b/]]],
     HURT_KID, ME_KID
   ]
 };
 // Typing also finds these: what the one-guide areas cover, then the rest of the app.
+const SLEEPY = ['sleepy', 'Very sleepy', /\b(very|too|so|really|extra|unusually|super) (sleepy|drowsy|weak|floppy)|letharg|drowsy|sleeping (more|a lot|too much)|(hard|won'?t) (to )?wake/];
 const HELP_DIRECT = {
-  newborn: [['c1', 'Crying', /cry|scream|fuss|colic/], ['teeth', 'Teething', /teeth|tooth|gums?\b/]],
-  infant: [['c1', 'Crying', /cry|scream|fuss/], ['sep', 'Cries when I leave', /clingy|cling|leave|goodbye|daycare|stranger|separat/]],
-  toddler: [['m1', 'Meltdown', /melt|tantrum|scream|cry|whin/], ['hitting', 'Hitting or biting', /hit|bit|kick|push/], ['sep', 'Cries when I leave', /clingy|cling|leave|goodbye|daycare|stranger|separat/]],
-  big: [['m1', 'Big feelings', /melt|tantrum|scream|cry|whin|upset|\bmad\b|angry/], ['rules', "Won't listen", /listen|ignor|behav|time.?out|rules?\b|talks? back/], ['fear', 'Worries and fears', /scared|afraid|fear|worr|anxi|nervous|school/], ['hitting', 'Hitting or biting', /\bhit|\bbit|kick|push/]]
+  newborn: [SLEEPY, ['c1', 'Crying', /cry|scream|fuss|colic/], ['teeth', 'Teething', /teeth|tooth|gums?\b/]],
+  infant: [SLEEPY, ['c1', 'Crying', /cry|scream|fuss/], ['sep', 'Cries when I leave', /clingy|cling|leave|goodbye|daycare|stranger|separat/]],
+  toddler: [SLEEPY, ['m1', 'Meltdown', /melt|tantrum|scream|cry|whin/], ['hitting', 'Hitting or biting', /hit|bit|kick|push/], ['sep', 'Cries when I leave', /clingy|cling|leave|goodbye|daycare|stranger|separat/]],
+  big: [SLEEPY, ['m1', 'Big feelings', /melt|tantrum|scream|cry|whin|upset|\bmad\b|angry/], ['rules', "Won't listen", /listen|ignor|behav|time.?out|rules?\b|talks? back/], ['fear', 'Worries and fears', /scared|afraid|fear|worr|anxi|nervous|school/], ['hitting', 'Hitting or biting', /\bhit|\bbit|kick|push/]]
 };
 const HELP_ALSO = [['car', 'Buckling the car seat', /\bcar\b|car ?seat|buckl|strap|drive/, mo => mo != null && mo < 48], ['tab:meds', 'Medicine', /medicine|tylenol|motrin|advil|benadryl|zyrtec|\bdose/], ['tab:vaccines', 'Shots', /\bshots?\b|vaccin|immuni/], ['tab:milestones', 'Milestones', /milestone|normal for|supposed to|smil|walk|talk/], ['tab:growth', 'Growth', /weigh|growth|grow/], ['tab:packing', 'What to pack', /pack|diaper bag|going out|trip/], ['tab:emergency', 'Who to call', /\bcall\b|phone|doctor/]];
 // The areas for a child this old. The cord is long gone after two months, so it drops off the list.
 function helpAreas(mo, potty) {
   const list = HELP_AREAS[helpAge(mo)];
   return list.map(a => a[0] === 'Skin and bath' && mo >= 2 ? [a[0], a[1], a[2].filter(t => t[0] !== 'cord')]
-    : a[0] === 'Potty' && !potty ? ['Diapers', 'diaper', [['rash', 'Diaper rash', /rash|diaper|red (bottom|butt)/], ['constipT', "Can't poop", /constip|strain|poop|stool/], ['tab:potty', 'Ready for the potty?', /potty|toilet|pee|wet|accident/]]] : a);
+    : a[0] === 'Potty' && !potty ? ['Diapers', 'diaper', [['rash', 'Diaper rash', /rash|diaper|red (bottom|butt)/], ['constipT', "Can't poop", /blood.*diaper|diaper.*blood|constip|strain|poop|stool/], ['tab:potty', 'Ready for the potty?', /potty|toilet|pee|wet|accident/]]] : a);
 }
 function helpTopics(mo, text, potty) {
   const q = String(text || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").trim(), seen = new Set();
@@ -136,7 +154,7 @@ function helpTopics(mo, text, potty) {
 }
 
 // ── GUIDES ────────────────────────────────────
-// { title, body:[lines], src, steps:'Crying, step 1 of 4', buttons:[[words, what it does]] }. The first button is the main one.
+// { title, body:[lines], src, steps:'Crying, step 1 of 5', buttons:[[words, what it does]] }. The first button is the main one.
 // What a button does: a guide name, 'home', 'back', 'call' (the doctor), 'sos' (the emergency page), 'tel:911',
 // 'tab:<page>', 'sheet:<sheet>', or 'log:<kind>' which saves it and goes Home.
 // Names starting infant_, toddler_ or big_ replace the plain one at that age.
@@ -145,24 +163,29 @@ const G_OK = ['OK', 'home'], G_CALL = ['Call the doctor', 'call'], G_911 = ['Cal
 const STRUGGLE = ["He's struggling to breathe", 'sos'];
 // "c" holds what the app knows right now: mo (months), ate, changed, awake, meds (timing in words).
 const HELP_GUIDES = {
-  c1: c => ({ steps: 'Crying, step 1 of 4', title: 'Try a feed first.', body: [[c.ate ? `{name} last ate ${c.ate}.` : '', c.mo < 1 ? 'Newborns usually eat every 2 to 3 hours.' : ''].filter(Boolean).join(' '), 'Hungry babies lick their lips, turn toward you, or put a hand to their mouth.'], src: 'eat', buttons: [['He ate. Save it', 'log:fed'], ['Still crying', 'c2'], G_BREAK] }),
-  c2: c => ({ steps: 'Crying, step 2 of 4', title: 'Check the diaper.', body: [c.changed ? `Last changed ${c.changed}.` : 'Wet, dirty or too tight can all make him cry.'], src: 'calm', buttons: [['Changed. Save it', 'log:diaper'], ['Still crying', 'c3'], G_BREAK] }),
-  c3: { steps: 'Crying, step 3 of 4', title: 'Hold {name} and walk.', body: ['Rock or sway slowly. Turn on a fan or other steady noise.', 'A pacifier can help too.'], src: 'calm', buttons: [["He's calm now", 'ok'], ['Still crying', 'c6'], G_BREAK] },
+  c1: c => ({ steps: 'Crying, step 1 of 5', title: 'Try a feed first.', body: [[c.ate ? `{name} last ate ${c.ate}.` : '', c.mo < 1 ? 'Newborns usually eat every 2 to 3 hours.' : ''].filter(Boolean).join(' '), 'Hungry babies lick their lips, turn toward you, or put a hand to their mouth.'], src: 'eat', buttons: [['He ate. Save it', 'log:fed'], ['Still crying', 'c2'], G_BREAK] }),
+  c2: c => ({ steps: 'Crying, step 2 of 5', title: 'Check the diaper.', body: [c.changed ? `Last changed ${c.changed}.` : 'Wet, dirty or too tight can all make him cry.'], src: 'calm', buttons: [['Changed. Save it', 'log:diaper'], ['Still crying', 'ctemp'], G_BREAK] }),
+  ctemp: c => ({ steps: 'Crying, step 3 of 5', title: 'Check his temperature.', body: [c.mo < 3 ? 'Under 3 months, 100.4°F or higher needs a call to the doctor right away.' : c.mo < 6 ? 'From 3 to 6 months, 100.4°F or higher needs a call to the doctor within a day.' : '100.4°F or higher is a fever.'], src: 'calm', also: ['feverS'], buttons: [['100.4°F or higher', c.mo < 3 ? 'f2' : c.mo < 6 ? 'f5' : 'f1'], ['Lower. Still crying', 'c3'], G_BREAK], even: true }),
+  c3: { steps: 'Crying, step 4 of 5', title: 'Hold {name} and walk.', body: ['Rock or sway slowly. Turn on a fan or other steady noise.', 'A pacifier can help too.'], src: 'calm', buttons: [["He's calm now", 'ok'], ['Still crying', 'c6'], G_BREAK] },
   c4: { title: 'Put {name} in the crib and walk away.', body: ['On his back, with nothing else in the crib. Leave the room for 10 to 15 minutes, even if he cries.', 'This is the safe thing to do when you are worn out. Never shake a baby.'], src: 'calm', buttons: [['Start 10 minutes', 'c5'], ['I want to talk to someone', 'talk']] },
   c5: c => ({ title: `Go sit down. Look in at ${c.in10}.`, body: ['Breathe. Drink some water. Call a friend.', 'If you are still upset then, look in without picking him up, and take longer.'], src: 'calm', buttons: [["I'm OK now", 'home'], ['I want to talk to someone', 'talk']] }),
-  c6: { steps: 'Crying, step 4 of 4', title: 'Call the doctor.', body: ['You have tried the main things. There may be a medical reason for the crying, and doctors expect this call.'], src: 'calm', buttons: [G_CALL, ['Take a break first', 'c4']] },
+  c6: { steps: 'Crying, step 5 of 5', title: 'Call the doctor.', body: ['You have tried the main things. There may be a medical reason for the crying, and doctors expect this call.'], src: 'calm', buttons: [G_CALL, ['Take a break first', 'c4']] },
   talk: { title: 'You can call or text right now.', body: ['National Maternal Mental Health Hotline: 1-833-852-6262. It is for new parents, free, day and night.', 'If you might hurt yourself or {name}, call or text 988, or call 911.'], src: 'mom', buttons: [['Call 1-833-852-6262', 'tel:18338526262'], ['Call 988', 'tel:988'], G_911] },
   talk2: { title: 'You can call or text 988.', body: ['Free, day and night, for anyone having a hard time. In danger, call 911.'], src: 'l988', buttons: [['Call 988', 'tel:988'], ['Text 988', 'sms:988'], G_911] },
+  sleepy: c => c.mo < 3
+    ? { title: 'Call the doctor now.', body: ['Sleeping more than normal can be a sign a young baby is sick. So can having to wake him for feeds, or feeds he cannot finish.', "If you can't wake him, or he is very weak, call 911."], src: 'newborn', buttons: [G_CALL, G_911] }
+    : { title: 'Is he hard to wake?', body: ["If you can't wake him, call 911.", 'If he looks or acts very sick, call the doctor now.'], src: 'feverS', buttons: [G_911, G_CALL, ['He feels hot', c.mo < 12 ? 'f1' : 't1'], G_OK] },
   ok: { title: 'Nice work.', body: ['Nothing to fill in.'], buttons: [['Done', 'home']] },
   f1: c => c.mo < 3
     ? { title: "What's his temperature?", body: ['For a baby this young, use a rectal reading.'], src: 'fever', buttons: [['100.4°F or higher', 'f2'], ['Lower than 100.4°F', 'f3'], ["I don't have a thermometer", 'f4']], even: true }
     : { title: "What's his temperature?", body: ['A rectal reading is the most exact for a baby.'], src: 'feverS', buttons: [['100.4°F or higher', 'f5'], ['Lower than 100.4°F', 'f3'], ["I don't have a thermometer", 'f4']], even: true },
   f2: { title: 'Call the doctor now.', body: ['Under 3 months, 100.4°F or higher always needs a call right away. Call even if {name} seems fine.', "Don't give medicine first unless the doctor tells you to. If you can't wake him, or he struggles to breathe, call 911."], src: 'feverS', buttons: [G_CALL, G_911] },
-  f3: { title: "That isn't a fever.", body: ['Take it again if {name} still feels hot.', 'Call the doctor anyway if he is very sleepy, very fussy, or something feels wrong to you.'], src: 'fever', buttons: [G_OK, G_CALL] },
+  f3: c => ({ title: "That isn't a fever.", body: [...(c.mo < 3 ? ['Below 96.8°F, and still low after you warm him up? Call the doctor now.'] : []), 'Take it again if {name} still feels hot.', 'Call the doctor anyway if he is very sleepy, very fussy, or something feels wrong to you.'], src: 'fever', also: c.mo < 3 ? ['newborn'] : [], buttons: [G_OK, G_CALL] }),
   f4: { title: 'Call the doctor and say {name} feels hot.', body: ['At this age they will want to know now.'], src: 'fever', buttons: [G_CALL, ['Back to home', 'home']] },
   f5: { title: 'Call the doctor today.', body: ['From 3 to 6 months old, any fever needs a call within a day.', "Call now if it is over 104°F, nothing is wet in over 8 hours, he cries nonstop, or he looks very sick. If you can't wake him, or he struggles to breathe, call 911."], src: 'feverS', buttons: [G_CALL, G_911] },
   eat: c => ({ title: 'Feed {name} whenever he seems hungry.', body: c.mo < 1 ? ['That is about every 2 to 3 hours for now.', 'From a bottle, 1 to 2 ounces at first, and 3 to 4 ounces by one month old.'] : ['By one month old, most bottle-fed babies take 3 to 4 ounces about every 3 to 4 hours.', 'By 6 months it is about 6 to 8 ounces, 4 or 5 times a day.'], src: 'eat', buttons: [['He ate. Save it', 'log:fed'], ["He won't eat", 'no']] }),
-  no: { title: 'Wait a little, then try again.', body: ['If {name} keeps refusing feeds, or has fewer wet diapers than usual, call the doctor.', 'After the first 5 days, expect at least 5 or 6 wet diapers a day.'], src: 'eat', buttons: [G_OK, ['How much should he eat?', 'eat'], G_CALL] },
+  no: c => c.mo < 1 ? { title: 'Call the doctor if he keeps refusing.', body: ['In the first month, call now if you have to wake him for feeds, or he cannot finish them.', 'After the first 5 days, expect at least 5 or 6 wet diapers a day. Fewer needs a call too.'], src: 'newborn', also: ['eat'], buttons: [G_CALL, ['How much should he eat?', 'eat'], G_OK] }
+    : { title: 'Wait a little, then try again.', body: ['If {name} keeps refusing feeds, or has fewer wet diapers than usual, call the doctor.', 'After the first 5 days, expect at least 5 or 6 wet diapers a day.'], src: 'eat', buttons: [G_OK, ['How much should he eat?', 'eat'], G_CALL] },
   s1: { title: 'Lay {name} down on his back.', body: ['In a crib that is firm and flat, with no blanket, pillow or toys.', "If you're about to fall asleep holding him, use the crib now. A couch or armchair is the riskiest place."], src: 'sleep', buttons: [["He's asleep. Save it", 'log:asleep'], ["He won't settle", 'c3']] },
   wake: c => c.mo < 3 ? { title: 'Waking up to eat is normal now.', body: ['Newborns usually eat every 2 to 3 hours, so expect to be up at night.'], src: 'eat', buttons: [G_OK, ["He won't go back to sleep", 's1']] }
     : { title: 'Offer a feed, then lay him back down.', body: ['Keep it dark and quiet. Put him on his back in his own crib.'], src: 'sleep', buttons: [G_OK, ["He won't go back to sleep", 's1']] },
@@ -241,9 +264,9 @@ const HELP_GUIDES = {
   pdone: { title: 'Way to go, {name}!', body: ['Is he dry at night too?', "Nights often take months or years longer. That's normal."], src: 'pstages', even: true, buttons: [['Just in the day', 'potty:day'], ['Day and night', 'potty:night'], ['Still learning', 'potty:starting']] },
   hitting: { title: 'Step in and separate them.', body: ['Keep them apart until they calm down.', 'Then teach him what to do instead: use words, say no firmly, or walk away.'], src: 'hit', buttons: [G_OK, G_BRK] },
   // 6 to 11 months
-  infant_c1: c => ({ steps: 'Crying, step 1 of 4', title: 'Hungry or tired? Start there.', body: [[c.ate ? `{name} last ate ${c.ate}.` : '', c.awake ? `He has been awake for ${c.awake}.` : ''].filter(Boolean).join(' '), 'If he is tired, let him sleep.'], src: 'cry3', buttons: [['He ate. Save it', 'log:ate'], ['Still crying', 'c2'], G_BREAK] }),
-  infant_c3: { steps: 'Crying, step 3 of 4', title: 'Hold him, and look for what hurts.', body: ['Loosen tight clothes. Check his skin for red or swollen spots.', 'Rock him and talk in a calm voice.'], src: 'cry3', buttons: [["He's calm now", 'ok'], ['Still crying', 'c6'], G_BREAK] },
-  infant_c6: { steps: 'Crying, step 4 of 4', title: 'Crying for over 2 hours? Call the doctor now.', body: ['Go to the emergency room if you cannot calm him at all, he cries when you touch or move him, he will not move an arm or leg, or his neck is stiff.'], src: 'cry3', buttons: [G_CALL, ['Take a break first', 'c4']] },
+  infant_c1: c => ({ steps: 'Crying, step 1 of 5', title: 'Hungry or tired? Start there.', body: [[c.ate ? `{name} last ate ${c.ate}.` : '', c.awake ? `He has been awake for ${c.awake}.` : ''].filter(Boolean).join(' '), 'If he is tired, let him sleep.'], src: 'cry3', buttons: [['He ate. Save it', 'log:ate'], ['Still crying', 'c2'], G_BREAK] }),
+  infant_c3: { steps: 'Crying, step 4 of 5', title: 'Hold him, and look for what hurts.', body: ['Loosen tight clothes. Check his skin for red or swollen spots.', 'Rock him and talk in a calm voice.'], src: 'cry3', buttons: [["He's calm now", 'ok'], ['Still crying', 'c6'], G_BREAK] },
+  infant_c6: { steps: 'Crying, step 5 of 5', title: 'Crying for over 2 hours? Call the doctor now.', body: ['Go to the emergency room if you cannot calm him at all, he cries when you touch or move him, he will not move an arm or leg, or his neck is stiff.'], src: 'cry3', buttons: [G_CALL, ['Take a break first', 'c4']] },
   infant_f1: { title: 'Are any of these true?', list: ['Above 104°F.', 'Fever for more than 24 hours.', 'Nothing wet in over 8 hours, nonstop crying, or he looks very sick.'], src: 'fever', buttons: [['Yes', 'f2'], ['No', 'f3']], even: true },
   infant_f2: { title: 'Call the doctor now.', body: ["Call 911 if you can't wake him, or he is struggling to breathe.", "Don't give medicine first unless the doctor tells you to."], src: 'feverS', buttons: [G_CALL, G_911] },
   infant_f3: c => ({ title: 'Watch him, and check again later.', body: ['Keep offering milk or formula. Under 102°F, he does not need fever medicine.', 'Call the doctor if it lasts more than 24 hours.' + (c.meds ? ' ' + c.meds : '')], src: 'fever', buttons: [G_OK, G_CALL] }),
@@ -264,7 +287,7 @@ const HELP_GUIDES = {
   big_m1: { steps: 'Big feelings, step 1 of 3', title: "It's OK to be mad. It's not OK to hit.", body: ['Say that first, in a calm voice.', 'If he is hurting someone or breaking things, step in.'], src: 'disc', buttons: [['Next', 'm2'], G_BRK] },
   big_m2: { steps: 'Big feelings, step 2 of 3', title: 'Let him finish talking.', body: ["Don't fix it yet. Just listen."], src: 'disc', buttons: [['Next', 'm3'], G_BRK] },
   big_m3: { steps: 'Big feelings, step 3 of 3', title: 'Now help him solve it.', body: ['Ask what he could do next time.'], src: 'disc', buttons: [['Done', 'home']] },
-  rules: c => ({ title: 'Say the rule, and what happens next.', body: ['Keep it calm and short. Then follow through right away, every time. Never take away a meal.', `A time-out is about 1 minute for each year of age${c.mo >= 48 ? `, so ${Math.floor(c.mo / 12)} minutes` : ''}.`], src: 'disc', buttons: [G_OK, G_BRK] }),
+  rules: c => ({ title: 'Say the rule, and what happens next.', body: ['Keep it calm and short. Then follow through right away, every time. Never take away a meal.', `A time-out is about 1 minute for each year of age${c.mo >= 48 && !c.rough ? `, so ${Math.floor(c.mo / 12)} minutes` : ''}.`], src: 'disc', buttons: [G_OK, G_BRK] }),
   fear: { title: 'Ask about it, and take it seriously.', body: ["Don't tease him or push him to be brave. Scary shows can make it worse.", 'Talk to his doctor if worries keep getting in the way of his day.'], src: 'fear', buttons: [G_OK, G_CALL] },
   dream: { title: "Go to him and say you're there.", body: ['Let him tell you the dream. Remind him it is not real, and leave a light on.', "Screaming but not really awake? That's a night terror. Stay calm and keep him from getting hurt. He won't remember it."], src: 'dream', buttons: [G_OK] },
   wetbed: { title: 'No blame and no punishment.', body: ['About 15 in 100 five-year-olds wet the bed. Put a plastic cover under the sheet.', 'Call the doctor if he was dry for 6 months and it started again, or if it hurts to pee.'], src: 'wetbed', buttons: [G_OK, G_CALL] },
@@ -276,4 +299,4 @@ function helpGuide(id, c) {
   const g = HELP_GUIDES[helpAge(c.mo) + '_' + id] || HELP_GUIDES[id];
   return typeof g === 'function' ? g(c) : g;
 }
-if (typeof module !== 'undefined') module.exports = { HELP_SRC, POTTY_TROUBLE, HELP_AREAS, HELP_DIRECT, HELP_ALSO, HELP_GUIDES, helpAge, helpAreas, helpTopics, helpGuide };
+if (typeof module !== 'undefined') module.exports = { HELP_ASK_AGE, saidAge, HELP_SRC, POTTY_TROUBLE, HELP_AREAS, HELP_DIRECT, HELP_ALSO, HELP_GUIDES, helpAge, helpAreas, helpTopics, helpGuide };

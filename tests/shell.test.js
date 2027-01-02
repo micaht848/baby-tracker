@@ -2,7 +2,7 @@
 const { test } = require('node:test'), assert = require('node:assert'), path = require('node:path');
 const fs = require('node:fs'), vm = require('node:vm'), root = path.join(__dirname, '..');
 const load = (files, names) => { const c = { console, module: { exports: {} } }; vm.createContext(c); vm.runInContext(files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') + `\n;globalThis.out = { ${names.join(', ')} };`, c); return c.out; };
-const { understandDay, spokenWhen, coverWords, spanWords, helpAreas, helpTopics, helpGuide, HELP_GUIDES, HELP_SRC } = load(['help.js', 'shell.js'], ['understandDay', 'spokenWhen', 'coverWords', 'spanWords', 'helpAreas', 'helpTopics', 'helpGuide', 'HELP_GUIDES', 'HELP_SRC']);
+const { understandDay, spokenWhen, coverWords, spanWords, helpAreas, helpTopics, helpGuide, HELP_GUIDES, HELP_SRC, HELP_ASK_AGE, saidAge } = load(['help.js', 'shell.js'], ['understandDay', 'spokenWhen', 'coverWords', 'spanWords', 'helpAreas', 'helpTopics', 'helpGuide', 'HELP_GUIDES', 'HELP_SRC', 'HELP_ASK_AGE', 'saidAge']);
 const now = new Date(2027, 0, 2, 15, 0).getTime(), plain = x => JSON.parse(JSON.stringify(x));
 const kinds = (t, milk = true, potty = false) => { const r = understandDay(t, now, milk, potty); return r && plain(r).map(e => [e.kind, e.oz || 0, e.text || '', Math.round((now - e.at) / 6e4)]); };
 
@@ -61,4 +61,31 @@ test('a fever under 3 months always says to call now', () => {
   const ids = ['f1']; const text = [];
   for (let i = 0; i < ids.length && i < 20; i++) { const g = helpGuide(ids[i], { mo: 1, in10: '' }); if (!g) continue; text.push(JSON.stringify(g)); (g.buttons || []).forEach(b => { if (!ids.includes(b[1])) ids.push(b[1]); }); }
   assert.match(text.join(' '), /call .{0,40}now|right away|right now/i);
+});
+test('not eating is never saved as a feed', () => {
+  for (const t of ['he ate nothing', 'he barely ate', 'he skipped his bottle', 'he stopped eating', 'he spit out his bottle', 'time to feed him', 'he was supposed to eat at 2', 'he hasnt eaten in 6 hours', "he hasn't eaten in 6 hours", 'she wont eat dinner', 'he didnt eat much', 'its been 6 hours since he ate', 'pumped 4 oz', 'he threw up after he ate', 'he had no lunch'])
+    for (const milk of [true, false]) assert.strictEqual(kinds(t, milk), null, t);
+});
+test('a fall, a sleepy baby and a missed feed open the right page', () => {
+  const first = (mo, x) => helpTopics(mo, x, false).map(h => h[0]);
+  for (const x of ['he rolled off the changing table', 'he rolled off the couch', 'he slipped out of my arms', 'he fell off the bed']) { assert.ok(first(0, x).includes('fell'), x); assert.ok(first(30, x).includes('fellT'), x); }
+  for (const mo of [0, 8, 30, 70]) assert.strictEqual(first(mo, 'he is very sleepy')[0], 'sleepy');
+  for (const x of ['he ate nothing', 'he skipped his bottle', "he hasn't eaten in 6 hours"]) assert.ok(first(0, x).includes('no'), x);
+  for (const x of ['he fell asleep', 'he rolled over']) assert.ok(!first(0, x).includes('fell'), x);
+  for (const mo of [0, 8, 30]) assert.ok(!first(mo, 'blood in his diaper').includes('cut'));
+});
+test('an accident on the floor is not a potty success', () => {
+  for (const x of ['she peed on the floor', 'she pooped in her pants']) assert.deepStrictEqual(kinds(x, false, true), [['potty', 0, 'accident', 0]], x);
+  assert.deepStrictEqual(kinds('she pooped in the potty', false, true), [['potty', 0, 'poop', 0]]);
+});
+test('the crying steps check his temperature', () => {
+  for (const [mo, fever] of [[0, 'f2'], [2, 'f2'], [4, 'f5'], [8, 'f1']]) {
+    assert.ok(helpGuide('c2', { mo }).buttons.some(b => b[1] === 'ctemp'));
+    assert.strictEqual(helpGuide('ctemp', { mo }).buttons[0][1], fever);
+  }
+});
+test('an age said out loud', () => {
+  for (const [x, mo] of [['my 3 week old has a fever', 0], ['a newborn with a rash', 0], ['she is 10 months old', 10], ['my two-year-old', 24], ['he is hot', null], ['ate 3 oz an hour ago', null]]) assert.strictEqual(saidAge(x), mo, x);
+  // A picked range stands for its youngest age, so a baby of 3 to 5 months never gets newborn or toddler advice.
+  assert.deepStrictEqual(plain(HELP_ASK_AGE.map(a => a[1])), [0, 3, 6, 12, 48]);
 });
