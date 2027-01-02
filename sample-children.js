@@ -74,6 +74,44 @@
   // Last school day, skipping weekends and the winter break.
   const schoolDay = (from = 1) => { for (let n = from; ; n++) { const d = at(n, '12:00'), w = d.getDay(), m = d.getMonth(), t = d.getDate(); if (w && w < 6 && !(m === 11 && t > 23) && !(m === 0 && t < 4)) return n; } };
 
+  // ── Books, toys, play, meals, packing and Dad's page ─
+  const thisWeek = () => ymd(monday(new Date())), weekAgo = n => { const d = monday(new Date()); d.setDate(d.getDate() - 7 * n); return ymd(d); };
+  const todayIndex = () => (new Date().getDay() + 6) % 7, WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  // "*" in front means the child loves it.
+  const shelf = list => list.map((x, i) => { const [title, author] = x.replace(/^\*/, '').split('|'); return { id: 1000 + i, title, ...(author ? { author } : {}), added: ymd(at(28 - i * 3, '12:00')), loved: x[0] === '*' }; });
+  const play = days => ({ week: thisWeek(), days: days.map(([title, how], i) => ({ day: WEEK[i], title, how, done: i < todayIndex() && i !== 2 })) });
+  // Weekly ideas already done: [number in nudges.json, note], oldest first, ending last week. This week is left to tap.
+  function weeks(b, list, age) {
+    const done = {};
+    list.forEach(([idx, title, note], i) => {
+      const n = list.length - i, d = monday(new Date()); d.setDate(d.getDate() - 7 * n + 5); d.setHours(18, 0, 0, 0);
+      b.k.memories.push({ text: 'This week: ' + title + ' · ' + note, date: longDate(d), age, photo: null, parent: 'dad', id: d.getTime() });
+      done[weekAgo(n)] = { idx, note, parent: 'dad', at: d.toISOString(), mem: d.getTime(), extra: true };
+    });
+    return done;
+  }
+  const goal = (id, text, freq, ticks) => ({ id, text, freq, done: Object.fromEntries(ticks.map(n => [weekAgo(n), true])) });
+  const notes = list => list.map(([ago, text]) => ({ id: at(ago, '22:00').getTime(), text, at: at(ago, '22:00').toISOString() }));
+  const checkins = list => list.map(([ago, mood]) => ({ mood, at: at(ago, '21:00').toISOString() }));
+  const habits = (last, now) => ({ [weekAgo(1)]: Object.fromEntries(last.map(k => [k, true])), [thisWeek()]: Object.fromEntries(now.map(k => [k, true])) });
+  // Packing: "+" means packed.
+  const packs = lists => lists.map(([kind, name, items], n) => ({ id: kind, kind, name, items: items.map((x, i) => ({ id: 'p' + n + '-' + i, text: x.replace(/^\+/, ''), done: x[0] === '+' })) }));
+  // Meals. A day is [breakfast, lunch, dinner, snacks, food groups]; a meal is "name|how to serve it". Cooking is one line per dinner:
+  // "minutes; ingredient, ingredient; step. step."
+  const GROUP = { g: 'grain', v: 'vegetable', f: 'fruit', p: 'protein', d: 'dairy' };
+  function meals(days, cook, groceries, prep, newFood, ate) {
+    const slot = (x, yes) => { const [meal, plate] = x.split('|'); return { meal, plate: plate || '', ...(yes ? { ate: true } : {}) }; };
+    const recipe = c => { const [min, ing, steps] = c.split('; '); return { minutes: +min, ingredients: ing.split(', '), steps: steps.split('. ').map(x => x.replace(/\.$/, '') + '.') }; };
+    const plan = week => ({
+      week, v: 2, prep: prep.map((text, i) => ({ text, done: week !== thisWeek() || i < 2 })), minutes: cook.map(c => parseInt(c)),
+      days: days.map(([br, lu, di, sn, gr], i) => { const past = ate && (week !== thisWeek() || i < todayIndex());
+        return { day: WEEK[i], breakfast: slot(br, past), lunch: slot(lu, past && i % 3 !== 1), dinner: { ...slot(di, past && i % 2 === 0), recipe: recipe(cook[i]) }, snacks: sn ? sn.split('|') : [], groups: [...(gr || '')].map(g => GROUP[g]) }; }),
+      newFood, groceries: Object.entries(groceries).flatMap(([section, list]) => list.split(', ').map(x => ({ item: x.replace(/^\+/, ''), section, got: x[0] === '+' })))
+    });
+    const star = [1, 4].map(i => { const [meal, plate] = days[i][2].split('|'); return { meal, plate: plate || '', ate }; });
+    return { 'meal-plan': plan(thisWeek()), 'meal-history': [{ ...plan(weekAgo(1)), newFood: null }], 'meal-keepers': star };
+  }
+
   // ── Noah: 5 months, born 8 weeks early, reflux ─
   // The app has no place for feeds, naps or night wakings, so they are in the Journal, as a parent would have to do.
   function noah() {
@@ -104,8 +142,24 @@
     b.memory(at(8, '11:00'), 'Laughed out loud when the dog sneezed.', '');
     b.event(-4, 'Weight check', '09:30', 'Dr. Reyes'); b.event(-12, 'Lactation visit', '13:00'); b.event(-40, 'Preemie follow-up clinic', '10:00');
     b.contact('Dr. Reyes, pediatrician', '555-0101', 'After-hours nurse line, same number'); b.contact('Preemie follow-up clinic', '555-0102', ''); b.contact('Corner Pharmacy', '555-0103', 'Reflux prescription');
+    const weekly = weeks(b, [[70, 'Tummy time together', 'Two minutes, then he was done.'], [71, 'Copy the sounds', 'He cooed back four times.'], [72, 'Mirror faces', 'Big smile at the baby in the mirror.'], [73, 'Just out of reach', 'Got the ring on the third try.']], '');
     b.k.memories.forEach(m => { m.age = '0y5m'; });
-    return b.done({ ...shared(), 'child-name': 'Noah', 'child-birth': '2026-07-28', 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-1', conditions: 'reflux, born 8 weeks early',
+    return b.done({ ...shared(), 'weekly-done': weekly,
+      'dad-books': shelf(['*Look, Look!|Peter Linenthal', 'Global Babies|The Global Fund for Children', '*Goodnight Moon|Margaret Wise Brown', 'Moo, Baa, La La La!|Sandra Boynton']),
+      toys: shelf(['*Teething ring', 'Rattle or ring to hold', '*Baby-safe mirror', 'Floor mat for tummy time']),
+      'play-interests': 'the ceiling fan, faces, singing',
+      'play-plan': play([['Tummy time on your chest', 'Lie back and let him lift his head to see your face. Wait until well after a feed.'], ['Mirror faces', 'Hold him up to a mirror and make slow, silly faces.'], ['Carrier walk', 'Walk outside and name what you both see.'], ['Reach for the ring', 'Hold the ring over his chest while he lies on the floor and let him swipe at it.'], ['Song with hand moves', 'Same song, same moves, three times.'], ['Coo back and forth', 'Copy his sound, then wait for his turn.'], ['Black-and-white book', 'Hold him upright in your lap and turn the pages slowly.']]),
+      'meal-prefs': { favorites: 'chili, sheet-pan chicken, tacos', likes: '', dislikes: '', allergies: '', notes: 'One hand free, 30 minutes or less', people: '2' },
+      ...meals([['Oatmeal with berries', 'Turkey sandwich', 'Sheet-pan chicken and potatoes'], ['Yogurt and granola', 'Leftover chicken wrap', 'Black bean tacos'], ['Toast and eggs', 'Leftover taco bowl', 'Spaghetti with meat sauce'], ['Oatmeal with banana', 'Leftover spaghetti', 'Salmon, rice and green beans'], ['Yogurt and fruit', 'Tuna sandwich', 'Slow cooker chili'], ['Scrambled eggs', 'Leftover chili', 'Homemade pizza'], ['Pancakes', 'Leftover pizza', 'Roast chicken and carrots']],
+        ['40; 4 chicken thighs, 1 lb small potatoes, 2 tbsp olive oil, salt and pepper; Heat the oven to 425°F. Toss everything on one pan. Roast until the chicken reaches 165°F.', '20; 2 cans black beans, 8 tortillas, 1 cup cheese, salsa; Warm the beans with a little salsa. Warm the tortillas. Fill and top with cheese.', '30; 1 lb ground beef, 1 jar tomato sauce, 12 oz spaghetti; Brown the beef. Add the sauce and simmer. Boil the spaghetti and mix.', '25; 2 salmon fillets, 1 cup rice, 1 bag green beans; Start the rice. Bake the salmon at 400°F until it flakes. Steam the beans.', '15; 1 lb ground beef, 2 cans beans, 1 can tomatoes, chili powder; Brown the beef. Put everything in the slow cooker. Cook on low for 6 hours.', '30; 1 ball pizza dough, 1 cup tomato sauce, 2 cups mozzarella; Heat the oven to 475°F. Roll out the dough and add the toppings. Bake until the crust is brown.', '75; 1 whole chicken, 1 lb carrots, 2 tbsp butter; Heat the oven to 425°F. Put the chicken on the carrots and rub with butter. Roast until the thickest part reaches 165°F.'],
+        { Produce: '+Small potatoes, +Carrots, Green beans, Bananas, Berries', 'Meat and fish': '+Chicken thighs, +Ground beef, Salmon, Whole chicken', Dairy: '+Yogurt, Mozzarella, Butter', Pantry: 'Black beans, Spaghetti, Tomato sauce, Rice, Chili powder', Other: '+Formula, Bottle brush' },
+        ['Cook a pot of rice', 'Brown the ground beef for two dinners', 'Wash and chop the carrots', 'Wash bottles and pump parts'], null, false),
+      'pack-active': 'daily', 'pack-lists': packs([['daily', 'Daily bag', ['+Diapers and wipes', '+Diaper cream', '+Two changes of clothes', '+Burp cloths', 'Bottles and measured formula', 'Pacifier', 'Carrier', 'Plastic bag for wet clothes']], ['overnight', 'Overnight', ['Diapers for two days', 'Pajamas and sleep sack', 'Portable crib', 'Reflux medicine', 'Thermometer', 'Bottles and brush']], ['doctor', 'Doctor visit', ['+Insurance card', '+Your questions', 'Visit report (from Doctor)', 'List of his medicines', 'Spare outfit', 'Bottle for after shots']]]),
+      'dad-checkins': checkins([[66, 'rough'], [45, 'shaky'], [24, 'ok'], [3, 'good']]), 'dad-moments-seen': ['did-1', 'run-4', 'mem-10', 'goal-1'],
+      'dad-goals': [goal(1, 'Take the 2 AM feed 3 nights a week', 'week', [1, 2, 4]), goal(2, 'Ten-minute walk by myself, twice a week', 'week', [1, 3])],
+      'dad-habits': habits(['play', 'bedtime', 'self'], ['play', 'self']),
+      'dad-notes': notes([[18, 'Told my brother how tired I am. Felt better after.'], [5, 'He settles faster on my left shoulder.']]),
+      'ms-data-all': { '4m': answers([0, 1, 2, 3, 4, 5, 6, 8, 9, 11], [10], [7, 12], { 10: 'Born 8 weeks early. Ask at the preemie clinic.' }) }, 'child-name': 'Noah', 'child-birth': '2026-07-28', 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-1', conditions: 'reflux, born 8 weeks early',
       'bed-steps': steps, 'visit-questions': 'Born 8 weeks early (due Sep 22). Which age do we use for milestones and for starting solids?\nIs the spit-up still normal?' });
   }
 
@@ -145,7 +199,28 @@
     [['Pasta', 12, 11, 1], ['Bananas', 10, 9, 2], ['Yogurt', 11, 10, 1], ['Crackers', 6, 6, 3], ['Peas', 5, 1, 6], ['Chicken', 7, 0, 1], ['Beef', 4, 0, 9], ['Strawberries', 4, 3, 5], ['Rice', 5, 2, 4], ['Broccoli', 3, 0, 12]].forEach(f => b.food(...f));
     const ageMonths = d => { const y = d.getFullYear() - 2024, m = d.getMonth() - 5; const t = y * 12 + m; return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageMonths(new Date(m.date)); });
-    return b.done({ ...shared(), 'child-name': 'Maya', 'child-birth': '2024-06-20', 'child-pronoun': 'she', insurance: 'Made-up Health Plan, member 000-TEST-2', conditions: 'eczema, speech delay',
+    const weekly = weeks(b, [[0, 'Two-word talk', 'She said "more" and pointed at the milk.'], [1, 'Big feelings', 'Sat on the floor with her until it passed.'], [2, 'Sock-ball toss', 'Six in a row. She clapped.'], [3, 'The same book again', 'Good Night, Gorilla, four nights straight.']], '2y6m');
+    return b.done({ ...shared(), 'weekly-done': weekly,
+      'dad-books': shelf(['*Good Night, Gorilla|Peggy Rathmann', '*First 100 Words|Roger Priddy', 'The Very Hungry Caterpillar|Eric Carle', 'Where Is the Green Sheep?|Mem Fox', 'Llama Llama Red Pajama|Anna Dewdney', '*Dear Zoo|Rod Campbell']),
+      toys: shelf(['*Picture cards', '*Stuffed bunny', 'Big snap-together blocks', 'Wooden puzzle with big pieces', '*Bubbles', 'Ball to kick']),
+      'play-interests': 'bubbles, her stuffed bunny, water',
+      'play-plan': play([['Bubbles and wait', 'Blow a few, then hold the wand closed until she looks, points or says "more".'], ['Bunny\'s bath', 'Wash the bunny with a cloth. Name each part: ears, nose, feet.'], ['Picture card hunt', 'Hide three cards around the room and say each word when she finds one.'], ['Pour and scoop', 'Cups and water in the sink. Stay within reach the whole time.'], ['Two choices dance', 'Hold up two song cards and let her point to the next one.'], ['Kick to the wall', 'Take turns. Say "ready, set" and wait for her to say or show "go".'], ['Block tower', 'Say "up" with each block and "down" when it falls.']]),
+      ...meals([['Yogurt with banana slices|Plain yogurt, banana in small pieces', 'Pasta with peas|Her pasta, peas on the side', 'Spaghetti with hidden-veggie sauce|Short pieces, sauce in a small bowl', 'Crackers and soft cheese|Banana and yogurt', 'gvfd'],
+        ['Oatmeal with strawberries|Strawberries cut small', 'Bean and cheese quesadilla|Cut into strips', 'Rice bowls with black beans|Rice first, beans next to it', 'Yogurt and crackers|Soft pear pieces and cheese', 'gfpd'],
+        ['Toast and banana|Toast in strips', 'Leftover rice and beans|Warm, mashed a little', 'Bean tacos|Everything in piles so she can pick', 'Shredded cheese and crackers|Yogurt and berries', 'gvfpd'],
+        ['Yogurt with oats|Stirred in', 'Tomato pasta|Short pasta, sauce on the side', 'Lentils and rice|One spoon of lentils next to the rice', 'Banana and milk|Peas and crackers', 'gvfpd'],
+        ['Oatmeal with pear|Pear cooked soft', 'Cheese sandwich|Cut into small squares', 'Baked fish and potatoes|Flake it and check for bones', 'Yogurt and banana|Crackers and bean dip', 'gfpd'],
+        ['Yogurt and cereal|Cereal on the side', 'Pasta with olive oil|Peas on the side', 'Homemade cheese pizza|Small squares, cooled', 'Strawberries cut small and yogurt|Crackers and cheese', 'gvfd'],
+        ['Toast with soft cheese|Thin layer', 'Leftover pizza|Small squares', 'Vegetable and bean chili with rice|Rice first, chili beside it', 'Banana and crackers|Yogurt', 'gvfpd']],
+        ['30; 12 oz dry spaghetti, 1 jar tomato sauce, 1 cup frozen mixed vegetables; Simmer the vegetables in the sauce until soft. Blend until smooth. Boil the spaghetti and serve the sauce on the side.', '25; 1 cup rice, 1 can black beans, 1 avocado; Cook the rice. Warm the beans. Serve in separate piles.', '20; 1 can pinto beans, 6 corn tortillas, 1 cup shredded cheese, 1 tomato; Warm and mash the beans. Warm the tortillas. Set everything out in bowls.', '35; 1 cup red lentils, 1 cup rice, 1 carrot; Cook the rice. Simmer the lentils and grated carrot for 20 minutes. Serve side by side.', '30; 3 white fish fillets, 1 lb potatoes, 2 tbsp olive oil; Roast the potatoes at 400°F for 15 minutes. Add the fish and bake until it flakes. Check for bones.', '30; 1 ball pizza dough, 1 cup tomato sauce, 2 cups mozzarella; Read the dough label for her allergies. Roll it out and add the toppings. Bake at 475°F until brown.', '40; 2 cans beans, 1 can tomatoes, 1 pepper, 1 cup rice; Cook the rice. Simmer the rest for 25 minutes until soft. Serve mild.'],
+        { Produce: '+Bananas, +Strawberries, Pears, Potatoes, Carrots, Avocado', 'Meat and fish': 'White fish fillets', Dairy: '+Plain yogurt, +Cheddar, Mozzarella, Milk', Bakery: 'Corn tortillas, Bread (read the label)', Pantry: '+Dry spaghetti, Short pasta, Black beans, Red lentils, Rice, Oats, Crackers (read the label)', Frozen: 'Peas, Mixed vegetables' },
+        ['Cook a double pot of rice', 'Blend the veggie sauce', 'Cut and freeze the bananas', 'Put safe snacks in the daycare bag'], { food: 'Lentils', day: 'Thu', meal: 'dinner', with: 'rice', how: 'One spoonful, soft and plain.' }, true),
+      'pack-active': 'daily', 'pack-lists': packs([['daily', 'Daily bag', ['+Epinephrine injector', '+Allergy action plan', '+Safe snacks', '+Picture cards', 'Stuffed bunny', 'Underwear (4 or more)', 'Extra pants and socks', 'Travel potty seat', 'Wipes', 'Eczema cream']], ['overnight', 'Overnight', ['Epinephrine injector', 'Pajamas', 'Pull-ups for sleep', 'Eczema cream', 'Stuffed bunny', 'Lamp for bedtime', 'Bedtime book']], ['doctor', 'Doctor visit', ['+Insurance card', 'Visit report (from Doctor)', 'Photos of the hives', 'List of her words', 'Picture cards']], ['home', 'Party bag', ['Epinephrine injector', 'Her own safe cupcake', 'Allergy action plan', 'Change of clothes']]]),
+      'dad-checkins': checkins([[66, 'ok'], [45, 'shaky'], [24, 'ok'], [3, 'good']]), 'dad-moments-seen': ['did-1', 'run-4', 'goal-1'],
+      'dad-goals': [goal(1, 'Read to Maya 3 nights a week', 'week', [1, 2, 3]), goal(2, 'Phone away at dinner', 'week', [1, 4])],
+      'dad-habits': habits(['play', 'read', 'bedtime', 'phone'], ['read', 'praise']),
+      'dad-notes': notes([[16, 'I get loud when I can\'t tell what she wants. Try the cards first.'], [4, 'Two cards together today. I almost cried.']]),
+      'child-name': 'Maya', 'child-birth': '2024-06-20', 'child-pronoun': 'she', insurance: 'Made-up Health Plan, member 000-TEST-2', conditions: 'eczema, speech delay',
       'bed-steps': steps, 'potty-stage': 'starting', 'potty-ready': { 0: false, 1: true, 2: true, 3: true, 4: true },
       vaccines: { hepa2: '2026-01-15', [flu()]: ymd(at(75, '12:00')) },
       'meal-prefs': { favorites: 'spaghetti, tacos, rice bowls', likes: 'pasta, bananas, yogurt', dislikes: 'chicken, beef, broccoli', allergies: 'peanut, egg', notes: '30-minute dinners', people: '3' },
@@ -186,7 +261,28 @@
     [['Plain pasta', 14, 14, 1], ['Waffles', 12, 12, 2], ['Apple slices', 9, 8, 3], ['Chicken nuggets', 11, 11, 1], ['White rice', 8, 7, 4], ['Cheddar crackers', 10, 10, 1], ['Vanilla yogurt', 9, 9, 2], ['Cucumber', 5, 4, 6], ['Soup', 2, 0, 16]].forEach(f => b.food(...f));
     const birth = new Date(2020, 9, 3), ageAt = d => { const t = (d.getFullYear() - 2020) * 12 + d.getMonth() - 9 - (d.getDate() < 3 ? 1 : 0); return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageAt(new Date(m.date)); });
-    return b.done({ ...shared(), 'child-name': 'Eli', 'child-birth': ymd(birth), 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-3', conditions: 'asthma, autism',
+    const weekly = weeks(b, [[51, 'Count to 10 and back', 'Used the train stops.'], [52, 'Tell me about your day', 'He told me about the fire drill.'], [57, 'Board game night', 'He lost once and stayed at the table.'], [58, 'Build something real', 'A wooden shed for his trains.']], '6y2m');
+    return b.done({ ...shared(), 'weekly-done': weekly,
+      'dad-books': shelf(['*Steam Train, Dream Train|Sherri Duskey Rinker', '*Locomotive|Brian Floca', 'A Friend for Henry|Jenn Bailey', 'The Color Monster|Anna Llenas', 'Frog and Toad Are Friends|Arnold Lobel', 'Freight Train|Donald Crews']),
+      toys: shelf(['*Train set', '*Sand timer', 'Putty or a squeeze toy', '50-piece puzzle', 'Drawing kit', 'Card game for two']),
+      'play-interests': 'trains, maps, lining things up',
+      'play-plan': play([['New track layout', 'He draws the track on paper first, then you build it together.'], ['Map our street', 'Walk one block and draw every house in order.'], ['Quiet card game', 'Two rounds. Show the sand timer before you stop.'], ['Train stop math', 'Name the stops and count how many are left.'], ['Putty and a podcast', 'Ten minutes side by side, no questions.'], ['Slow bike ride', 'Helmet on, rescue inhaler in your bag. Stop if he coughs or wheezes.'], ['Plan the week', 'Put picture cards on the schedule for both homes.']]),
+      ...meals([['Waffles|Nothing on top, fruit in its own bowl', 'Plain pasta and apple slices|Divided plate, apple cut thin', 'Chicken nuggets, rice and cucumber|Three sections, nothing touching', 'Cheddar crackers and milk|Apple slices cut thin and yogurt', 'gvfpd'],
+        ['Vanilla yogurt and toast|Separate bowls', 'Cheese quesadilla|Plain, cut in four', 'Plain pasta with parmesan|Cheese in a side bowl', 'Waffle strips and milk|Crackers and cucumber', 'gvd'],
+        ['Cereal with milk on the side|Dry cereal, milk in a cup', 'Nuggets and crackers|Divided box', 'Breakfast for dinner|Waffles, eggs and fruit in three spots', 'Yogurt and apple slices cut thin|Cheddar crackers', 'gfpd'],
+        ['Waffles|Same as Monday', 'Plain pasta|In his thermos', 'Baked chicken and white rice|Chicken in strips, rice in its own bowl', 'Yogurt and crackers|Cucumber rounds', 'gvpd'],
+        ['Toast and yogurt|Separate plates', 'Cheese and crackers|Divided box', 'Pizza night, plain cheese|Cooled, cut in squares', 'Apple slices cut thin and milk|Waffle strips', 'gfd'],
+        ['Waffles and banana|Banana on its own plate', 'Chicken nuggets|Plain', 'Build-your-own pasta|He picks what goes in each bowl', 'Crackers and cheese|Yogurt', 'gfpd'],
+        ['Cereal with milk on the side|Dry cereal, milk in a cup', 'Quesadilla and cucumber|Nothing touching', 'Roast chicken, potatoes and peas|Divided plate', 'Yogurt and banana|Cheddar crackers', 'gvfpd']],
+        ['20; 1 bag chicken nuggets, 1 cup white rice, 1 cucumber; Start the rice. Bake the nuggets as the bag says. Slice the cucumber and serve in sections.', '15; 8 oz pasta, 1 tbsp butter, parmesan; Boil the pasta. Stir in the butter. Put the cheese in a side bowl.', '20; 4 frozen waffles, 3 eggs, 1 banana; Toast the waffles. Scramble the eggs. Serve in three spots.', '30; 2 chicken breasts, 1 cup white rice, 1 tbsp olive oil; Start the rice. Bake the chicken at 425°F until it reaches 165°F. Cut it into strips.', '25; 1 ball pizza dough, 1 cup tomato sauce, 2 cups mozzarella; Roll out the dough. Use a thin layer of sauce. Bake at 475°F until brown.', '20; 8 oz pasta, 1 cup peas, parmesan, butter; Boil the pasta. Warm the peas. Put each thing in its own bowl.', '75; 1 small chicken, 1 lb potatoes, 1 cup peas; Roast the chicken and potatoes at 425°F until the thickest part reaches 165°F. Warm the peas. Serve on a divided plate.'],
+        { Produce: '+Apples, +Cucumber, Bananas, Potatoes', 'Meat and fish': 'Chicken breasts, Small whole chicken', Dairy: '+Vanilla yogurt, +Milk, Mozzarella, Parmesan, Eggs', Pantry: '+Plain pasta, White rice, Cheddar crackers, Cereal', Frozen: '+Chicken nuggets (same brand), +Waffles, Peas' },
+        ['Cook the rice for two dinners', 'Cut the cucumber', 'Fill the divided snack boxes', 'Put the dinner pictures on the schedule'], { food: 'Peas', day: 'Sun', meal: 'dinner', with: 'potatoes', how: 'Three peas in their own section. No need to eat them.' }, true),
+      'pack-active': 'overnight', 'pack-lists': packs([['overnight', 'Handoff bag', ['+Daily inhaler', '+Rescue inhaler and spacer', '+Headphones', 'Asthma plan copy', 'Picture schedule', 'Bedtime book', 'School folder', 'Two sets of clothes']], ['daily', 'School bag', ['+Lunch in the divided box', '+Water bottle', 'Headphones', 'Library book', 'Spare underwear']], ['doctor', 'Doctor visit', ['+Insurance card', 'Asthma plan', 'Both inhalers', 'Visit report (from Doctor)', 'Headphones and putty']], ['car', 'Car', ['Headphones', 'Sand timer', 'Crackers and water', 'Train book']]]),
+      'dad-checkins': checkins([[66, 'shaky'], [45, 'ok'], [24, 'ok'], [3, 'good']]), 'dad-moments-seen': ['did-1', 'run-4', 'goal-1'],
+      'dad-goals': [goal(1, 'Same picture schedule at both homes', 'week', [1, 2]), goal(2, 'One Saturday outing, just us two', 'week', [1, 3, 4])],
+      'dad-habits': habits(['play', 'bedtime', 'calm', 'self'], ['calm', 'bedtime']),
+      'dad-notes': notes([[21, 'The handoff went better when I texted the schedule the night before.'], [2, 'He handled a change of plans. I told him I was proud.']]),
+      'child-name': 'Eli', 'child-birth': ymd(birth), 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-3', conditions: 'asthma, autism',
       'bed-steps': steps, 'potty-stage': 'day',
       vaccines: { hepa2: '2022-10-10', dtap5: '2025-10-06', ipv4: '2025-10-06', mmr2: '2025-10-06', var2: '2025-10-06', [flu()]: ymd(at(80, '12:00')) },
       'meal-prefs': { favorites: 'pasta, nuggets, breakfast for dinner', likes: 'plain pasta, waffles, chicken nuggets, apple slices', dislikes: 'soup, sauces, foods touching', allergies: 'amoxicillin', notes: 'Nothing touching on the plate', people: '2' },
@@ -315,6 +411,9 @@
     // Anything shared from here says it isn't real.
     const handoff = window.buildHandoffText;
     window.buildHandoffText = (...a) => 'SAMPLE CHILD, NOT REAL\n' + handoff(...a);
+    // Ask starts with one question already answered, from the app's own saved answers.
+    const asked = { noah: 'How do I do tummy time?', maya: 'Any tips for potty training?', eli: 'What is specific praise?' }[active], saved = window.localAnswer && window.localAnswer(asked);
+    if (saved) { window.addMsg(asked, 'user'); window.addMsg(saved, 'bot'); }
     window.dispatchEvent(new Event('resize'));
   }
   document.addEventListener('DOMContentLoaded', build);

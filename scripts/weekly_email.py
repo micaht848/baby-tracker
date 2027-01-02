@@ -49,11 +49,11 @@ def load_memory_questions(path: Path = NUDGES_FILE) -> list[str]:
 
 
 def age_on(d: date, birth: date | None) -> int:
-    """His age in whole years on that day, kept between 2 and 5 (the ages nudges cover)."""
+    """His age in whole years on that day, kept between 0 and 5 (the ages nudges cover)."""
     if birth is None:
         return 2
     years = d.year - birth.year - ((d.month, d.day) < (birth.month, birth.day))
-    return min(5, max(2, years))
+    return min(5, max(0, years))
 
 
 def pick_nudge(nudges: list[dict], start_week: date, week: date, birth: date | None) -> tuple[int, int, int]:

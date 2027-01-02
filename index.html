@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Dad Tracker" />
   <meta name="theme-color" content="#faf7f0" />
   <title>Dad Tracker</title>
+  <script src="./picks.js"></script> <!-- book and toy picks by age, words only -->
   <script src="./sample-children.js"></script> <!-- three made-up children to look around as; must load before anything reads localStorage -->
   <script>
 // Light by day, dark from 7 PM to 7 AM, unless this phone is set to one or the other.
@@ -355,6 +356,15 @@ applyLook(); // before the page draws, so it never flashes white at night
     .meal-day b { color:var(--text2); font-weight:500; }
     .grocery-item { display:flex; gap:10px; align-items:center; padding:7px 0; font-size:13px; color:var(--text); cursor:pointer; border-top:0.5px solid var(--border); }
     .grocery-item.got { color:var(--text3); text-decoration:line-through; }
+    .shelf-row { display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-top:1px solid var(--border); }
+    .shelf-row:first-of-type { border-top:0; }
+    .shelf-main { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .shelf-name { font:700 17px/1.25 Barlow,sans-serif; color:var(--text); }
+    .shelf-by { font:400 15px/1.35 Barlow,sans-serif; color:var(--text2); }
+    .shelf-why { font:400 15px/1.4 Barlow,sans-serif; color:var(--text2); margin-top:4px; }
+    .shelf-watch { font:600 14px/1.4 Barlow,sans-serif; color:var(--warn); margin-top:4px; }
+    .shelf-have { flex:none; font:600 15px/1.3 Barlow,sans-serif; color:var(--link); }
+    .shelf-love.on { color:var(--red) !important; }
     .chip-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
     .sick-entry { display:flex; gap:10px; padding:7px 0; border-top:0.5px solid var(--border); font-size:13px; color:var(--text); }
     .sick-entry .t { color:var(--text3); min-width:64px; }
@@ -987,7 +997,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div id="plan-hub" class="section">
       <p class="section-title">Plan</p>
       <div id="plan-next-up"></div>
-      <p class="section-sub">Play, meals, bedtime, calendar and Ask</p>
+      <p class="section-sub">Play, books, toys, meals, bedtime, calendar and Ask</p>
       <div class="hub-list" id="plan-hub-list"></div>
     </div>
 
@@ -1108,6 +1118,7 @@ applyLook(); // before the page draws, so it never flashes white at night
       <p class="section-title">Milestones</p>
       <p class="section-sub" id="ms-sub"></p>
       <div class="ms-tabs" id="ms-tabs"></div>
+      <p class="src-line" id="ms-preemie" hidden>Born early? Until age 2, go by his corrected age: count from the due date, not the birthday. Source: <a href="https://www.healthychildren.org/English/ages-stages/baby/preemie/Pages/Corrected-Age-For-Preemies.aspx" target="_blank" rel="noopener">AAP</a></p>
       <div id="ms-concerns"></div>
       <div class="card" id="ms-list"></div>
       <button class="share-btn" onclick="shareMilestones()"><i class="ti ti-share"></i> Share with pediatrician</button>
@@ -1347,6 +1358,20 @@ applyLook(); // before the page draws, so it never flashes white at night
       <p class="section-title">Play plan</p>
       <p class="section-sub">One easy idea a day, built around what he loves</p>
       <div id="play-content"></div>
+    </div>
+
+    <!-- BOOKS -->
+    <div id="books" class="section">
+      <p class="section-title">Books</p>
+      <p class="section-sub">Picks for his age, and the books you have</p>
+      <div id="books-content"></div>
+    </div>
+
+    <!-- TOYS -->
+    <div id="toys" class="section">
+      <p class="section-title">Toys</p>
+      <p class="section-sub">Picks for his age, and what to watch for</p>
+      <div id="toys-content"></div>
     </div>
 
     <!-- MEALS -->
@@ -1688,6 +1713,107 @@ function parentTag(parent) {
 // talking with his doctor. "Don't wait."
 // Source: https://www.cdc.gov/act-early/milestones/index.html
 const MILESTONES = {
+  '2m': [
+    { text:say("Calms down when spoken to or picked up"), cat:"Social / emotional", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Looks at your face"), cat:"Social / emotional", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Seems happy to see you when you walk up to him"), cat:"Social / emotional", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Smiles when you talk to or smile at him"), cat:"Social / emotional", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Makes sounds other than crying"), cat:"Language", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Reacts to loud sounds"), cat:"Language", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Watches you as you move"), cat:"Thinking", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Looks at a toy for several seconds"), cat:"Thinking", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Holds head up when on tummy"), cat:"Movement", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Moves both arms and both legs"), cat:"Movement", by:"By 2 months", range:[0, 2, 5] },
+    { text:say("Opens hands briefly"), cat:"Movement", by:"By 2 months", range:[0, 2, 5] },
+  ],
+  '4m': [
+    { text:say("Smiles on his own to get your attention"), cat:"Social / emotional", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Chuckles (not yet a full laugh) when you try to make him laugh"), cat:"Social / emotional", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Looks at you, moves, or makes sounds to get or keep your attention"), cat:"Social / emotional", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Makes sounds like \"oooo\", \"aahh\" (cooing)"), cat:"Language", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Makes sounds back when you talk to him"), cat:"Language", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Turns head towards the sound of your voice"), cat:"Language", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("If hungry, opens mouth when he sees breast or bottle"), cat:"Thinking", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Looks at his hands with interest"), cat:"Thinking", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Holds head steady without support when you are holding him"), cat:"Movement", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Holds a toy when you put it in his hand"), cat:"Movement", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Uses his arm to swing at toys"), cat:"Movement", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Brings hands to mouth"), cat:"Movement", by:"By 4 months", range:[2, 4, 7] },
+    { text:say("Pushes up onto elbows/forearms when on tummy"), cat:"Movement", by:"By 4 months", range:[2, 4, 7] },
+  ],
+  '6m': [
+    { text:say("Knows familiar people"), cat:"Social / emotional", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Likes to look at self in a mirror"), cat:"Social / emotional", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Laughs"), cat:"Social / emotional", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Takes turns making sounds with you"), cat:"Language", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Blows \"raspberries\" (sticks tongue out and blows)"), cat:"Language", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Makes squealing noises"), cat:"Language", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Puts things in his mouth to explore them"), cat:"Thinking", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Reaches to grab a toy he wants"), cat:"Thinking", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Closes lips to show he doesn't want more food"), cat:"Thinking", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Rolls from tummy to back"), cat:"Movement", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Pushes up with straight arms when on tummy"), cat:"Movement", by:"By 6 months", range:[4, 6, 9] },
+    { text:say("Leans on hands to support himself when sitting"), cat:"Movement", by:"By 6 months", range:[4, 6, 9] },
+  ],
+  '9m': [
+    { text:say("Is shy, clingy, or fearful around strangers"), cat:"Social / emotional", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Shows several facial expressions, like happy, sad, angry, and surprised"), cat:"Social / emotional", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Looks when you call his name"), cat:"Social / emotional", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Reacts when you leave (looks, reaches for you, or cries)"), cat:"Social / emotional", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Smiles or laughs when you play peek-a-boo"), cat:"Social / emotional", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Makes a lot of different sounds like \"mamamama\" and \"bababababa\""), cat:"Language", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Lifts arms up to be picked up"), cat:"Language", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Looks for objects when dropped out of sight (like his spoon or toy)"), cat:"Thinking", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Bangs two things together"), cat:"Thinking", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Gets to a sitting position by himself"), cat:"Movement", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Moves things from one hand to his other hand"), cat:"Movement", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Uses fingers to \"rake\" food towards himself"), cat:"Movement", by:"By 9 months", range:[7, 9, 12] },
+    { text:say("Sits without support"), cat:"Movement", by:"By 9 months", range:[7, 9, 12] },
+  ],
+  '12m': [
+    { text:say("Plays games with you, like pat-a-cake"), cat:"Social / emotional", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Waves \"bye-bye\""), cat:"Language", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Calls a parent \"mama\" or \"dada\" or another special name"), cat:"Language", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Understands \"no\" (pauses briefly or stops when you say it)"), cat:"Language", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Puts something in a container, like a block in a cup"), cat:"Thinking", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Looks for things he sees you hide, like a toy under a blanket"), cat:"Thinking", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Pulls up to stand"), cat:"Movement", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Walks, holding on to furniture"), cat:"Movement", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Drinks from a cup without a lid, as you hold it"), cat:"Movement", by:"By 12 months", range:[10, 12, 15] },
+    { text:say("Picks things up between thumb and pointer finger, like small bits of food"), cat:"Movement", by:"By 12 months", range:[10, 12, 15] },
+  ],
+  '15m': [
+    { text:say("Copies other children while playing, like taking toys out of a container when another child does"), cat:"Social / emotional", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Shows you an object he likes"), cat:"Social / emotional", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Claps when excited"), cat:"Social / emotional", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Hugs stuffed doll or other toy"), cat:"Social / emotional", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Shows you affection (hugs, cuddles, or kisses you)"), cat:"Social / emotional", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Tries to say one or two words besides \"mama\" or \"dada,\" like \"ba\" for ball or \"da\" for dog"), cat:"Language", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Looks at a familiar object when you name it"), cat:"Language", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Follows directions given with both a gesture and words. For example, he gives you a toy when you hold out your hand and say, \"Give me the toy.\""), cat:"Language", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Points to ask for something or to get help"), cat:"Language", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Tries to use things the right way, like a phone, cup, or book"), cat:"Thinking", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Stacks at least two small objects, like blocks"), cat:"Thinking", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Takes a few steps on his own"), cat:"Movement", by:"By 15 months", range:[13, 15, 18] },
+    { text:say("Uses fingers to feed himself some food"), cat:"Movement", by:"By 15 months", range:[13, 15, 18] },
+  ],
+  '18m': [
+    { text:say("Moves away from you, but looks to make sure you are close by"), cat:"Social / emotional", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Points to show you something interesting"), cat:"Social / emotional", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Puts hands out for you to wash them"), cat:"Social / emotional", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Looks at a few pages in a book with you"), cat:"Social / emotional", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Helps you dress him by pushing arm through sleeve or lifting up foot"), cat:"Social / emotional", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Tries to say three or more words besides \"mama\" or \"dada\""), cat:"Language", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Follows one-step directions without any gestures, like giving you the toy when you say, \"Give it to me.\""), cat:"Language", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Copies you doing chores, like sweeping with a broom"), cat:"Thinking", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Plays with toys in a simple way, like pushing a toy car"), cat:"Thinking", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Walks without holding on to anyone or anything"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Scribbles"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Drinks from a cup without a lid and may spill sometimes"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Feeds himself with his fingers"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Tries to use a spoon"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+    { text:say("Climbs on and off a couch or chair without help"), cat:"Movement", by:"By 18 months", range:[16, 18, 21] },
+  ],
   '2': [
     { text:"Notices when others are hurt or upset, like pausing or looking sad when someone is crying", cat:"Social / emotional", by:"By 2 years", range:[18, 24, 30] },
     { text:"Looks at your face to see how to react in a new situation", cat:"Social / emotional", by:"By 2 years", range:[18, 24, 30] },
@@ -1882,7 +2008,22 @@ const QA = [
     tags:['water safety','pool','bathtub','swim','street','crosswalk','crossing','gun','guns','firearm','safety'], band:'any',
     a:say`<strong>Water, street, and gun safety:</strong> Stay within arm's reach near water, including bathtubs and buckets — drowning is often silent. Hold hands at every street (most kids aren't ready to cross alone until at least 10). Store any guns locked and unloaded, with ammunition locked separately.` },
 ];
+// Saved answers for a baby's first year. A baby's parent gets these, plus the ones above that fit any age.
+const BABY_QA = [
+  { src:['AAP: How to keep your sleeping baby safe','https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/a-parents-guide-to-safe-sleep.aspx'], tags:['sleep','nap','bedtime','night','waking','tired','swaddle','bassinet'], 
+    a:say`<strong>Sleep in the first year:</strong> Put him down on his back for every sleep, on a firm, flat surface, with no pillows, blankets or toys. Share a room, not a bed, for at least the first 6 months. Stop swaddling once he tries to roll. Babies 4 to 12 months old need about 12 to 16 hours a day, naps included. Under 4 months it varies a lot.` },
+  { src:['AAP: Colic relief tips for parents','https://www.healthychildren.org/English/ages-stages/baby/crying-colic/Pages/Colic.aspx'], tags:['cry','crying','cries','colic','fussy','soothe','calm','scream'], 
+    a:say`<strong>When he won't stop crying:</strong> Try a walk in the carrier, rocking, a steady sound like a fan, or a pacifier. If you've had enough, lay him on his back in the crib and leave the room for a few minutes. That is OK. Never shake a baby. Call his doctor if the crying doesn't stop, or if you feel like you can't cope.` },
+  { src:['CDC: When to introduce solid foods','https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html'], tags:['solid','food','puree','cereal','spoon'], 
+    a:say`<strong>Starting solid foods:</strong> Around 6 months, and never before 4 months. Signs he may be ready: he sits with support, holds his head up, opens his mouth for food and swallows it instead of pushing it out. Ask his doctor first, above all if he was born early.` },
+  { src:['AAP: Back to sleep, tummy to play','https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/back-to-sleep-tummy-to-play.aspx'], tags:['tummy time','tummy','roll','floor','neck'], 
+    a:say`<strong>Tummy time:</strong> Start the day he comes home. Two or three times a day, 3 to 5 minutes each, while he is awake and you are watching. Work up to 15 to 30 minutes a day by 7 weeks. After a diaper change or a nap is a good time. If he falls asleep, turn him onto his back.` },
+];
 
+const IS_BABY = hasExactBirth() && getAgeMonths() < 12;
+// Saved answers about these topics are written for ages 2 to 5.
+const TODDLER_TAGS = /^(tantrum|food|potty|language|screen|friend|discipline|anxiety|school|child-led|time-out)$/;
+const SUGGESTED_BABY = [say('How much should he sleep?'), say("What do I do when he won't stop crying?"), 'How do I do tummy time?', 'When do we start solid foods?'];
 const SUGGESTED = [say('Why does he throw tantrums?'),say('How much sleep does he need?'),'How do I handle picky eating?','When should I worry about speech?','How much screen time is okay?','How do I handle hitting?'];
 
 // ── AGE HELPERS ───────────────────────────────
@@ -1929,38 +2070,47 @@ function updateHeader() {
   if (daysUntil <= 30) countdown = `🎂 Birthday in <span>${daysUntil} days</span>`;
   else if (monthsLeft > 0) countdown = `<span>${monthsLeft} months</span> until age ${nextAge}`;
   document.getElementById('age-countdown').innerHTML = countdown;
-  setAgeBand(String(Math.min(5, Math.max(2, years))), true);
+  setAgeBand(msBand(), true);
 }
 
 // ── AGE BAND ──────────────────────────────────
 // Age-based pages show his real age. "Peek at age N" shows the next year, then "Back to age N" returns.
+// Milestones start with the CDC's baby checklists: '2m' to '18m', then '2' to '5'. Everything else goes by realBand().
+const MS_BANDS = ['2m', '4m', '6m', '9m', '12m', '15m', '18m', '2', '3', '4', '5'];
+function msBand() {
+  const mo = hasExactBirth() ? getAgeMonths() : 24;
+  return mo >= 24 ? realBand() : [...MS_BANDS.slice(0, 7)].reverse().find(b => mo >= parseInt(b)) || '2m';
+}
+function bandAge(b) { return /m$/.test(b) ? parseInt(b) + ' months' : 'age ' + b; }
+// "5-month-old" or "3-year-old", for the questions sent to the AI.
+function ageWords() { return hasExactBirth() && getAgeYears() < 2 ? getAgeMonths() + '-month-old' : (getAgeYears() ?? 2) + '-year-old'; }
 function realBand() { return BIRTH ? String(Math.min(5, Math.max(2, getAgeYears()))) : '2'; }
 function updatePeek() {
-  const real = realBand(), peeking = currentBand !== real;
+  const real = msBand(), peeking = currentBand !== real;
   if (!BIRTH) {
     document.getElementById('age-now').textContent = 'Browsing age ' + currentBand + ' (set age in Settings)';
   } else {
-    document.getElementById('age-now').textContent = peeking ? 'Peeking at age ' + currentBand : 'For age ' + real;
+    document.getElementById('age-now').textContent = (peeking ? 'Peeking at ' : 'For ') + bandAge(peeking ? currentBand : real);
   }
   const btn = document.getElementById('peek-btn');
   btn.style.display = !peeking && real === '5' ? 'none' : '';
-  btn.textContent = peeking ? 'Back to age ' + real : 'Peek at age ' + (Number(real) + 1);
+  btn.textContent = peeking ? 'Back to ' + bandAge(real) : 'Peek at ' + bandAge(MS_BANDS[MS_BANDS.indexOf(real) + 1] || '5');
 }
 function togglePeek() {
-  const real = realBand();
-  setAgeBand(currentBand !== real ? real : String(Number(real) + 1));
+  const real = msBand();
+  setAgeBand(currentBand !== real ? real : MS_BANDS[MS_BANDS.indexOf(real) + 1]);
 }
-// The checklists here are for ages 2 to 5. Outside that, say so instead of implying he is behind.
+// The checklists here stop at age 5. Past that, say so instead of implying he is behind.
 function msAgeNote(band) {
   const mo = getAgeMonths();
-  if (mo !== null && mo < 24) return say`These are the age 2 questions, for later. At ${mo} months, {name} isn't expected to do them yet. Ask his doctor for the checklist for his age, and about his due date if he was born early.`;
   if (mo !== null && mo >= 72) return say`The CDC checklists stop at age 5, so these are the age 5 questions. Talk with his doctor about anything {name} isn't doing yet.`;
-  return 'Most kids do these by age ' + band + '. Answer what you know.';
+  return 'Most ' + (/m$/.test(band) ? 'babies' : 'kids') + ' do these by ' + bandAge(band) + '. Answer what you know.';
 }
 function setAgeBand(band, silent) {
   currentBand = band;
   updatePeek();
   document.getElementById('ms-sub').textContent = msAgeNote(band);
+  document.getElementById('ms-preemie').hidden = !/m$/.test(band);
   renderMilestones();
   renderPacking();
 }
@@ -1978,7 +2128,7 @@ const TAB_GROUPS = {
     ['emergency','ti-alert-circle','Emergency']
   ],
   plan: [
-    ['plan-hub','ti-calendar-event','Plan'], ['play','ti-puzzle','Play'], ['meals','ti-tools-kitchen-2','Meals'],
+    ['plan-hub','ti-calendar-event','Plan'], ['play','ti-puzzle','Play'], ['books','ti-books','Books'], ['toys','ti-horse-toy','Toys'], ['meals','ti-tools-kitchen-2','Meals'],
     ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar'], ['chat','ti-message-circle','Ask']
   ],
   ask: [
@@ -1994,7 +2144,7 @@ const HUB_TEXT = {
   potty:'Readiness, a quick log and tips', packing:'Your lists for the bag, trips and visits', emergency:'Poison control, saved contacts, insurance',
   timeline:say('Everything about {name}, newest first'), journal:'Saved memories and photos', mood:say('How he has been feeling'),
   settings:'Backup, restore and app settings', chat:'Offline answers and AI Q&A',
-  play:'One easy idea a day', meals:'A week of meals and a grocery list', bedtime:say("Tonight's routine and how he slept"),
+  play:'One easy idea a day', books:say('Picks for his age and the books you have'), toys:say('Picks for his age and what to watch for'), meals:'A week of meals and a grocery list', bedtime:say("Tonight's routine and how he slept"),
   calendar:'Snap a flyer or add an event'
 };
 function tabLabel(id) { for (const g in TAB_GROUPS) { const t = TAB_GROUPS[g].find(x => x[0] === id); if (t) return t[2]; } return ''; }
@@ -2004,9 +2154,9 @@ function hubSummary(id) {
   const day = (d) => shortDate(parseLocalDate(d));
   try {
     if (id === 'milestones') {
-      const items = MILESTONES[realBand()] || [], data = msData[realBand()] || {};
+      const items = MILESTONES[msBand()] || [], data = msData[msBand()] || {};
       const left = items.filter((_, i) => !msAnswer(data[i])).length, ask = items.filter((m, i) => msToDiscuss(m, data[i])).length;
-      return (left === items.length ? `${left} questions for age ${realBand()}` : left ? `${left} of ${items.length} left to answer` : `All answered for age ${realBand()}`) + (ask ? ` · ${ask} for the doctor` : '');
+      return (left === items.length ? `${left} questions for ${bandAge(msBand())}` : left ? `${left} of ${items.length} left to answer` : `All answered for ${bandAge(msBand())}`) + (ask ? ` · ${ask} for the doctor` : '');
     }
     if (id === 'growth' && growthData.length) {
       const g = latest(growthData);
@@ -2017,6 +2167,7 @@ function hubSummary(id) {
     if (id === 'sick') { const sd = activeSickDay(); if (sd) return `In progress since ${fmtDay(sd.start)}`; }
     if (id === 'vaccines') { const due = shotsDue(); return due.length ? `Due now: ${due.map(escHtml).join(', ')}` : 'Nothing due right now'; }
     if (id === 'potty') return pottySummary();
+    if (SHELF[id]) { const l = getShelf(id); if (l.length) return shelfCount(id, l.length) + (l.some(x => x.loved) ? ` · ${l.filter(x => x.loved).length} loved` : ''); }
     if (id === 'packing') { const ls = getPackLists(); return `${ls.length} lists · ${ls.map(l => l.name).slice(0, 3).join(', ')}`; }
     if (id === 'emergency' && contacts.length) return `${contacts.length} saved contact${contacts.length > 1 ? 's' : ''} · Poison control`;
     if (id === 'calendar') { const e = upcomingEvents(30)[0]; if (e) return `Next: ${escHtml(e.title)} · ${fmtDay(parseLocalDate(e.date))}`; }
@@ -2038,6 +2189,8 @@ const RECORDS_TILES = [
   ['milestones','ti-star','Milestones'],
   ['dad','ti-user','Dad & Weekly'],
   ['play','ti-puzzle','Play plans'],
+  ['books','ti-books','Books'],
+  ['toys','ti-horse-toy','Toys'],
   ['packing','ti-backpack','Packing'],
   ['emergency','ti-alert-circle','Contacts & Ins.'],
   ['timeline','ti-timeline','Story'],
@@ -2046,19 +2199,20 @@ const RECORDS_TILES = [
 function recordsTileMeta(id) {
   try {
     if (id === 'meds') { const n = allDoses().length; return n ? `${n} logged` : ''; }
-    if (id === 'sick') { const sd = activeSickDay(); return sd ? 'Active' : (sickDays.length ? `${sickDays.length} saved` : ''); }
-    if (id === 'doctor') { const q = getJSON('visit-questions', []).length; const n = visits.length + q; return n ? `${n} saved` : ''; }
+    if (id === 'sick') { const sd = activeSickDay(); return sd ? 'Active' : (getSickDays().length ? `${getSickDays().length} saved` : ''); }
+    if (id === 'doctor') { const n = visits.length; return n ? `${n} saved` : ''; }
     if (id === 'growth') return growthData.length ? `${growthData.length} saved` : '';
     if (id === 'vaccines') { const d = shotsDue().length; return d ? `${d} due` : ''; }
     if (id === 'bedtime') { const n = getJSON('sleep-log', []).length; return n ? `${n} ${n === 1 ? 'night' : 'nights'}` : ''; }
     if (id === 'potty') { const n = getJSON('potty-log', []).length; return n ? `${n} ${n === 1 ? 'log' : 'logs'}` : ''; }
     if (id === 'meals') { const f = Object.keys(getJSON('food-log', {})).length; return f ? `${f} ${f === 1 ? 'food' : 'foods'}` : ''; }
-    if (id === 'mood') return moodLogs.length ? `${moodLogs.length} ${moodLogs.length === 1 ? 'log' : 'logs'}` : '';
+    if (id === 'mood') return moods.length ? `${moods.length} ${moods.length === 1 ? 'log' : 'logs'}` : '';
     if (id === 'journal') return memories.length ? `${memories.length} saved` : '';
-    if (id === 'calendar') return events.length ? `${events.length} saved` : '';
-    if (id === 'milestones') { const items = MILESTONES[realBand()] || [], d = msData[realBand()] || {}; const ans = items.filter((_, i) => !!msAnswer(d[i])).length; return ans ? `${ans}/${items.length}` : ''; }
+    if (id === 'calendar') { const n = getEvents().length; return n ? `${n} saved` : ''; }
+    if (id === 'milestones') { const items = MILESTONES[msBand()] || [], d = msData[msBand()] || {}; const ans = items.filter((_, i) => !!msAnswer(d[i])).length; return ans ? `${ans}/${items.length}` : ''; }
     if (id === 'dad') { const n = getCheckins().length + getNotes().length + Object.keys(getWeeklyDone()).length; return n ? `${n} saved` : ''; }
-    if (id === 'play') { const n = getJSON('play-plan', []).length + getJSON('play-interests', []).length; return n ? `${n} saved` : ''; }
+    if (id === 'play') { const p = getPlayPlan(); return p && p.week === weekKey(new Date()) ? `${p.days.filter(d => d.done).length} of ${p.days.length} done` : ''; }
+    if (SHELF[id]) { const n = getShelf(id).length; return n ? shelfCount(id, n) : ''; }
     if (id === 'packing') { const n = getPackLists().length; return n ? `${n} ${n === 1 ? 'list' : 'lists'}` : ''; }
     if (id === 'emergency') return contacts.length ? `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}` : '';
   } catch (e) {}
@@ -2181,7 +2335,7 @@ const USER_DATA_KEYS = [
   'sleep-log', 'potty-log', 'potty-ready', 'potty-stage', 'food-log', 'moods', 'memories', 'events',
   'ms-data', 'ms-data-all', 'ms-data-before-cdc', 'weekly-done',
   'dad-checkins', 'dad-goals', 'dad-habits', 'habits-7', 'dad-notes', 'dad-moments-seen',
-  'bed-steps', 'bed-log', 'play-interests', 'play-plan',
+  'bed-steps', 'bed-log', 'play-interests', 'play-plan', 'dad-books', 'toys',
   'meal-prefs', 'meal-plan', 'meal-keepers', 'meal-history', 'pack-lists', 'pack-active',
 ];
 function isNonEmptySavedValue(v) {
@@ -2290,6 +2444,9 @@ const PLAY10_TITLES = new Set([
   'Kitchen dance party', 'Block towers', 'Sorting game', 'Head, shoulders, knees and toes',
   'Pouring water', 'Faces in books', 'Scribbles', 'Hide and find',
   'Gentle rough play', 'Baby photos', "You're the announcer", 'Cheer the try',
+  // Under 1 and age 1
+  'Tummy time together', 'Copy the sounds', 'Mirror faces', 'Just out of reach', 'Sing with your hands', 'Peek-a-boo',
+  'Build and knock down', 'Pop the bubbles', 'In and out', 'Hide and seek', 'Dance together',
   // Age 3 (7)
   'Puzzle time', 'Name that feeling', 'Pedal power', 'Drawing a circle',
   'Play pretend with him', 'Play pretend with her', 'Play pretend with them',
@@ -2332,7 +2489,7 @@ function renderPlayIdeaCard() {
   const ageEl = document.getElementById('play-idea-age');
   const titleEl = document.getElementById('play-idea-title');
   const doEl = document.getElementById('play-idea-do');
-  if (ageEl) ageEl.textContent = BIRTH ? `10-Minute Play · Age ${nudgeAgeOn(new Date())}` : '10-Minute Play · Ages 2–5';
+  if (ageEl) ageEl.textContent = BIRTH ? `10-Minute Play · ${nudgeAgeLabel(nudgeAgeOn(new Date()))}` : '10-Minute Play · Ages 2–5';
   if (titleEl) titleEl.textContent = idea.title || 'Special playtime';
   if (doEl) doEl.textContent = shortNudgeDo(idea);
 }
@@ -2747,7 +2904,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeSh
 function renderAskIdeas() {
   const el = document.getElementById('ask-ideas');
   if (!el) return;
-  el.innerHTML = `<span class="chip-lbl">Ideas for age ${currentBand}</span>` + TAB_GROUPS.ask.filter(t => t[0] !== 'chat').map(([id, icon, label]) =>
+  el.innerHTML = `<span class="chip-lbl">Ideas for ${bandAge(currentBand)}</span>` + TAB_GROUPS.ask.filter(t => t[0] !== 'chat').map(([id, icon, label]) =>
     `<button class="sub-btn" onclick="showTab('${id}')"><i class="ti ${icon}"></i>${label}</button>`).join('');
 }
 
@@ -2857,6 +3014,7 @@ function showTab(tab, opts) {
   if (tab === 'packing') renderPacking();
   if (tab === 'doctor') { const q = document.getElementById('visit-questions'); if (q && !q.value) q.value = localStorage.getItem('visit-questions') || ''; }
   if (tab === 'play') renderPlayPlan();
+  if (SHELF[tab]) { shelfTab[tab] = getShelf(tab).length ? shelfTab[tab] : 'ideas'; renderShelf(tab); }
   if (tab === 'meals') renderMeals();
   if (tab === 'bedtime') renderBedtime();
   if (tab === 'calendar') renderCalendar();
@@ -3136,7 +3294,7 @@ function shareMilestones() {
   const line = (m) => { const d = data[items.indexOf(m)] || {}; return `${m.text}${d.done && d.date ? ' (' + d.date + ')' : ''}${d.note ? ': ' + d.note : ''}\n`; };
   const years = getAgeYears(), months = hasExactBirth() ? getAgeMonths() - years * 12 : 0;
   const agePart = hasExactBirth() ? `, age ${years}y${months > 0 ? months + 'm' : ''}` : (isBirthApprox() ? `, age ${years}` : '');
-  let text = `${CHILD_NAME.toUpperCase()}${agePart}: milestones for age ${currentBand}\nDate: ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}\n`;
+  let text = `${CHILD_NAME.toUpperCase()}${agePart}: milestones for ${bandAge(currentBand)}\nDate: ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}\n`;
   const part = (title, list) => { if (list.length) text += `\n${title} (${list.length} of ${items.length}):\n` + list.map(m => '- ' + line(m)).join(''); };
   part('TO DISCUSS', items.filter((m, i) => msToDiscuss(m, data[i])));
   part('NOT YET', of('no')); part('NOT SURE', of('unsure')); part('YES', of('yes'));
@@ -3690,6 +3848,12 @@ const PACK_KINDS = [
   ['daily', 'Daily bag'], ['overnight', 'Overnight'], ['doctor', 'Doctor visit'], ['car', 'Car'], ['home', 'At my house']
 ];
 function packSuggestions(kind) {
+  const list = packSuggestionsByAge(kind);
+  if (!IS_BABY) return list;
+  const swap = { 'Water bottle':'Bottles and milk', 'Snacks':'Burp cloths', 'Snack and water':'Bottle and milk', 'Toothbrush and toothpaste':'Portable crib or bassinet' };
+  return list.filter(x => !(getAgeMonths() < 6 && x.src === 'sun' && /sunscreen/i.test(x.text))).map(x => swap[x.text] ? { text: swap[x.text] } : x);
+}
+function packSuggestionsByAge(kind) {
   const band = realBand(), little = band === '2';
   const potty = pottyPackItems(kind);
   const s = {
@@ -3784,7 +3948,7 @@ function renderPacking() {
     </div>
     ${sugg.length ? `
     <div class="card">
-      <div class="lbl" style="margin-bottom:6px">Suggestions for age ${realBand()}${getPottyStage() !== 'none' ? ' · ' + POTTY_STAGES.find(s => s[0] === getPottyStage())[1].toLowerCase() : ''}</div>
+      <div class="lbl" style="margin-bottom:6px">Suggestions for ${IS_BABY ? bandAge(msBand()) : 'age ' + realBand()}${getPottyStage() !== 'none' ? ' · ' + POTTY_STAGES.find(s => s[0] === getPottyStage())[1].toLowerCase() : ''}</div>
       <div class="chip-row">${sugg.map((x, i) => `<button class="sq" onclick="addPackSuggestion(${i})"><i class="ti ti-plus"></i> ${escHtml(x.text)}</button>`).join('')}</div>
     </div>` : ''}
     <p class="src-line">Potty items follow his potty stage, set on the <a href="#" onclick="showTab('potty');return false">Potty</a> page.
@@ -4113,12 +4277,12 @@ function renderTimeline() {
   moods.forEach(m => allItems.push({ date:m.date, type:'mood', icon:m.emoji, text:m.note||'Mood logged', sub:'Mood' }));
   allDoses().forEach(m => allItems.push({ date:m.date, type:'doctor', icon:'💊', text:m.name + (m.amount?' · '+m.amount:''), sub:'Medication' }));
   // Milestones across all bands
-  ['2','3','4','5'].forEach(band => {
+  MS_BANDS.forEach(band => {
     const data = msData[band] || {};
     const items = MILESTONES[band] || [];
     items.forEach((m, i) => {
       const d = data[i] || {};
-      if (d.done && d.date) allItems.push({ date:d.date, type:'milestone', icon:'⭐', text:m.text, sub:'Milestone · Age ' + band });
+      if (d.done && d.date) allItems.push({ date:d.date, type:'milestone', icon:'⭐', text:m.text, sub:'Milestone · ' + bandAge(band).replace(/^a/, 'A') });
     });
   });
   allItems.sort((a,b) => new Date(b.date) - new Date(a.date));
@@ -4244,7 +4408,7 @@ function ic(e) { const c = EMOJI_ICON[e]; return c ? `<i class="ti ${c}" aria-hi
 
 // ── CHATBOT ───────────────────────────────────
 function renderSuggestedQs() {
-  document.getElementById('suggested-qs').innerHTML = SUGGESTED.map(q =>
+  document.getElementById('suggested-qs').innerHTML = (IS_BABY ? SUGGESTED_BABY : SUGGESTED).map(q =>
     `<div class="sq" onclick="askQ('${q.replace(/'/g,"\\'")}')">${q}</div>`).join('');
 }
 function askQ(q) { document.getElementById('chat-input').value = q; sendChat(); }
@@ -4331,8 +4495,8 @@ const ANAPHYLAXIS_SRC = ['AAP: Severe allergic reactions', HC_URL + 'health-issu
 const ALLERGIC_WORDS = /\b(hives|welts|allerg\w*|anaphyla\w*|epi.?pen|swell\w*|swollen)\b/i;
 function localAnswer(query) {
   const q = query.toLowerCase(); let best = null, bestScore = 0, bestMaxLen = 0, bestTotalLen = 0;
-  for (const item of QA) {
-    if (item.band !== 'any' && item.band !== currentBand) continue;
+  for (const item of IS_BABY ? [...BABY_QA, ...QA.filter(x => x.band === 'any' && !TODDLER_TAGS.test(x.tags[0]))] : QA) {
+    if (!IS_BABY && item.band !== 'any' && item.band !== currentBand) continue;
     const matched = item.tags.filter(t => q.includes(t));
     const score = matched.length;
     if (!score) continue;
@@ -4390,14 +4554,14 @@ function childContext() {
   if (getConditions()) lines.push(`Health conditions: ${clip(getConditions(), 150)}.`);
 
   // Milestones for his real age band.
-  const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
+  const band = msBand(), items = MILESTONES[band] || [], data = msData[band] || {};
   if (items.length) {
     const pick = (a) => items.filter((m, i) => msAnswer(data[i]) === a);
     const names = (l) => l.slice(0, 4).map(m => clip(m.text, 70)).join('; ');
     const late = pick('no').filter(msPastAge), early = pick('no').filter(m => !msPastAge(m)), unsure = pick('unsure');
     const flagged = items.filter((m, i) => (data[i] || {}).flag), open = pick('').length;
-    if (open === items.length && !flagged.length) lines.push(`Milestones: the age ${band} checklist hasn't been filled in yet.`);
-    else lines.push(`Milestones (age ${band} checklist): ${pick('yes').length} of ${items.length} answered yes.` +
+    if (open === items.length && !flagged.length) lines.push(`Milestones: the ${bandAge(band)} checklist hasn't been filled in yet.`);
+    else lines.push(`Milestones (${bandAge(band)} checklist): ${pick('yes').length} of ${items.length} answered yes.` +
       (late.length ? ' Answered not yet, past the CDC checklist age: ' + names(late) + '.' : '') +
       (early.length ? ' Answered not yet, but still before the checklist age: ' + names(early) + '.' : '') +
       (unsure.length ? ' Not sure: ' + names(unsure) + '.' : '') +
@@ -4550,23 +4714,24 @@ function weeksSinceStart() {
   if (!start) { start = thisWeek; store('weekly-start', start); }
   return Math.round((new Date(thisWeek + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 24 * 3600 * 1000));
 }
-// Nudges are grouped by age (2 to 5). Each week shows the next nudge for his
+// Nudges are grouped by age (0 to 5; 0 is the first year). Each week shows the next nudge for his
 // age that week, looping within that age. scripts/weekly_email.py uses the same rule.
 function nudgeAgeOn(d) {
   if (!BIRTH) return null;
   let years = d.getFullYear() - BIRTH.getFullYear();
   if (d.getMonth() < BIRTH.getMonth() || (d.getMonth() === BIRTH.getMonth() && d.getDate() < BIRTH.getDate())) years--;
-  return Math.min(5, Math.max(2, years));
+  return Math.min(5, Math.max(0, years));
 }
+function nudgeAgeLabel(age) { return age === 0 ? 'Under 1' : 'Age ' + age; }
 function currentNudgeIndex() {
   if (!NUDGES.length) return 0;
   const weeks = weeksSinceStart();
   const age = nudgeAgeOn(new Date(weekKey(new Date()) + 'T00:00:00'));
-  const pool = age ? nudgePool(age) : NUDGES.map((_, i) => i);
+  const pool = age !== null ? nudgePool(age) : NUDGES.map((_, i) => i);
   return pool[((weeks % pool.length) + pool.length) % pool.length];
 }
 function nudgePool(age) {
-  const pool = NUDGES.map((n, i) => (n.age || 2) === age ? i : -1).filter(i => i >= 0);
+  const pool = NUDGES.map((n, i) => (n.age ?? 2) === age ? i : -1).filter(i => i >= 0);
   return pool.length ? pool : NUDGES.map((n, i) => i);
 }
 
@@ -4703,7 +4868,7 @@ function weeklyStreak() {
 }
 
 // Well-child checkups recommended by the AAP (Bright Futures) for ages 2 to 5, in months.
-const WELL_VISIT_MONTHS = [24, 30, 36, 48, 60];
+const WELL_VISIT_MONTHS = [1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 48, 60];
 
 function addMonths(d, m) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setMonth(x.getMonth() + m); return x; }
 function shortDate(d) { return d.toLocaleDateString('en-US', { month:'short', day:'numeric' }); }
@@ -4728,7 +4893,7 @@ function comingUpItems() {
   if (hasExactBirth()) {
     for (const m of WELL_VISIT_MONTHS) {
       const due = addMonths(BIRTH, m);
-      const logged = visits.some(v => v.type === 'well' && parseLocalDate(v.date) >= addMonths(due, -2));
+      const logged = visits.some(v => v.type === 'well' && parseLocalDate(v.date) >= addMonths(due, m < 24 ? -1 : -2));
       if (logged) continue;
       if (due < addMonths(today, -3)) continue; // long past, skip
       const label = m < 36 ? m + '-month' : (m / 12) + '-year';
@@ -4850,15 +5015,15 @@ let homeShuffleOffset = 0;
 // Evening window for the Bedtime + Book-Talk card: 6:00 PM–9:59 PM local phone time (hours 18–21).
 // Starts 1 hour before the 7 PM auto night look (hour >= 19) and ends at 10:00 PM so 2 AM visits stay calm.
 function isEveningHour(h = new Date().getHours()) { return h >= 18 && h < 22; }
-const EVENING_BOOK_TITLES = { 2: 'The same book again', 3: 'Bedtime talk', 4: 'Tell me a story', 5: 'Read to me' };
+const EVENING_BOOK_TITLES = { 0: 'A book and a cuddle', 1: 'Point and name', 2: 'The same book again', 3: 'Bedtime talk', 4: 'Tell me a story', 5: 'Read to me' };
 function eveningBookTalkIndex(age) {
   const title = EVENING_BOOK_TITLES[age] || EVENING_BOOK_TITLES[2];
-  return NUDGES.findIndex(n => n.title === title && (!age || n.age === age));
+  return NUDGES.findIndex(n => n.title === title && (age == null || n.age === age));
 }
 function homeActionIndex(now = new Date()) {
   if (!NUDGES.length) return 0;
   const age = BIRTH ? nudgeAgeOn(now) : null;
-  const pool = age ? nudgePool(age) : NUDGES.map((_, i) => i);
+  const pool = age !== null ? nudgePool(age) : NUDGES.map((_, i) => i);
   const curPos = pool.indexOf(currentNudgeIndex());
   const basePos = curPos >= 0 ? curPos : ((weeksSinceStart() % pool.length) + pool.length) % pool.length;
   if (isEveningHour(now.getHours())) {
@@ -4901,8 +5066,8 @@ function renderThisWeek() {
   const age = BIRTH ? nudgeAgeOn(now) : null;
   const isEveningCard = isEveningHour(now.getHours()) && idx === eveningBookTalkIndex(age);
   const ageKicker = isEveningCard
-    ? (age ? `Evening · Bedtime + Book-Talk · Age ${age}` : 'Evening · Bedtime + Book-Talk · Ages 2–5')
-    : (age ? `This week · Age ${age}` : 'This week · Ages 2–5');
+    ? (age !== null ? `Evening · Bedtime + Book-Talk · ${nudgeAgeLabel(age)}` : 'Evening · Bedtime + Book-Talk · Ages 2–5')
+    : (age !== null ? `This week · ${nudgeAgeLabel(age)}` : 'This week · Ages 2–5');
   const rec = getWeeklyDone()[weekKey(new Date())];
   const doShown = shortNudgeDo(n);
   const askLine = n.ask ? `<p class="home-hero-ask">${/^Ask\b/i.test(n.ask) ? escHtml(n.ask) : `<strong>Ask:</strong> ${escHtml(n.ask)}`}</p>` : '';
@@ -5650,7 +5815,7 @@ function renderVisitReport() {
   const since = (days) => Date.now() - days * 864e5;
   const years = getAgeYears(), months = getAgeMonths() - years * 12;
   const g = [...growthData].sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
-  const band = String(Math.min(5, Math.max(2, years)));
+  const band = msBand();
   const msItems = MILESTONES[band] || [], msSaved = msData[band] || {};
   const flagged = msItems.filter((m, i) => msToDiscuss(m, msSaved[i]));
   const unsure = msItems.filter((m, i) => msAnswer(msSaved[i]) === 'unsure' && !flagged.includes(m));
@@ -5694,7 +5859,8 @@ const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function getPlayPlan() { return getJSON('play-plan', null); }
 function playFallbackIdeas() {
   // Offline backup: the "do" part of the weekly nudges.
-  return NUDGES.map(n => ({ title: n.title, how: n.do }));
+  const pool = BIRTH ? nudgePool(nudgeAgeOn(new Date())) : NUDGES.map((_, i) => i);
+  return pool.map(i => ({ title: NUDGES[i].title, how: NUDGES[i].do }));
 }
 async function makePlayPlan() {
   const interests = document.getElementById('play-interests').value.trim();
@@ -5702,13 +5868,13 @@ async function makePlayPlan() {
   const btn = document.getElementById('play-make'); btn.disabled = true; btn.textContent = 'Planning…';
   let ideas;
   try {
-    const text = await askClaude(say`Plan one short play activity for each day of the week for a ${getAgeYears()}-year-old boy named {name}, done with his dad. ${interests ? say('He loves: ') + interests + '.' : ''} Mix indoor and outdoor, use things most homes have, 10 to 20 minutes each, safe for a toddler. Reply with only a JSON array of 7 objects: {"title": short name, "how": one or two plain sentences}.`, 1200);
+    const text = await askClaude(say`Plan one short play activity for each day of the week for a ${ageWords()} boy named {name}, done with his dad. ${interests ? say('He loves: ') + interests + '.' : ''} Mix indoor and outdoor, use things most homes have, 10 to 20 minutes each, safe for a toddler. Reply with only a JSON array of 7 objects: {"title": short name, "how": one or two plain sentences}.`, 1200);
     ideas = parseJSONReply(text).slice(0, 7);
     if (ideas.length < 7) throw new Error('short');
   } catch (e) {
     const pool = playFallbackIdeas();
     const start = Math.floor(Math.random() * pool.length);
-    ideas = WEEKDAYS.map((_, i) => pool.at((start + i * 3) % pool.length));
+    ideas = WEEKDAYS.map((_, i) => pool.at((start + i) % pool.length));
   }
   setJSON('play-plan', { week: weekKey(new Date()), days: ideas.map((d, i) => ({ day: WEEKDAYS.at(i), title: String(d.title || ''), how: String(d.how || ''), done: false })) });
   renderPlayPlan();
@@ -5718,7 +5884,7 @@ async function swapPlay(i) {
   const taken = plan.days.map(d => d.title).join('; ');
   let idea;
   try {
-    const text = await askClaude(say`Suggest one new 10 to 20 minute play activity for a ${getAgeYears()}-year-old boy and his dad, different from these: ${taken}. ${localStorage.getItem('play-interests') ? say('He loves: ') + localStorage.getItem('play-interests') + '.' : ''} Reply with only JSON: {"title": short name, "how": one or two plain sentences}.`, 300);
+    const text = await askClaude(say`Suggest one new 10 to 20 minute play activity for a ${ageWords()} boy and his dad, different from these: ${taken}. ${localStorage.getItem('play-interests') ? say('He loves: ') + localStorage.getItem('play-interests') + '.' : ''} Reply with only JSON: {"title": short name, "how": one or two plain sentences}.`, 300);
     idea = parseJSONReply(text);
     if (Array.isArray(idea)) idea = idea[0];
     if (!idea || !idea.title) throw new Error('no idea');
@@ -5759,6 +5925,88 @@ function renderPlayPlan() {
       </div>`).join('') : '<p class="empty-state">No plan for this week yet.</p>'}`;
 }
 
+// ── BOOKS AND TOYS ────────────────────────────
+// Two pages that work the same way: picks for his age, and the family's own list.
+// Books are saved under 'dad-books' as { id, title, author, added, loved }, toys under 'toys' as { id, title, added, loved }.
+// The picks themselves are in picks.js.
+const SHARE_BOOKS = HC_URL + 'ages-stages/';
+const SHELF = {
+  books: { key:'dad-books', one:'book', many:'books', add:'Add a book', place:'e.g. Goodnight Moon', own:'Our books', have:'We have it', empty:'No books saved yet. Tap "We have it" on a pick, or add one you own.', picks:BOOK_PICKS,
+    src:['AAP: How to share books', { 0:SHARE_BOOKS + 'baby/Pages/how-to-share-books-with-your-baby.aspx', 1:SHARE_BOOKS + 'toddler/Pages/How-to-Share-Books-with-Your-15-to-17-Month-Old.aspx', 2:SHARE_BOOKS + 'toddler/Pages/How-to-Share-Books-with-Your-18-to-23-Month-Old.aspx' }, SHARE_BOOKS + 'preschool/pages/How-to-Share-Books-with-Your-Preschooler.aspx'] },
+  toys: { key:'toys', one:'toy', many:'toys', add:'Add a toy', place:'e.g. Big blocks', own:'Our toys', have:'We have it', empty:'No toys saved yet. Tap "We have it" on a pick, or add one you own.', picks:TOY_PICKS }
+};
+let shelfTab = { books:'ours', toys:'ours' };
+function getShelf(kind) { const l = getJSON(SHELF[kind].key, []); return Array.isArray(l) ? l : []; }
+function setShelf(kind, l) { return setJSON(SHELF[kind].key, l); }
+function shelfCount(kind, n) { return `${n} ${n === 1 ? SHELF[kind].one : SHELF[kind].many}`; }
+function shelfAge() { return BIRTH ? Math.min(5, Math.max(0, getAgeYears())) : 2; }
+function shelfHas(kind, title) { const k = String(title).toLowerCase(); return getShelf(kind).some(x => String(x.title).toLowerCase() === k); }
+function addToShelf(kind, title, author) {
+  title = String(title || '').trim().slice(0, 140);
+  if (!title || shelfHas(kind, title)) return false;
+  const l = getShelf(kind); let id = Date.now();
+  while (l.some(x => x.id === id)) id++;
+  l.push({ id, title, ...(kind === 'books' ? { author: String(author || '').trim().slice(0, 100) } : {}), added: ymd(), loved: false });
+  return setShelf(kind, l);
+}
+function shelfPicks(kind) {
+  const age = shelfAge(), saved = getConditions(), years = BIRTH ? getAgeYears() : 2;
+  const list = SHELF_NEEDS.filter(n => years >= n.from && years <= n.to && n.find.test(saved)).map(n => ({ label:n.label, needs:true, rows:n[kind] }));
+  const seen = new Set(list.flatMap(g => g.rows.map(r => r[0])));
+  list.push({ label:age === 0 ? 'Under 1' : age === 5 ? 'Age 5 and up' : 'Age ' + age, rows:SHELF[kind].picks[age].filter(r => !seen.has(r[0])) });
+  return list;
+}
+function havePick(kind, g, i) { const r = shelfPicks(kind)[g].rows[i]; addToShelf(kind, r[0], kind === 'books' ? r[1] : ''); renderShelf(kind); }
+function addShelfForm(kind) {
+  const t = document.getElementById(kind + '-new'), a = document.getElementById(kind + '-by');
+  if (!t.value.trim()) { t.focus(); return; }
+  if (!addToShelf(kind, t.value, a && a.value)) { document.getElementById(kind + '-note').textContent = shelfHas(kind, t.value.trim()) ? 'That one is already on the list.' : ''; return; }
+  renderShelf(kind); document.getElementById(kind + '-new').focus();
+}
+function loveShelf(kind, id) { setShelf(kind, getShelf(kind).map(x => String(x.id) === id ? { ...x, loved: !x.loved } : x)); renderShelf(kind); }
+function dropShelf(kind, id) {
+  const x = getShelf(kind).find(x => String(x.id) === id);
+  if (x) removeWithUndo(() => getShelf(kind), x.id, l => { setShelf(kind, l); renderShelf(kind); }, SHELF[kind].one === 'book' ? 'Book removed.' : 'Toy removed.');
+}
+function toySafetyHtml() {
+  const little = shelfAge() < 3;
+  return say`<div class="card aa">
+      <div class="lbl a" style="margin-bottom:6px">Before you hand it over</div>
+      ${little ? say('<p class="weekly-text">• Every part is bigger than his mouth. No marbles, and no balls 1.75 inches across or smaller.</p>') : '<p class="weekly-text">• Go by the age on the box. Small pieces can choke a child under 3, so keep them away from younger brothers and sisters.</p>'}
+      <p class="weekly-text">• No button batteries or strong magnets he can get at. If he may have swallowed one, treat it as an emergency.</p>
+      <p class="weekly-text">• No loose strings or ribbons, and nothing very loud.</p>
+      <p class="weekly-text">• Latex balloons can choke a child under 8. Stay with him, and throw away the pieces.</p>
+      <p class="src-line">Sources: <a href="${HC_URL}safety-prevention/at-home/Pages/How-to-Buy-Safe-Toys.aspx" target="_blank" rel="noopener">AAP: How to buy safe toys</a>, <a href="https://www.cpsc.gov/s3fs-public/282.pdf" target="_blank" rel="noopener">CPSC: Small balls, marbles and balloons</a></p>
+    </div>`;
+}
+function renderShelf(kind) {
+  const el = document.getElementById(kind + '-content');
+  if (!el) return;
+  const c = SHELF[kind], list = getShelf(kind), ours = shelfTab[kind] === 'ours', book = kind === 'books';
+  const tab = (id, label) => `<button class="sub-tab${shelfTab[kind] === id ? ' on' : ''}" role="tab" aria-selected="${shelfTab[kind] === id}" onclick="shelfTab.${kind}='${id}';renderShelf('${kind}')">${label}</button>`;
+  const picks = () => shelfPicks(kind).map((g, gi) => `<div class="card${g.needs ? ' ga' : ''}">
+      <div class="lbl g" style="margin-bottom:2px">${g.label}</div>
+      ${g.rows.map((r, i) => `<div class="shelf-row"><div class="shelf-main"><p class="shelf-name">${escHtml(r[0])}</p>${book ? `<p class="shelf-by">${escHtml(r[1])}</p>` : ''}<p class="shelf-why">${escHtml(say(book ? r[2] : r[1]))}</p>${book ? '' : `<p class="shelf-watch"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${escHtml(say(r[2]))}</p>`}</div>
+        ${shelfHas(kind, r[0]) ? '<span class="shelf-have"><i class="ti ti-check" aria-hidden="true"></i> Have it</span>' : `<button class="meal-chip" onclick="havePick('${kind}',${gi},${i})" aria-label="${escHtml(c.have + ': ' + r[0])}">${c.have}</button>`}</div>`).join('')}
+      ${g.needs ? `<p class="src-line">Picked from the conditions you saved. Ideas, not medical advice: ${say('his therapist knows him best.')}</p>`
+        : book ? `<p class="src-line">Ages are a guide. Reading tips: <a href="${c.src[1][shelfAge()] || c.src[2]}" target="_blank" rel="noopener">${c.src[0]}</a></p>`
+        : '<p class="src-line">Ages are a guide. Kinds of toys by age: <a href="https://www.naeyc.org/toys" target="_blank" rel="noopener">NAEYC: Good toys by age and stage</a></p>'}
+    </div>`).join('');
+  const own = () => `<div class="card">
+      ${list.length ? [...list].sort((a, b) => !!b.loved - !!a.loved || String(a.title).localeCompare(String(b.title))).map(x => `<div class="shelf-row"><div class="shelf-main"><p class="shelf-name">${escHtml(x.title)}</p>${x.author ? `<p class="shelf-by">${escHtml(x.author)}</p>` : ''}${x.loved ? say('<p class="shelf-by">He loves this one</p>') : ''}</div>
+        <button class="pack-btn shelf-love${x.loved ? ' on' : ''}" aria-pressed="${!!x.loved}" aria-label="${escHtml(say('He loves ') + x.title)}" onclick="loveShelf('${kind}','${escHtml(x.id)}')"><i class="ti ${x.loved ? 'ti-heart-filled' : 'ti-heart'}" aria-hidden="true"></i></button>
+        <button class="item-delete" aria-label="Remove ${escHtml(x.title)}" onclick="dropShelf('${kind}','${escHtml(x.id)}')"><i class="ti ti-trash" aria-hidden="true"></i></button></div>`).join('') : `<p class="empty-state">${c.empty}</p>`}
+    </div>
+    <div class="card">
+      <label class="form-label" for="${kind}-new">${c.add}</label>
+      <input class="form-input" id="${kind}-new" maxlength="140" placeholder="${c.place}" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')addShelfForm('${kind}')" />
+      ${book ? `<label class="form-label" for="books-by">Author (optional)</label><input class="form-input" id="books-by" maxlength="100" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')addShelfForm('books')" />` : ''}
+      <button class="save-btn" style="margin-top:0" onclick="addShelfForm('${kind}')">${c.add}</button>
+      <p class="dad-stat-lbl" id="${kind}-note" role="status"></p>
+    </div>`;
+  el.innerHTML = `<div class="sub-tabs" role="tablist">${tab('ours', c.own)}${tab('ideas', say('Picks for his age'))}</div>` + (ours ? own() : (book ? '' : toySafetyHtml()) + picks());
+}
+
 // ── MEALS ─────────────────────────────────────
 function getMealPrefs() { return Object.assign({ favorites:'', likes:'', dislikes:'', allergies:'', notes:'', people:'3' }, getJSON('meal-prefs', {})); }
 function saveMealPrefs() {
@@ -5767,6 +6015,8 @@ function saveMealPrefs() {
   setJSON('meal-prefs', p); renderHealth();
   return p;
 }
+// Under 6 months the family plan stays, without anything about feeding it to the baby.
+function onMilkOnly() { return hasExactBirth() && getAgeMonths() < 6; }
 // What the child has tried and liked. { food: { tried, ate, last } }, keys lowercase.
 function getFoodLog() { return getJSON('food-log', {}); }
 function logFood(food, ate) {
@@ -5811,8 +6061,13 @@ function mealSrc(k) { return `<a href="${MEAL_SRC[k][1]}" target="_blank" rel="n
 
 function mealContext(p) {
   const likes = [...new Set([p.likes, ...foodsHeLikes()].join(',').split(',').map(x => x.trim()).filter(Boolean))].join(', ');
+  if (onMilkOnly()) return say`Family favorite meals: ${p.favorites || 'not given'}.
+Allergies, NEVER include these or anything containing them: ${p.allergies || 'none listed'}.
+Other notes (budget, time, diet): ${p.notes || 'none'}.
+Keepers the family liked (use two or three of them this week): ${getKeepers().map(k => k.meal).slice(0, 12).join('; ') || 'none yet'}.
+{name} is ${getAgeMonths()} months old and has milk only. Plan for the rest of the family. Never suggest food for him: leave every "plate" empty, "snacks" and "groups" as [], and "newFood" null. This overrides anything else here.`;
   return say`Family favorite meals: ${p.favorites || 'not given'}.
-Foods {name} (age ${getAgeYears()}) eats: ${likes || 'not given'}.
+Foods {name} (a ${ageWords()}) eats: ${likes || 'not given'}.
 Foods he refuses: ${p.dislikes || 'not given'}.
 Foods he has already tried: ${foodsTried().join(', ') || 'none logged'}.
 Allergies, NEVER include these or anything containing them: ${p.allergies || 'none listed'}.
@@ -5933,7 +6188,7 @@ async function openRecipe(di) {
   if (m.recipe || m.recipeLoading) return;
   const p = getMealPrefs();
   try {
-    const r = parseJSONReply(await askClaude(`Write a simple weeknight recipe for "${m.meal}" for ${p.people || 3} people (one is a ${getAgeYears()}-year-old).
+    const r = parseJSONReply(await askClaude(`Write a simple weeknight recipe for "${m.meal}" for ${p.people || 3} people (one is a ${ageWords()}).
 Allergies, never include: ${p.allergies || 'none listed'}. Notes: ${p.notes || 'none'}.
 Plain words, 4 to 6 short steps, common ingredients.
 Reply with only JSON: {"minutes":30,"ingredients":["1 lb chicken thighs"],"steps":["..."]}`, 900));
@@ -5995,6 +6250,7 @@ function renderMeals() {
   if (!el) return;
   const p = getMealPrefs(), plan = getJSON('meal-plan', null);
   const field = (k, label, ph) => `<div class="form-label">${label}</div><input class="form-input" id="meal-${k}" value="${escHtml(p[k])}" placeholder="${ph}" style="margin-bottom:8px" />`;
+  const milkOnly = onMilkOnly();
   const sections = plan ? [...new Set(plan.groceries.map(g => g.section))] : [];
   const v2 = plan && plan.v === 2;
   const slot = x => typeof x === 'string' ? { meal: x, plate: '' } : (x || { meal: '', plate: '' });
@@ -6004,18 +6260,18 @@ function renderMeals() {
   const nf = v2 && plan.newFood;
   const nfLog = nf ? getFoodLog()[String(nf.food).toLowerCase()] : null;
   const mealRow = (d, di, name, icon) => {
-    const m = slot(d[name]), warn = chokingNotes(m.meal + ' ' + m.plate);
+    const m = slot(d[name]), warn = milkOnly ? [] : chokingNotes(m.meal + ' ' + m.plate);
     const keep = v2 && isKeeper(m.meal), r = m.recipe, recipeOpen = name === 'dinner' && mealsRecipeOpen === di;
     const mins = name === 'dinner' && ((r && r.minutes) || (plan.minutes || [])[di]);
     return `<div class="meal-row">
       <p class="weekly-text"><i class="ti ${icon}"></i> <span style="flex:1">${escHtml(m.meal)}${mins ? ` <span class="meal-min">${fmtMins(mins)}</span>` : ''}</span>
         ${v2 ? `<button class="pack-btn meal-swap${keep ? ' on' : ''}" onclick="toggleKeeper(${di},'${name}')" aria-label="${keep ? 'Remove from keepers' : 'Keep this meal'}"><i class="ti ti-star"></i></button>
         <button class="pack-btn meal-swap" id="swap-${di}-${name}" onclick="swapMeal(${di},'${name}')" aria-label="Swap this meal"><i class="ti ti-refresh"></i></button>` : ''}</p>
-      ${m.plate ? `<p class="meal-plate"><i class="ti ti-mood-kid"></i> ${escHtml(m.plate)}</p>` : ''}
+      ${m.plate && !milkOnly ? `<p class="meal-plate"><i class="ti ti-mood-kid"></i> ${escHtml(m.plate)}</p>` : ''}
       ${allergyWarning([m.meal, m.plate, ...((r && r.ingredients) || [])].join('. '))}
       ${warn.map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('')}
       ${v2 ? say`<div class="meal-actions">
-        <button class="meal-chip${m.ate ? ' on' : ''}" onclick="toggleAte(${di},'${name}')"><i class="ti ti-check"></i> He ate it</button>
+        ${milkOnly ? '' : say`<button class="meal-chip${m.ate ? ' on' : ''}" onclick="toggleAte(${di},'${name}')"><i class="ti ti-check"></i> He ate it</button>`}
         ${name === 'dinner' ? `<button class="meal-chip${recipeOpen ? ' on' : ''}" onclick="openRecipe(${di})"><i class="ti ti-chef-hat"></i> Recipe</button>` : ''}
       </div>` : ''}
       ${recipeOpen ? (r ? `<div class="recipe">
@@ -6046,16 +6302,16 @@ function renderMeals() {
         <button class="refresh-btn" onclick="newMealWeek()"><i class="ti ti-refresh"></i> New week</button></div>
       ${v2 ? say`<div class="group-grid">
         <span></span>${plan.days.map((d, i) => `<button class="gg-day${i === open ? ' on' : ''}" onclick="mealsOpenDay=${i};renderMeals()">${escHtml(d.day.slice(0, 2))}</button>`).join('')}
-        ${FOOD_GROUPS.map(([k, l]) => `<span class="gg-lbl">${l}</span>` + plan.days.map(d => `<span class="gg-dot${(d.groups || []).includes(k) ? ' on' : ''}"></span>`).join('')).join('')}
+        ${milkOnly ? '' : FOOD_GROUPS.map(([k, l]) => `<span class="gg-lbl">${l}</span>` + plan.days.map(d => `<span class="gg-dot${(d.groups || []).includes(k) ? ' on' : ''}"></span>`).join('')).join('')}
       </div>
-      <p class="dad-stat-lbl" style="margin:4px 0 10px">Food groups in his day. Tap a day to see its meals.</p>${allergyDays(plan)}` : ''}
+      <p class="dad-stat-lbl" style="margin:4px 0 10px">${milkOnly ? '' : say('Food groups in his day. ')}Tap a day to see its meals.</p>${allergyDays(plan)}` : ''}
       ${plan.days.map((d, di) => (v2 && di !== open) ? '' : `<div class="meal-day">
         <p class="lbl b">${escHtml(d.day)}</p>
         ${mealRow(d, di, 'breakfast', 'ti-egg-fried')}${mealRow(d, di, 'lunch', 'ti-bread')}${mealRow(d, di, 'dinner', 'ti-tools-kitchen-2')}
         ${(d.snacks || []).length ? `<p class="meal-plate"><i class="ti ti-apple"></i> Snacks: ${d.snacks.map(escHtml).join(' · ')}</p>` + allergyWarning(d.snacks.join('. ')) +
           chokingNotes(d.snacks.join(' ')).map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('') : ''}
         ${d.toddlerTip ? `<p class="dad-stat-lbl"><i class="ti ti-baby-carriage"></i> ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
-      <p class="src-line">His plate follows the AAP: about a quarter of an adult portion, cut smaller than half an inch. Warnings come from ${mealSrc('choking')}. ${getAllergies() ? 'Allergy warnings only look for the names of listed foods, so they can miss some. ' : ''}Always check labels for allergies.</p>
+      <p class="src-line"${milkOnly ? ' hidden' : ''}>His plate follows the AAP: about a quarter of an adult portion, cut smaller than half an inch. Warnings come from ${mealSrc('choking')}. ${getAllergies() ? 'Allergy warnings only look for the names of listed foods, so they can miss some. ' : ''}Always check labels for allergies.</p>
     </div>
     ${(plan.prep || []).length ? `
     <div class="card">
@@ -6086,7 +6342,7 @@ function renderMeals() {
       ${getJSON('meal-history', []).length ? `<button class="ms-tool-btn" style="margin-top:8px" onclick="mealsShowHistory=!mealsShowHistory;renderMeals()"><i class="ti ti-history"></i> Reuse a past week</button>
         ${mealsShowHistory ? getJSON('meal-history', []).map((h, i) => `<div class="grocery-row" style="margin-top:6px"><span class="weekly-text">Week of ${new Date(h.week + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })}: ${h.days.slice(0, 3).map(d => escHtml((d.dinner && d.dinner.meal) || d.dinner)).join(', ')}…</span><button class="meal-chip" onclick="reuseWeek(${i})">Use</button></div>`).join('') : ''}` : ''}
     </div>` : ''}
-    <div class="card">
+    ${milkOnly ? '' : say`<div class="card">
       <div class="lbl" style="margin-bottom:6px">Foods he's tried</div>
       ${tried.length ? `<div class="chip-row">${tried.sort((a, b) => b.ate - a.ate).map(e => `<span class="sq${e.ate ? ' sq-on' : ''}">${escHtml(e.name)}${e.ate ? ' · likes' : ' · ' + e.tried + 'x'}</span>`).join('')}</div>` : say('<p class="dad-stat-lbl">Nothing logged yet. New plans use what he likes.</p>')}
       <div style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="food-try" placeholder="Log a food he tried" onkeydown="if(event.key==='Enter')logFoodFromInput()" /><button class="save-btn" style="margin-top:0" onclick="logFoodFromInput()">Add</button></div>
@@ -6096,9 +6352,16 @@ function renderMeals() {
       <p class="weekly-text">A toddler serving is about a quarter of an adult's. One meal might be 1 oz of meat or 2 to 3 tablespoons of beans, 1 to 2 tablespoons each of vegetables and fruit, and a quarter slice of bread. Let him decide how much to eat.</p>
       <p class="weekly-text">Snacks: many toddlers need one in the afternoon, and some need one in the morning too. Pair a protein or dairy food with a fruit, vegetable or grain.</p>
       <p class="src-line">Sources: ${mealSrc('portions')}, ${mealSrc('snacks')}</p>
-    </div>
+    </div>`}
     ${plan ? prefsCard() : ''}`;
-  el.innerHTML = mealTabs + (mealsSubTab === 'week' ? weekPane : mealsSubTab === 'groceries' ? groceryPane : foodPane);
+  const milkNote = milkOnly ? say`<div class="card aa" id="milk-only">
+      <div class="lbl a" style="margin-bottom:6px">Milk only for now</div>
+      <p class="weekly-text">These meals are for the rest of the family. {name} needs only breast milk or formula until about 6 months. Ask his doctor when to start solid foods, above all if he was born early.</p>
+      <p class="src-line">Source: <a href="https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html" target="_blank" rel="noopener">CDC: When to introduce solid foods</a></p>
+    </div>` : '';
+  el.innerHTML = milkNote + mealTabs + (mealsSubTab === 'week' ? weekPane : mealsSubTab === 'groceries' ? groceryPane : foodPane);
+  const grid = el.querySelector('.group-grid'), day = grid && grid.querySelector('.gg-day.on'); // Saturday and Sunday can sit off the side
+  if (day) grid.scrollLeft = day.offsetLeft - grid.offsetLeft - 120;
   function prefsCard() {
     const picks = (k, list) => `<div class="chip-row" style="margin:-2px 0 10px">${list.map(x => `<span class="sq" onclick="addMealPick('${k}','${x}')">+ ${x}</span>`).join('')}</div>`;
     return `${plan ? '' : say`<div class="card">
