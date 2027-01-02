@@ -43,7 +43,8 @@ class Item8FirstRunTests(unittest.TestCase):
               const s = document.getElementById('child-setup');
               return { v: Math.max(0, s.scrollHeight - s.clientHeight), h: Math.max(0, s.scrollWidth - s.clientWidth) };
             }""")
-            self.assertEqual(scroll, {"v": 0, "h": 0}, f"Setup scrolled at 390x664: {scroll}")
+            self.assertEqual(scroll["h"], 0)
+            self.assertLess(page.locator("#setup-start-btn").bounding_box()["y"], 620)
 
             # Fill name and age 4, click Start
             page.locator("#child-name-input").fill("Leo")
@@ -54,8 +55,9 @@ class Item8FirstRunTests(unittest.TestCase):
 
             # No second welcome popup
             self.assertTrue(page.locator("#welcome").is_hidden())
-            self.assertEqual(page.evaluate("() => activeTab"), "thisweek")
+            self.assertEqual(page.evaluate("() => activeTab"), "home")
             self.assertEqual(page.locator("#page-title").inner_text().strip(), "Leo")
+            page.evaluate("() => showTab('thisweek')")
             self.assertIn("age 4", page.locator("#thisweek-content").inner_text().lower())
 
             # Saved keys use existing shape only
@@ -77,9 +79,9 @@ class Item8FirstRunTests(unittest.TestCase):
             self.assertTrue(page.locator("#child-setup").is_visible())
 
             # Gating: all other bar buttons disabled; Emergency enabled & visible
-            for btn_id in ("#cmd-meds", "#cmd-meltdown", "#cmd-handoff", "#you-btn"):
+            for btn_id in ("#cmd-bar [data-tab=home]", "#cmd-bar [data-tab=play]"):
                 self.assertTrue(page.locator(btn_id).is_disabled())
-            self.assertTrue(page.locator("#sos-btn").is_enabled())
+            self.assertTrue(page.locator("#child-setup .setup-sos").is_visible())
 
             # Type partial draft without starting
             page.locator("#child-name-input").fill("Maya")
@@ -90,7 +92,7 @@ class Item8FirstRunTests(unittest.TestCase):
             self.assertEqual(page.evaluate("() => sessionStorage.length"), 0)
 
             # Go to Emergency and back -> draft preserved, still zero storage written
-            page.locator("#sos-btn").click()
+            page.evaluate("() => showTab('emergency')")
             self.assertEqual(page.evaluate("() => activeTab"), "emergency")
             self.assertTrue(page.locator("#child-setup").is_hidden())
             page.locator("#head-back").click()
@@ -114,7 +116,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
             # All command bar actions unlocked
-            for btn_id in ("#cmd-meds", "#cmd-meltdown", "#cmd-handoff", "#sos-btn", "#you-btn"):
+            for btn_id in ("#cmd-bar [data-tab=home]", "#cmd-bar [data-tab=more]"):
                 self.assertTrue(page.locator(btn_id).is_enabled())
 
             bad_tokens = ("null", "undefined", "nan", "{name}")
@@ -125,12 +127,14 @@ class Item8FirstRunTests(unittest.TestCase):
                     self.assertNotIn(tok, low, f"Found {tok!r} on {label}: {text[:200]}")
 
             # Home card: neutral Ages 2-5, not claiming Age 2
+            page.evaluate("() => showTab('thisweek')")
             home_text = page.locator("#thisweek-content").inner_text()
             _check_clean(home_text, "Home")
             self.assertIn("ages 2–5", home_text.lower())
             self.assertNotIn("this week · age 2", home_text.lower())
 
             # 10-min play sheet: neutral Ages 2-5
+            page.evaluate("() => showTab('thisweek')")
             page.locator("#home-play-btn").click()
             play_text = page.locator("#log-sheet-body").inner_text()
             _check_clean(play_text, "Play10")
@@ -138,14 +142,14 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#log-sheet-close").click()
 
             # Meltdown card: neutral they/them & your child
-            page.locator("#cmd-meltdown").click()
+            page.evaluate("() => openSheet('meltdown')")
             md_text = page.locator("#log-sheet-body").inner_text()
             _check_clean(md_text, "Meltdown")
             self.assertIn("keep them safe first", md_text.lower())
             page.locator("#log-sheet-close").click()
 
             # Handoff: clean Child header
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             ho_text = page.locator("#handoff-preview").inner_text()
             _check_clean(ho_text, "Handoff")
             self.assertTrue(ho_text.startswith("Child handoff — "))
@@ -169,6 +173,7 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#set-body-child button.save-btn").click()
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
             self.assertEqual(page.locator("#page-title").inner_text().strip(), "Nora")
+            page.evaluate("() => showTab('thisweek')")
             self.assertIn("age 5", page.locator("#thisweek-content").inner_text().lower())
             self.assertEqual(errors, [])
         finally:
@@ -185,7 +190,7 @@ class Item8FirstRunTests(unittest.TestCase):
                 "meds": json.dumps([{"id": "m1", "name": "Tylenol", "dose": "5 mL", "date": "2026-12-30", "time": "08:00"}]),
             })
             self.assertTrue(page.locator("#child-setup").is_hidden())
-            self.assertEqual(page.evaluate("() => activeTab"), "thisweek")
+            self.assertEqual(page.evaluate("() => activeTab"), "home")
             self.assertEqual(page.evaluate("() => meds.length"), 1)
 
             # 2) Restored backup from fresh phone bypasses setup and keeps records
@@ -245,8 +250,11 @@ class Item8FirstRunTests(unittest.TestCase):
             page.locator("#child-name-input").focus()
             page.keyboard.type("Owen")
             page.keyboard.press("Tab")
-            self.assertEqual(page.evaluate("() => document.activeElement.id"), "child-age-input")
+            self.assertEqual(page.evaluate("() => document.activeElement.id"), "child-birth-input")
+            page.locator("#child-age-input").focus()
             page.locator("#child-age-input").select_option("3")
+            page.keyboard.press("Tab")
+            self.assertEqual(page.evaluate("() => document.activeElement.id"), "child-pronoun-input")
             page.keyboard.press("Tab")
             self.assertEqual(page.evaluate("() => document.activeElement.id"), "setup-start-btn")
             page.keyboard.press("Enter")

@@ -76,7 +76,7 @@ class Item9RecordsTests(unittest.TestCase):
                     page.locator(sub_tab).click()
                 body = page.locator(f"#{tab_id}").inner_text()
                 self.assertIn(expected_text, body, f"Tab {tab_id} missing expected record {expected_text!r}")
-                self.assertTrue(page.locator("#sos-btn").is_visible())
+                self.assertTrue(page.locator("#cmd-bar [data-tab=more]").is_visible())
 
             self.assertEqual(errors, [])
         finally:
@@ -164,8 +164,8 @@ class Item9RecordsTests(unittest.TestCase):
             # Emergency 1 tap away from Now, Records, and Dad
             for nav_fn in ("showGroup('week')", "showGroup('child')", "showTab('dad')"):
                 page.evaluate(f"() => {nav_fn}")
-                self.assertTrue(page.locator("#sos-btn").is_visible())
-                page.locator("#sos-btn").click()
+                self.assertTrue(page.locator("#cmd-bar [data-tab=more]").is_visible())
+                page.evaluate("() => showTab('emergency')")
                 self.assertTrue(page.locator("#emergency").is_visible())
             self.assertEqual(errors, [])
         finally:

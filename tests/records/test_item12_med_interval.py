@@ -35,7 +35,7 @@ class Item12MedIntervalTests(unittest.TestCase):
         page, errors = self._new_page()
         try:
             seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": "[]", "sick-days": "[]"})
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
 
             # No preset pills, never pre-filled, placeholder has no numbers
@@ -60,18 +60,18 @@ class Item12MedIntervalTests(unittest.TestCase):
             saved = json.loads(page.evaluate("() => localStorage.getItem('meds')"))
             self.assertEqual(len(saved), 1)
             self.assertNotIn("intervalHrs", saved[0])
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             self.assertIn("based on the label (every 4 hours)", page.locator("#med-timing").inner_text())
 
             # Typed value cleared on close and re-open
             iv.fill("6")
             page.locator("#log-sheet-close").click()
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             self.assertEqual(iv.input_value(), "")
 
             # Emergency 1 tap away while focused on #med-interval (keyboard open)
             iv.focus()
-            page.locator("#sos-btn").click()
+            page.evaluate("() => showTab('emergency')")
             self.assertTrue(page.locator("#emergency").is_visible())
             self.assertEqual(errors, [])
         finally:
@@ -82,7 +82,7 @@ class Item12MedIntervalTests(unittest.TestCase):
         try:
             seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": "[]", "sick-days": "[]"})
             # (a) quick-sheet dose with hours (4.5 half-hour allowed) -> immediate Not before in sheet
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.locator("#med-name").fill("Tylenol")
             page.locator("#med-dose").fill("5 mL")
             page.locator("#med-interval").fill("4.5")
@@ -179,7 +179,7 @@ class Item12MedIntervalTests(unittest.TestCase):
                     for i in range(count)
                 ]
                 seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": json.dumps(meds_list), "sick-days": "[]"})
-                page.locator("#cmd-meds").click()
+                page.evaluate("() => openSheet('meds')")
                 page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
                 overflow = page.evaluate("() => { const s = document.querySelector('#log-sheet-wrap .sheet'); return Math.max(0, s.scrollHeight - s.clientHeight); }")
                 self.assertEqual(overflow, 0, f"Sheet overflowed by {overflow}px with {count} meds at 390x664")

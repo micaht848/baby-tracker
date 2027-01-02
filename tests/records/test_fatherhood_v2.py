@@ -54,6 +54,7 @@ class FatherhoodV2Tests(unittest.TestCase):
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_timeout(100)
 
+            page.evaluate("() => showTab('thisweek')")
             play_btn = page.locator("#home-play-btn")
             self.assertEqual(play_btn.count(), 1)
             play_btn.focus()
@@ -63,8 +64,8 @@ class FatherhoodV2Tests(unittest.TestCase):
             self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "10-minute play")
             self.assertEqual(page.locator("#play-timer-display").inner_text().strip(), "10:00")
 
-            # #sos-btn stays visible, uncovered, and reachable in the bottom bar below the sheet
-            sos_box = page.locator("#sos-btn").bounding_box()
+            # #cmd-bar [data-tab=more] stays visible, uncovered, and reachable in the bottom bar below the sheet
+            sos_box = page.locator("#cmd-bar [data-tab=more]").bounding_box()
             sheet_box = page.locator("#log-sheet-wrap").bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertIsNotNone(sheet_box)
@@ -72,12 +73,12 @@ class FatherhoodV2Tests(unittest.TestCase):
             self.assertLessEqual(sos_box["y"] + sos_box["height"], 664)
             self.assertLessEqual(sheet_box["y"] + sheet_box["height"], sos_box["y"] + 2)
             uncovered = page.evaluate("""() => {
-                const btn = document.getElementById('sos-btn');
+                const btn = document.querySelector('#cmd-bar [data-tab=more]');
                 const r = btn.getBoundingClientRect();
                 const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
                 return !!(hit && (hit === btn || btn.contains(hit)));
             }""")
-            self.assertTrue(uncovered, "#sos-btn must remain uncovered while play10 sheet is open")
+            self.assertTrue(uncovered, "#cmd-bar [data-tab=more] must remain uncovered while play10 sheet is open")
 
             # Start timer, verify countdown ticks, pause, resume, reset
             page.locator("#play-timer-toggle").click()
@@ -124,7 +125,7 @@ class FatherhoodV2Tests(unittest.TestCase):
                 });
             }""")
 
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
             self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "Co-parent handoff")
 
@@ -136,8 +137,8 @@ class FatherhoodV2Tests(unittest.TestCase):
             self.assertIn("Meals:", preview)
             self.assertNotRegex(preview, r"\b20\d\d-\d\d-\d\d\b")
 
-            # #sos-btn stays visible, uncovered, and reachable in the bottom bar below the sheet
-            sos_box = page.locator("#sos-btn").bounding_box()
+            # #cmd-bar [data-tab=more] stays visible, uncovered, and reachable in the bottom bar below the sheet
+            sos_box = page.locator("#cmd-bar [data-tab=more]").bounding_box()
             sheet_box = page.locator("#log-sheet-wrap").bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertIsNotNone(sheet_box)
@@ -145,12 +146,12 @@ class FatherhoodV2Tests(unittest.TestCase):
             self.assertLessEqual(sos_box["y"] + sos_box["height"], 664)
             self.assertLessEqual(sheet_box["y"] + sheet_box["height"], sos_box["y"] + 2)
             uncovered = page.evaluate("""() => {
-                const btn = document.getElementById('sos-btn');
+                const btn = document.querySelector('#cmd-bar [data-tab=more]');
                 const r = btn.getBoundingClientRect();
                 const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
                 return !!(hit && (hit === btn || btn.contains(hit)));
             }""")
-            self.assertTrue(uncovered, "#sos-btn must remain uncovered while handoff sheet is open")
+            self.assertTrue(uncovered, "#cmd-bar [data-tab=more] must remain uncovered while handoff sheet is open")
 
             page.locator("#handoff-copy-btn").click()
             page.wait_for_timeout(50)
@@ -377,7 +378,8 @@ class FatherhoodV2Tests(unittest.TestCase):
             seed_storage(page, self.server.url, full_synthetic_dataset())
             page.wait_for_timeout(120)
 
-            # Home (#thisweek) has low scrolling at 390x664 and zero scrolling at 390x844
+            page.evaluate("() => showTab('thisweek')")
+            # #thisweek has low scrolling at 390x664 and zero scrolling at 390x844
             home_664 = page.evaluate("""() => {
                 const c = document.querySelector('.content');
                 return { scrollHeight: c.scrollHeight, clientHeight: c.clientHeight };

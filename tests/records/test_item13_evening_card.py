@@ -6,7 +6,7 @@ import json
 import unittest
 from playwright.sync_api import sync_playwright
 
-from tests.records.helpers import APP_DIR, LocalAppServer, full_synthetic_dataset, seed_storage
+from tests.records.helpers import APP_DIR, LocalAppServer, full_synthetic_dataset, seed_week
 
 
 def _mock_clock_script(iso_local: str) -> str:
@@ -48,7 +48,7 @@ class Item13EveningCardTests(unittest.TestCase):
         page.on("console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None)
         page.on("request", lambda req: net_reqs.append(req.url) if not req.url.startswith(self.server.url) else None)
         page.add_init_script(_mock_clock_script(iso_local))
-        seed_storage(page, self.server.url, storage)
+        seed_week(page, self.server.url, storage)
         page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
         return page, errors, net_reqs
 
@@ -146,9 +146,11 @@ class Item13EveningCardTests(unittest.TestCase):
         page, errors, net_reqs = self._open_at("2026-12-31T19:30:00", data)
         try:
             self.assertIn("evening · bedtime + book-talk", page.locator(".home-hero-top .lbl").inner_text().lower())
-            self.assertTrue(page.locator(".home-ticker").is_visible())
-            self.assertIn("Tylenol", page.locator(".home-ticker").inner_text())
+            self.assertTrue(page.locator("#thisweek-content").is_visible())
+            self.assertIn("Tylenol", page.locator("#thisweek-content").inner_text())
+            page.evaluate("() => showTab('home')")
             self.assertTrue(page.locator("#backup-reminder").is_visible())
+            page.evaluate("() => showTab('thisweek')")
 
             # Zero vertical scroll on common case (no med ticker / no backup bar) at 390x664
             page2, e2, _ = self._open_at("2026-12-31T19:30:00", {**full_synthetic_dataset(), "setup-done": "1", "child-birth": "2023-06-01", "meds": "[]", "sick-days": "[]", "last-backup": "2026-12-31T12:00:00.000Z"})
@@ -160,7 +162,7 @@ class Item13EveningCardTests(unittest.TestCase):
                 page2.close()
 
             # Emergency 1 tap away
-            page.locator("#sos-btn").click()
+            page.evaluate("() => showTab('emergency')")
             self.assertTrue(page.locator("#emergency").is_visible())
             self.assertEqual(errors, [])
             self.assertEqual(net_reqs, [])

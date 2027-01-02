@@ -84,7 +84,7 @@ class OfflineIconsAndFontsTests(unittest.TestCase):
             }""")
             self.assertEqual(external_requests, [], f"Unexpected external requests: {external_requests}")
             self.assertEqual(page_errors, [], f"Page errors offline: {page_errors}")
-            for fam in ("Barlow", "Barlow Semi Condensed", "tabler-icons"):
+            for fam in ("Atkinson Hyperlegible Next", "tabler-icons"):
                 self.assertIn(fam, loaded_families, f"Expected font family {fam} to load offline")
             page.close()
 
@@ -103,7 +103,7 @@ class OfflineIconsAndFontsTests(unittest.TestCase):
             page2.goto(server.url + "/index.html")
             page2.wait_for_load_state("networkidle")
             self.assertEqual(fallback_errors, [], f"Page errors when font files 404: {fallback_errors}")
-            self.assertTrue(page2.locator("#sos-btn").is_visible())
+            self.assertTrue(page2.locator("#child-setup .setup-sos").is_visible())
             page2.close()
         finally:
             browser.close()

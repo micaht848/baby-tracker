@@ -25,7 +25,7 @@
   // Collects records in the exact shapes the app saves, dropping anything that hasn't happened yet.
   function book(seed) {
     const r = random(seed), now = Date.now(), used = new Set();
-    const k = { meds: [], moods: [], memories: [], visits: [], growth: [], events: [], contacts: [], 'sick-days': [], 'sleep-log': [], 'potty-log': [], 'food-log': {} };
+    const k = { meds: [], moods: [], memories: [], visits: [], growth: [], events: [], contacts: [], 'sick-days': [], 'sleep-log': [], 'potty-log': [], 'food-log': {}, 'day-log': [] };
     const id = d => { let n = d.getTime(); while (used.has(n)) n++; used.add(n); return n; };
     const past = d => d.getTime() <= now;
     return {
@@ -37,6 +37,8 @@
       grow: (ago, height, weight, note = '') => { const d = at(ago, '10:30'); k.growth.push({ date: ymd(d), height, weight, note, age_label: '', ageLabel: '', parent: 'dad', id: id(d) }); },
       event: (ago, title, time, location = '', notes = '') => { const d = at(ago, time); k.events.push({ id: id(d), title, date: ymd(d), time, end_time: '', location, notes }); },
       contact: (name, phone, notes) => k.contacts.push({ name, phone, notes, id: k.contacts.length + 1 }),
+      // What Home and Talk save: fed, ate, diaper, asleep, awake, read, note.
+      day: (d, kind, x = {}) => past(d) && k['day-log'].push({ id: id(d), at: d.toISOString(), kind, by: x.by || 'dad', ...(x.oz ? { oz: x.oz } : {}), ...(x.text ? { text: x.text } : {}) }),
       potty: (d, kind, parent = 'dad') => past(d) && k['potty-log'].push({ at: d.toISOString(), kind, parent }),
       food: (name, tried, ate, ago) => { k['food-log'][name.toLowerCase()] = { name, tried, ate, last: ymd(at(ago, '12:00')) }; },
       // night = the evening it started. Wake is dropped if it hasn't happened.
@@ -51,7 +53,7 @@
       // Sorts the way the app keeps each list and turns everything into saved text.
       done(extra) {
         const newest = l => l.sort((a, b) => b.id - a.id);
-        ['meds', 'moods', 'memories', 'visits', 'growth', 'sick-days'].forEach(n => newest(k[n]));
+        ['meds', 'moods', 'memories', 'visits', 'growth', 'sick-days', 'day-log'].forEach(n => newest(k[n]));
         k['sick-days'].forEach(s => s.entries.sort((a, b) => a.at < b.at ? 1 : -1));
         k['potty-log'].sort((a, b) => a.at < b.at ? 1 : -1);
         k['sleep-log'].sort((a, b) => a.night < b.night ? -1 : 1);
@@ -114,6 +116,23 @@
 
   // ── Noah: 5 months, born 8 weeks early, reflux ─
   // The app has no place for feeds, naps or night wakings, so they are in the Journal, as a parent would have to do.
+  // One day of feeds, naps and diapers that adds up to the same number of feeds and ounces as that day's note.
+  function milkDay(b, n, feeds, oz, by) {
+    for (let i = 0; i < feeds; i++) {
+      const t = jitter(at(n, '02:10'), i * Math.round(1230 / (feeds - 1)) + (i % 3) * 4);
+      b.day(t, 'fed', { oz: Math.floor(oz / feeds) + (i < oz % feeds ? 1 : 0), by });
+      if (i % 4 !== 3) b.day(jitter(t, 25), 'diaper', { text: i % 4 === 1 ? 'dirty' : 'wet', by });
+    }
+    for (const [from, mins] of [['09:30', 40], ['12:45', 50], ['15:40', 35]]) { b.day(at(n, from), 'asleep', { by }); b.day(jitter(at(n, from), mins), 'awake', { by }); }
+  }
+  // Meals for a child who eats at the table.
+  function tableDays(b, food, nap) {
+    for (let n = 4; n >= 0; n--) {
+      food.forEach(([time, text]) => b.day(jitter(at(n, time), n * 3), 'ate', { text }));
+      if (nap) { b.day(at(n, '12:50'), 'asleep'); b.day(jitter(at(n, '12:50'), 75 + n * 5), 'awake'); }
+    }
+  }
+  const todos = list => list.map((text, i) => ({ id: i + 1, text: text.replace(/^\+/, ''), done: text[0] === '+' ? ymd(new Date()) : '' }));
   function noah() {
     const b = book(11), steps = ['Bath', 'Pajamas', 'Last feed', 'Hold upright 20 minutes', 'Song', 'Lights out'];
     for (let n = DAYS; n >= 0; n--) {
@@ -122,11 +141,13 @@
       if (n > 1) {
         const feeds = 7 + Math.floor(b.r() * 3), oz = feeds * 3 + Math.floor(b.r() * 5), up = 3 + Math.floor(b.r() * 2), spit = Math.floor(b.r() * 4);
         b.memory(at(n, '21:30'), `${feeds} feeds, about ${oz} oz. Spit up ${spit === 1 ? 'once' : spit + ' times'}. Woke ${up} times last night. Naps: ${b.pick(['3 short ones', '4, longest 50 minutes', '3, one in the carrier'])}.`, '', who);
+        if (n <= 7) milkDay(b, n, feeds, oz, who);
       }
       const spitty = b.r() < 0.3;
       if (n > 1 && n % 2 === 0) b.mood(jitter(at(n, '17:30'), b.wiggle(60)), spitty ? '😢' : b.pick(['🙂', '😄', '😐']), spitty ? 'Cried lying flat after a feed. Settled when held upright' : b.pick(['Smiled at the ceiling fan', 'Calm after a walk', 'Fussy until held upright', 'Cooed back at me']), who);
       if (n > 0) b.sleep(n, jitter(at(n, '19:30'), b.wiggle(25)), jitter(at(n - 1, '06:00'), b.wiggle(20)), steps);
     }
+    milkDay(b, 1, 8, 27, 'dad'); milkDay(b, 0, 8, 28, 'dad');
     // Yesterday, the sample day.
     b.memory(at(1, '02:10'), '2:10 AM feed, 3 oz.', '');
     b.memory(at(1, '06:00'), '6:00 AM feed, 4 oz. Spit up after.', '');
@@ -144,7 +165,8 @@
     b.contact('Dr. Reyes, pediatrician', '555-0101', 'After-hours nurse line, same number'); b.contact('Preemie follow-up clinic', '555-0102', ''); b.contact('Corner Pharmacy', '555-0103', 'Reflux prescription');
     const weekly = weeks(b, [[70, 'Tummy time together', 'Two minutes, then he was done.'], [71, 'Copy the sounds', 'He cooed back four times.'], [72, 'Mirror faces', 'Big smile at the baby in the mirror.'], [73, 'Just out of reach', 'Got the ring on the third try.']], '');
     b.k.memories.forEach(m => { m.age = '0y5m'; });
-    return b.done({ ...shared(), 'weekly-done': weekly,
+    b.day(at(0, '19:30'), 'asleep');
+    return b.done({ ...shared(), 'weekly-done': weekly, todo: todos(['Order more formula', '+Wash the bottles']),
       'dad-books': shelf(['*Look, Look!|Peter Linenthal', 'Global Babies|The Global Fund for Children', '*Goodnight Moon|Margaret Wise Brown', 'Moo, Baa, La La La!|Sandra Boynton']),
       toys: shelf(['*Teething ring', 'Rattle or ring to hold', '*Baby-safe mirror', 'Floor mat for tummy time']),
       'play-interests': 'the ceiling fan, faces, singing',
@@ -200,7 +222,9 @@
     const ageMonths = d => { const y = d.getFullYear() - 2024, m = d.getMonth() - 5; const t = y * 12 + m; return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageMonths(new Date(m.date)); });
     const weekly = weeks(b, [[0, 'Two-word talk', 'She said "more" and pointed at the milk.'], [1, 'Big feelings', 'Sat on the floor with her until it passed.'], [2, 'Sock-ball toss', 'Six in a row. She clapped.'], [3, 'The same book again', 'Good Night, Gorilla, four nights straight.']], '2y6m');
-    return b.done({ ...shared(), 'weekly-done': weekly,
+    tableDays(b, [['07:30', 'oatmeal'], ['10:00', 'snack'], ['12:10', 'chicken and rice'], ['17:30', 'dinner']], true);
+    b.day(at(0, '20:00'), 'asleep');
+    return b.done({ ...shared(), 'weekly-done': weekly, todo: todos(['Refill safe snacks', 'Pack the picture cards']),
       'dad-books': shelf(['*Good Night, Gorilla|Peggy Rathmann', '*First 100 Words|Roger Priddy', 'The Very Hungry Caterpillar|Eric Carle', 'Where Is the Green Sheep?|Mem Fox', 'Llama Llama Red Pajama|Anna Dewdney', '*Dear Zoo|Rod Campbell']),
       toys: shelf(['*Picture cards', '*Stuffed bunny', 'Big snap-together blocks', 'Wooden puzzle with big pieces', '*Bubbles', 'Ball to kick']),
       'play-interests': 'bubbles, her stuffed bunny, water',
@@ -262,7 +286,10 @@
     const birth = new Date(2020, 9, 3), ageAt = d => { const t = (d.getFullYear() - 2020) * 12 + d.getMonth() - 9 - (d.getDate() < 3 ? 1 : 0); return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageAt(new Date(m.date)); });
     const weekly = weeks(b, [[51, 'Count to 10 and back', 'Used the train stops.'], [52, 'Tell me about your day', 'He told me about the fire drill.'], [57, 'Board game night', 'He lost once and stayed at the table.'], [58, 'Build something real', 'A wooden shed for his trains.']], '6y2m');
-    return b.done({ ...shared(), 'weekly-done': weekly,
+    tableDays(b, [['07:10', 'breakfast'], ['15:45', 'snack'], ['18:00', 'dinner']], false);
+    b.day(at(1, '20:20'), 'read');
+    b.day(at(0, '21:00'), 'asleep');
+    return b.done({ ...shared(), 'weekly-done': weekly, todo: todos(['Sign the school form', 'Pack the swim bag']),
       'dad-books': shelf(['*Steam Train, Dream Train|Sherri Duskey Rinker', '*Locomotive|Brian Floca', 'A Friend for Henry|Jenn Bailey', 'The Color Monster|Anna Llenas', 'Frog and Toad Are Friends|Arnold Lobel', 'Freight Train|Donald Crews']),
       toys: shelf(['*Train set', '*Sand timer', 'Putty or a squeeze toy', '50-piece puzzle', 'Drawing kit', 'Card game for two']),
       'play-interests': 'trains, maps, lining things up',
@@ -352,9 +379,9 @@
   const el = (tag, props, html) => { const x = Object.assign(document.createElement(tag), props); if (html) x.innerHTML = html; return x; };
   const ownName = () => realLocal.getItem('child-name') || '';
   const CSS = `
-    #sample-bar { flex:none; display:flex; align-items:stretch; gap:6px; padding:calc(env(safe-area-inset-top) + 4px) 10px 4px; background:#1e3a8a; color:#fff; font:600 12px/1.2 Barlow,sans-serif; }
+    #sample-bar { flex:none; display:flex; align-items:stretch; gap:6px; padding:calc(env(safe-area-inset-top) + 4px) 10px 4px; background:#1e3a8a; color:#fff; font:600 12px/1.2 var(--font); }
     #sample-bar > span { align-self:center; flex:none; }
-    #sample-bar button { min-height:44px; min-width:44px; border:1.5px solid #93c5fd; border-radius:10px; background:transparent; color:#fff; font:700 14px/1.15 Barlow,sans-serif; cursor:pointer; flex:1 1 0; padding:2px 4px; }
+    #sample-bar button { min-height:44px; min-width:44px; border:1.5px solid #93c5fd; border-radius:10px; background:transparent; color:#fff; font:700 14px/1.15 var(--font); cursor:pointer; flex:1 1 0; padding:2px 4px; }
     #sample-bar button[aria-pressed="true"] { background:#fff; color:#1e3a8a; }
     #sample-bar #sample-exit { flex:1.5 1 0; background:#facc15; border-color:#facc15; color:#1a1a1a; overflow-wrap:anywhere; }
     #sample-bar + .header { padding-top:8px; }
@@ -362,10 +389,10 @@
     #kid-switch { position:absolute; inset:-5px -4px; min-height:44px; border:0; background:none; cursor:pointer; }
     #sub-line[hidden] ~ #kid-switch { display:none; }
     #sub-line .sub-link { position:relative; z-index:1; }
-    #kid-menu .kid-line { display:block; width:100%; min-height:56px; margin-bottom:8px; padding:8px 14px; text-align:left; border:1.5px solid var(--border2); border-radius:12px; background:var(--bg3); color:var(--text); font:700 17px/1.25 Barlow,sans-serif; cursor:pointer; }
+    #kid-menu .kid-line { display:block; width:100%; min-height:56px; margin-bottom:8px; padding:8px 14px; text-align:left; border:1.5px solid var(--border2); border-radius:12px; background:var(--bg3); color:var(--text); font:600 17px/1.25 var(--font); cursor:pointer; }
     #kid-menu .kid-line small { display:block; font-weight:400; font-size:14px; color:var(--text2); }
-    #kid-menu .kid-note { font:400 14px/1.4 Barlow,sans-serif; color:var(--text2); margin:10px 0 8px; }
-    [data-sample] #records-backup-card, [data-sample] #set-row-data, [data-sample] #set-body-data, [data-sample] #set-row-wipe, [data-sample] #set-body-wipe { display:none !important; }`;
+    #kid-menu .kid-note { font:400 14px/1.4 var(--font); color:var(--text2); margin:10px 0 8px; }
+    [data-sample] #set-row-data, [data-sample] #set-body-data, [data-sample] #set-row-wipe, [data-sample] #set-body-wipe { display:none !important; }`;
 
   function showMenu() {
     document.getElementById('kid-menu')?.remove();

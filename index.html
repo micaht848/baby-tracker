@@ -6,9 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dad Tracker" />
-  <meta name="theme-color" content="#faf7f0" />
+  <meta name="theme-color" content="#ffffff" />
   <title>Dad Tracker</title>
   <script src="./picks.js"></script> <!-- book and toy picks by age, words only -->
+  <script src="./help.js"></script> <!-- Help topics, steps and their sources, words only -->
+  <script src="./shell.js"></script> <!-- the five tabs: Home, Talk, Help, Play, More -->
   <script src="./sample-children.js"></script> <!-- three made-up children to look around as; must load before anything reads localStorage -->
   <script>
 // Light by day, dark from 7 PM to 7 AM, unless this phone is set to one or the other.
@@ -399,9 +401,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     .header-row { align-items:center; }
     .child-name { font-family:'Barlow Semi Condensed',sans-serif; font-size:26px; font-weight:600; letter-spacing:-0.01em; }
     .sub-line { font-size:13px; color:var(--text3); margin-top:2px; }
-    .you-btn { width:44px; height:44px; border-radius:22px; border:1px solid var(--border2); background:var(--bg3); color:var(--text); font:600 16px Barlow,sans-serif; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-    .you-btn i { font-size:20px; }
-    .you-btn.active { border:2px solid var(--bar); }
 
     .tabbar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg2); border-top:1px solid var(--border); padding:6px 4px calc(env(safe-area-inset-bottom) + 6px); flex-shrink:0; }
     .tabbar .group-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:52px; padding:4px 2px; background:none; border:none; color:var(--text3); font:500 11px Barlow,sans-serif; cursor:pointer; }
@@ -512,8 +511,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     .next-row i { font-size:20px; color:var(--text3); flex:none; }
     .next-row span { flex:1; min-width:0; }
     .next-row.more { color:var(--link); }
-    .you-btn { position:relative; }
-    .you-btn.due::after { content:''; position:absolute; top:1px; right:1px; width:11px; height:11px; border-radius:50%; background:var(--bar); border:2px solid var(--bg); }
 
     /* Milestone answers */
     .ms-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
@@ -670,8 +667,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     .sub-line { font-size:15px; }
     .head-back { flex:none; width:44px; height:48px; margin-left:-10px; background:none; border:none; color:var(--text); font-size:28px; cursor:pointer; }
     .sos-btn { flex:none; min-height:48px; padding:0 14px; border:none; border-radius:6px; background:#C3161C; color:#fff; font:700 17px Barlow,sans-serif; display:flex; align-items:center; gap:7px; cursor:pointer; }
-    .you-btn { flex:none; width:48px; height:48px; border-radius:6px; border:1px solid var(--field); }
-    .you-btn.due::after { background:#C3161C; }
     .title-row { justify-content:flex-end; } .title-row .section-title, .section > .section-title, .section-sub:empty { display:none; }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset:0 !important; }
     .tape { position:relative; flex:none; height:14px; overflow:hidden; background:var(--green); border-bottom:3px solid var(--edge); color:#1F2628; margin-bottom:10px; }
@@ -844,7 +839,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     .sub-line { font-size:12px; color:#615d55; margin-top:1px; }
     [data-look="night"] .sub-line { color:#d6a994; }
     .sub-link { background:none; border:0; padding:0; font:inherit; color:inherit; text-decoration:underline; cursor:pointer; text-align:left; }
-    .you-btn { width:44px; height:44px; border-radius:10px; border:1.5px solid var(--border2); background:var(--bg3); color:var(--text); }
     .top-switch { display:inline-flex; align-items:center; gap:2px; background:#ebe6db; padding:3px; border-radius:999px; border:none; flex-shrink:0; }
     [data-look="night"] .top-switch { background:#1a1210; }
     .top-switch .group-btn { flex:0 0 auto; min-height:44px; min-width:44px; border:none; border-radius:999px; background:transparent; color:#615d55; font:700 13px Barlow,sans-serif; cursor:pointer; padding:4px 10px; white-space:nowrap; }
@@ -952,23 +946,18 @@ applyLook(); // before the page draws, so it never flashes white at night
     .med-more { margin-top:8px; border-top:1px solid var(--border); } .med-more summary { min-height:44px; padding-top:12px; font-weight:600; color:var(--text); cursor:pointer; }
     .med-more p { margin-bottom:8px; } .med-src { font-size:14px; } .med-src a { color:var(--link); display:inline-block; padding:10px 0; }
   </style>
+  <link href="./shell.css" rel="stylesheet" /> <!-- after the styles above: the calm look and the five tabs -->
 </head>
 <body>
 <div class="app">
 
   <div class="header">
     <div class="header-row">
-      <button class="head-back" id="head-back" aria-label="Back" hidden><i class="ti ti-chevron-left"></i></button>
+      <button class="head-back" id="head-back" aria-label="Back" hidden><i class="ti ti-chevron-left"></i> Back</button>
       <div class="head-main">
         <h1 class="child-name" id="page-title" tabindex="-1">{name}</h1>
         <div class="sub-line" id="sub-line"><span id="exact-age">loading...</span></div>
       </div>
-      <nav class="top-switch nav-groups" aria-label="Main">
-        <button type="button" class="group-btn active" data-group="week" onclick="showGroup('week')">Now</button>
-        <button type="button" class="group-btn" data-group="plan" onclick="showGroup('plan')">Plan</button>
-        <button type="button" class="group-btn" data-group="child" onclick="showGroup('child')">Records</button>
-      </nav>
-      <button class="you-btn" id="you-btn" onclick="showTab('dad')" aria-label="Your page"><i class="ti ti-user"></i></button>
     </div>
     <span id="age-pill" hidden></span><div id="age-countdown" hidden></div>
   </div>
@@ -981,32 +970,19 @@ applyLook(); // before the page draws, so it never flashes white at night
 
   <div class="content">
 
-    <!-- HUBS: landing pages for Records and Plan -->
-    <div id="child-hub" class="section">
-      <p class="section-title" style="margin-bottom:8px">Records</p>
-      <div class="card rec-backup-card" id="records-backup-card">
-        <div class="rec-backup-head">
-          <span class="lbl g" style="margin:0">Backup</span>
-          <span class="rec-backup-date" id="records-last-backup-status">No backup yet</span>
-        </div>
-        <div class="rec-backup-acts">
-          <button type="button" class="save-btn" id="records-backup-btn" onclick="triggerBackupFromRecords()">Back up now</button>
-          <label class="photo-btn" id="records-restore-btn" style="display:inline-flex;align-items:center">Restore<input type="file" id="records-restore-input" accept="application/json,.json" style="display:none" onchange="pickBackupFromRecords(this)" /></label>
-        </div>
-        <div id="records-restore"></div>
-        <p class="set-note" id="records-backup-msg" style="margin:6px 0 0;min-height:0"></p>
-      </div>
-      <div class="rec-grid" id="child-hub-list"></div>
-    </div>
-    <div id="plan-hub" class="section">
-      <p class="section-title">Plan</p>
-      <div id="plan-next-up"></div>
-      <p class="section-sub">Play, books, toys, meals, bedtime, calendar and Ask</p>
-      <div class="hub-list" id="plan-hub-list"></div>
-    </div>
+    <!-- THE FIVE TABS: drawn by shell.js -->
+    <div id="home" class="section active"><div id="home-content"></div></div>
+    <div id="today" class="section"><div id="today-content"></div></div>
+    <div id="talk" class="section"><div id="talk-content"></div></div>
+    <div id="help" class="section"><div id="help-content"></div></div>
+    <div id="area" class="section"><div id="area-content"></div></div>
+    <div id="guide" class="section"><div id="guide-content"></div></div>
+    <div id="cover" class="section"><div id="cover-content"></div></div>
+    <div id="more" class="section"><div class="seg-slot" data-seg="more"></div><div id="more-content"></div></div>
 
     <!-- SETTINGS -->
     <div id="settings" class="section">
+      <div class="seg-slot" data-seg="more"></div>
       <p class="section-title">Settings</p>
       <div class="set-acc">
         <button class="set-acc-btn" id="set-row-phone" onclick="toggleSettingsRow('phone')" aria-expanded="false"><span>This phone belongs to</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
@@ -1042,10 +1018,24 @@ applyLook(); // before the page draws, so it never flashes white at night
             <input class="form-input" id="settings-name-input" maxlength="30" autocomplete="off" />
             <label class="form-label" for="settings-birth-input" style="display:block;margin-top:14px">Birthday</label>
             <input class="form-input" type="date" id="settings-birth-input" />
+            <label class="form-label" for="settings-due-input" style="display:block;margin-top:14px">Born early? Due date (optional)</label>
+            <input class="form-input" type="date" id="settings-due-input" />
+            <p class="set-note">Until age 2, milestones count from the due date. Shots and checkups still go by the birthday.</p>
             <label class="form-label" for="settings-pronoun-input" style="display:block;margin-top:14px">What should the app say?</label>
             <select class="form-input" id="settings-pronoun-input"><option value="he">he / him</option><option value="she">she / her</option><option value="they">they / them</option></select>
             <p class="set-note" id="settings-error" role="alert"></p>
             <button class="save-btn" onclick="saveChild('settings')">Save</button>
+          </div>
+        </div>
+      </div>
+      <div class="set-acc">
+        <button class="set-acc-btn" id="set-row-home" onclick="toggleSettingsRow('home')" aria-expanded="false"><span>What Home shows</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+        <div class="set-acc-body" id="set-body-home" hidden>
+          <div class="card">
+            <label class="form-label" for="settings-diaper">Diapers or potty</label>
+            <select class="form-input" id="settings-diaper" onchange="store('diaper-track', this.value)"><option value="">Choose by age</option><option value="diaper">Diapers</option><option value="potty">Potty</option><option value="off">Neither</option></select>
+            <label class="form-label" for="settings-feed" style="display:block;margin-top:14px">"Try a feed by" in the first month</label>
+            <select class="form-input" id="settings-feed" onchange="store('feed-hint', this.value)"><option value="">Show it</option><option value="off">Hide it</option></select>
           </div>
         </div>
       </div>
@@ -1078,6 +1068,7 @@ applyLook(); // before the page draws, so it never flashes white at night
         <div class="set-acc-body" id="set-body-privacy" hidden>
           <div class="card">
             <p class="set-note" style="margin:0 0 10px"><strong>On your phone.</strong> Your records, photos and notes stay in this phone's browser. There are no accounts, no ads and no tracking, and we can't see your records. Anyone who can open this phone can see them.</p>
+            <p class="set-note" style="margin:0 0 10px"><strong>Talking to the app.</strong> The microphone uses your phone's own speech service, which may send the sound to Apple or Google to turn it into words. This app never keeps a recording. Typing sends nothing.</p>
             <p class="set-note" style="margin:0 0 10px"><strong>What leaves it.</strong> When you use an AI feature, the app sends what that feature needs through its web host, Netlify, to Claude, made by Anthropic. That is your question, your child's first name and age, foods and allergies for meals, flyer photos, and a medicine label photo only if you tap to read it with AI. If you let Ask use the logs, it also gets allergies, conditions and recent logs. Your child's birthday, journal, dad's notes, contacts and insurance are not sent. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener">deletes it within 30 days</a> in most cases and <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">doesn't train on it by default</a>. Fonts and icons are saved inside the app, so nothing loads from other websites unless you use an AI feature.</p>
             <p class="set-note" style="margin:0 0 10px"><strong>For parents.</strong> This app is for adults, not for children to use.</p>
             <label class="form-label" for="ai-share">AI features</label>
@@ -1099,7 +1090,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     </div>
 
     <!-- THIS WEEK -->
-    <div id="thisweek" class="section active">
+    <div id="thisweek" class="section">
       <div id="thisweek-content"></div>
     </div>
 
@@ -1361,13 +1352,16 @@ applyLook(); // before the page draws, so it never flashes white at night
 
     <!-- PLAY PLAN -->
     <div id="play" class="section">
+      <div class="seg-slot" data-seg="play"></div>
       <p class="section-title">Play plan</p>
       <p class="section-sub">One easy idea a day, built around what he loves</p>
-      <div id="play-content"></div>
+      <div id="play-ideas"></div>
+      <details class="plan-week"><summary>Plan the whole week</summary><div id="play-content"></div></details>
     </div>
 
     <!-- BOOKS -->
     <div id="books" class="section">
+      <div class="seg-slot" data-seg="play"></div>
       <p class="section-title">Books</p>
       <p class="section-sub">Picks for his age, and the books you have</p>
       <div id="books-content"></div>
@@ -1375,6 +1369,7 @@ applyLook(); // before the page draws, so it never flashes white at night
 
     <!-- TOYS -->
     <div id="toys" class="section">
+      <div class="seg-slot" data-seg="play"></div>
       <p class="section-title">Toys</p>
       <p class="section-sub">Picks for his age, and what to watch for</p>
       <div id="toys-content"></div>
@@ -1446,7 +1441,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div id="chat" class="section">
       <p class="section-title">Ask about {name}</p>
       <p class="section-sub">One chat. Saved answers work offline.</p>
-      <div class="chip-links" id="ask-ideas"></div>
 <div class="suggested-qs" id="suggested-qs"></div>
       <div class="chat-messages" id="chat-messages">
         <div class="msg bot">Hi! Ask me anything about {name}'s development — sleep, tantrums, food, learning, or anything on your mind.</div>
@@ -1461,10 +1455,13 @@ applyLook(); // before the page draws, so it never flashes white at night
   <div class="welcome" id="child-setup" role="region" aria-label="First-run setup" hidden>
     <div class="welcome-inner">
       <h1 class="welcome-title">About your child</h1>
-      <p class="welcome-text">Name and age only (ages 2 to 5). Saved on this phone — change anytime in Settings.</p>
+      <p class="welcome-text">Just a name and a birthday. Saved on this phone. You can change it in Settings.</p>
       <label class="form-label" for="child-name-input">Child's name</label>
       <input class="form-input" id="child-name-input" maxlength="30" autocomplete="off" placeholder="First name or nickname" />
-      <label class="form-label" for="child-age-input" style="margin-top:14px">Age</label>
+      <label class="form-label" for="child-birth-input" style="margin-top:14px">Birthday</label>
+      <input class="form-input" type="date" id="child-birth-input" />
+      <p class="set-note">A baby's tips, shots and checkups go by the birthday.</p>
+      <label class="form-label" for="child-age-input" style="margin-top:14px">Or just the age, from 2 to 5</label>
       <select class="form-input" id="child-age-input">
         <option value="">Choose age</option>
         <option value="2">2 years old</option>
@@ -1472,8 +1469,11 @@ applyLook(); // before the page draws, so it never flashes white at night
         <option value="4">4 years old</option>
         <option value="5">5 years old</option>
       </select>
+      <label class="form-label" for="child-pronoun-input" style="margin-top:14px">What should the app say?</label>
+      <select class="form-input" id="child-pronoun-input"><option value="he">he / him</option><option value="she">she / her</option><option value="they" selected>they / them</option></select>
       <p class="set-note" id="child-error" role="alert"></p>
       <button type="button" class="save-btn welcome-go" id="setup-start-btn" onclick="saveChild('child')">Start</button>
+      <button type="button" class="welcome-skip setup-sos" onclick="showTab('emergency')">Emergency numbers</button>
       <button type="button" class="welcome-skip" id="setup-skip-btn" onclick="skipChildSetup()">Skip for now</button>
       <label class="welcome-skip" style="text-align:center;cursor:pointer;font-size:14px;font-weight:500;margin-top:0">Restore from a backup instead<input type="file" accept="application/json,.json" style="display:none" onchange="pickBackup(this)" /></label>
       <div id="setup-restore"></div>
@@ -1521,11 +1521,12 @@ applyLook(); // before the page draws, so it never flashes white at night
     </div>
   </div>
   <div class="cmd-bar-wrap" id="cmd-bar-wrap">
-    <nav class="tabbar cmd-bar" id="cmd-bar" aria-label="Quick actions">
-      <button type="button" class="cmd-btn" id="cmd-meds" onclick="openSheet('meds')"><i class="ti ti-pill" aria-hidden="true"></i><span>Medicine</span></button>
-      <button type="button" class="cmd-btn" id="cmd-meltdown" onclick="openSheet('meltdown')"><i class="ti ti-shield" aria-hidden="true"></i><span>Meltdown</span></button>
-      <button type="button" class="cmd-btn" id="cmd-handoff" onclick="openSheet('handoff')"><i class="ti ti-clipboard-text" aria-hidden="true"></i><span>Handoff</span></button>
-      <button type="button" class="cmd-btn cmd-sos sos-btn" id="sos-btn" onclick="showTab('emergency')"><i class="ti ti-phone" aria-hidden="true"></i><span>Emergency</span></button>
+    <nav class="tabbar cmd-bar" id="cmd-bar" aria-label="Main">
+      <button type="button" class="tab-btn" data-tab="home" onclick="showTab('home')"><span class="tab-ico" data-ico="home"></span><span>Home</span></button>
+      <button type="button" class="tab-btn" data-tab="talk" onclick="showTab('talk')"><span class="tab-ico" data-ico="talk"></span><span>Talk</span></button>
+      <button type="button" class="tab-btn" data-tab="help" onclick="showTab('help')"><span class="tab-ico" data-ico="help"></span><span>Help</span></button>
+      <button type="button" class="tab-btn" data-tab="play" onclick="showTab('play')"><span class="tab-ico" data-ico="play"></span><span>Play</span></button>
+      <button type="button" class="tab-btn" data-tab="more" onclick="showTab('more')"><span class="tab-ico" data-ico="more"></span><span>More</span></button>
     </nav>
   </div>
 </div>
@@ -1615,7 +1616,7 @@ function say(parts, ...values) {
 }
 // The fixed text in the page itself, before any records are drawn into it.
 (function personalPage() {
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || /pronoun-input$/.test(n.parentNode.parentNode?.id || '') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   while (walk.nextNode()) { const v = personal(walk.currentNode.data); if (v !== walk.currentNode.data) walk.currentNode.data = v; }
   document.querySelectorAll('[placeholder],[alt],[aria-label]').forEach(el => ['placeholder', 'alt', 'aria-label'].forEach(a => {
     if (el.hasAttribute(a)) el.setAttribute(a, personal(el.getAttribute(a)));
@@ -1629,7 +1630,7 @@ const BIRTH = readBirth(); // local date; may be approximate if child-birth-appr
 function isBirthApprox() { return !!BIRTH && getChild('child-birth-approx') === '1'; }
 function hasExactBirth() { return !!BIRTH && !isBirthApprox(); }
 let currentBand = '2';
-let activeTab = 'thisweek';
+let activeTab = 'home';
 let justMood = null; // the mood entry saved a moment ago, while its note can still be added
 let pendingPhotoBase64 = '';
 
@@ -1660,14 +1661,6 @@ function setParent(p) {
   document.querySelectorAll('.parent-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('pbtn-' + p).classList.add('active');
   document.getElementById('parent-indicator').textContent = 'New entries in Story are tagged ' + (p === 'dad' ? getDadName() : getCoparentLabel()) + '.';
-  updateYouBtn();
-}
-// The round button top right opens Your page. It shows the first letter of the name when there is one.
-function updateYouBtn() {
-  const btn = document.getElementById('you-btn');
-  if (!btn) return;
-  const name = currentParent === 'dad' ? getDadName() : '';
-  btn.innerHTML = name && name !== 'Dad' ? escHtml(name[0].toUpperCase()) : '<i class="ti ti-user"></i>';
 }
 function saveSettingsName() {
   const v = document.getElementById('settings-name').value.trim();
@@ -1679,7 +1672,6 @@ function saveSettingsName() {
     else localStorage.removeItem('coparent-label');
   }
   updateParentLabels();
-  updateYouBtn();
   const note = document.getElementById('parent-indicator');
   note.textContent = 'Saved.';
   setTimeout(() => setParent(currentParent), 1500);
@@ -2064,7 +2056,8 @@ function updateHeader() {
   const months = getAgeMonths() - years * 12;
   const monthWords = n => n + (n === 1 ? ' month' : ' months');
   document.getElementById('age-pill').textContent = !years ? months + 'm' : years + ' yr' + (months > 0 ? ' ' + months + 'm' : '');
-  document.getElementById('exact-age').textContent = (!years ? monthWords(months) : years + (years === 1 ? ' year' : ' years') + (months > 0 ? ', ' + monthWords(months) : '')) + ' old';
+  const weeks = Math.floor((Date.now() - BIRTH) / 6048e5);
+  document.getElementById('exact-age').textContent = (!years ? (months < 2 ? (weeks < 1 ? 'Less than 1 week' : weeks + (weeks === 1 ? ' week' : ' weeks')) : monthWords(months)) : years + (years === 1 ? ' year' : ' years') + (months > 0 ? ', ' + monthWords(months) : '')) + ' old';
   // Age countdown
   const nextBirthday = new Date(BIRTH);
   nextBirthday.setFullYear(new Date().getFullYear());
@@ -2083,8 +2076,15 @@ function updateHeader() {
 // Age-based pages show his real age. "Peek at age N" shows the next year, then "Back to age N" returns.
 // Milestones start with the CDC's baby checklists: '2m' to '18m', then '2' to '5'. Everything else goes by realBand().
 const MS_BANDS = ['2m', '4m', '6m', '9m', '12m', '15m', '18m', '2', '3', '4', '5'];
+// Born early: until age 2, milestones count from the due date saved in Settings (AAP: corrected age). Null when it doesn't apply.
+function dueMonths() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(localStorage.getItem('due-date') || ''), n = new Date();
+  if (!m || !hasExactBirth() || getAgeMonths() >= 24) return null;
+  const d = new Date(+m[1], m[2] - 1, +m[3]);
+  return d <= BIRTH ? null : Math.max(0, (n.getFullYear() - d.getFullYear()) * 12 + n.getMonth() - d.getMonth() - (n.getDate() < d.getDate() ? 1 : 0));
+}
 function msBand() {
-  const mo = hasExactBirth() ? getAgeMonths() : 24;
+  const mo = hasExactBirth() ? dueMonths() ?? getAgeMonths() : 24;
   return mo >= 24 ? realBand() : [...MS_BANDS.slice(0, 7)].reverse().find(b => mo >= parseInt(b)) || '2m';
 }
 function bandAge(b) { return /m$/.test(b) ? parseInt(b) + ' months' : 'age ' + b; }
@@ -2121,131 +2121,13 @@ function setAgeBand(band, silent) {
   renderPacking();
 }
 
-// ── TABS ──────────────────────────────────────
-// Four groups on top; each group's sections show as chips underneath.
-const TAB_GROUPS = {
-  week: [['thisweek','ti-sun','Now'], ['dad','ti-user','Your page'], ['settings','ti-settings','Settings']],
-  child: [
-    ['child-hub','ti-mood-kid','Records'],
-    ['milestones','ti-star','Milestones'], ['growth','ti-ruler','Growth'], ['doctor','ti-stethoscope','Doctor'],
-    ['meds','ti-pill','Meds'], ['sick','ti-thermometer','Sick day'], ['vaccines','ti-vaccine','Vaccines'],
-    ['potty','ti-toilet-paper','Potty'], ['packing','ti-backpack','Pack'],
-    ['timeline','ti-timeline','Story'], ['journal','ti-notebook','Journal'], ['mood','ti-mood-smile','Mood'],
-    ['emergency','ti-alert-circle','Emergency']
-  ],
-  plan: [
-    ['plan-hub','ti-calendar-event','Plan'], ['play','ti-puzzle','Play'], ['books','ti-books','Books'], ['toys','ti-horse-toy','Toys'], ['meals','ti-tools-kitchen-2','Meals'],
-    ['bedtime','ti-moon','Bedtime'], ['calendar','ti-calendar','Calendar'], ['chat','ti-message-circle','Ask']
-  ],
-  ask: [
-    ['chat','ti-robot','Ask']
-  ]
+// ── PAGES ─────────────────────────────────────
+// The name at the top of each page. The five tabs themselves are in shell.js.
+const PAGE_NAMES = {
+  today:'Today', thisweek:'This week', dad:'How you are doing', milestones:'Milestones', growth:'Growth', doctor:'Doctor visits', meds:'Medicine', sick:'Sick day',
+  vaccines:'Shots', potty:'Potty', packing:'Packing', timeline:say('His story'), journal:'Memories', mood:say('His mood'), emergency:'Emergency', meals:'Food', bedtime:'Bedtime', calendar:'Calendar', chat:'Ask'
 };
-// Tapping a top switcher word always opens its landing page. Other pages show a back link.
-const LANDING = { week:'thisweek', child:'child-hub', plan:'plan-hub', ask:'chat' };
-const BACK_TO = { settings:'dad' };
-const HUB_TEXT = {
-  milestones:say('CDC checkpoints for his age'), growth:'Height and weight over time', doctor:'Visits, questions and the visit report',
-  meds:say('What you gave him and when'), sick:'Fever, symptoms and doses', vaccines:'Shots done and coming up',
-  potty:'Readiness, a quick log and tips', packing:'Your lists for the bag, trips and visits', emergency:'Poison control, saved contacts, insurance',
-  timeline:say('Everything about {name}, newest first'), journal:'Saved memories and photos', mood:say('How he has been feeling'),
-  settings:'Backup, restore and app settings', chat:'Offline answers and AI Q&A',
-  play:'One easy idea a day', books:say('Picks for his age and the books you have'), toys:say('Picks for his age and what to watch for'), meals:'A week of meals and a grocery list', bedtime:say("Tonight's routine and how he slept"),
-  calendar:'Snap a flyer or add an event'
-};
-function tabLabel(id) { for (const g in TAB_GROUPS) { const t = TAB_GROUPS[g].find(x => x[0] === id); if (t) return t[2]; } return ''; }
-// A live one-line summary for each row on the the child and Plan pages. Empty means use the plain description.
-function hubSummary(id) {
-  const latest = (arr) => arr.slice().sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
-  const day = (d) => shortDate(parseLocalDate(d));
-  try {
-    if (id === 'milestones') {
-      const items = MILESTONES[msBand()] || [], data = msData[msBand()] || {};
-      const left = items.filter((_, i) => !msAnswer(data[i])).length, ask = items.filter((m, i) => msToDiscuss(m, data[i])).length;
-      return (left === items.length ? `${left} questions for ${bandAge(msBand())}` : left ? `${left} of ${items.length} left to answer` : `All answered for ${bandAge(msBand())}`) + (ask ? ` · ${ask} for the doctor` : '');
-    }
-    if (id === 'growth' && growthData.length) {
-      const g = latest(growthData);
-      return [g.height ? g.height + ' in' : '', g.weight ? g.weight + ' lb' : ''].filter(Boolean).join(' · ') + ' · ' + day(g.date);
-    }
-    if (id === 'doctor' && visits.length) { const v = latest(visits); return `Last visit ${day(v.date)}` + (v.doctor ? ` · ${escHtml(v.doctor)}` : ''); }
-    if (id === 'meds') { const m = allDoses()[0]; if (m) return `Last: ${escHtml(m.name)} · ${doseWhen(m)}`; }
-    if (id === 'sick') { const sd = activeSickDay(); if (sd) return `In progress since ${fmtDay(sd.start)}`; }
-    if (id === 'vaccines') { const due = shotsDue(); return due.length ? `Due now: ${due.map(escHtml).join(', ')}` : 'Nothing due right now'; }
-    if (id === 'potty') return pottySummary();
-    if (SHELF[id]) { const l = getShelf(id); if (l.length) return shelfCount(id, l.length) + (l.some(x => x.loved) ? ` · ${l.filter(x => x.loved).length} loved` : ''); }
-    if (id === 'packing') { const ls = getPackLists(); return `${ls.length} lists · ${ls.map(l => l.name).slice(0, 3).join(', ')}`; }
-    if (id === 'emergency' && contacts.length) return `${contacts.length} saved contact${contacts.length > 1 ? 's' : ''} · Poison control`;
-    if (id === 'calendar') { const e = upcomingEvents(30)[0]; if (e) return `Next: ${escHtml(e.title)} · ${fmtDay(parseLocalDate(e.date))}`; }
-  } catch (e) { /* fall back to the plain description */ }
-  return '';
-}
-const RECORDS_TILES = [
-  ['meds','ti-pill','Meds'],
-  ['sick','ti-thermometer','Sick day'],
-  ['doctor','ti-stethoscope','Doctor'],
-  ['growth','ti-ruler','Growth'],
-  ['vaccines','ti-vaccine','Vaccines'],
-  ['bedtime','ti-moon','Sleep & Bed'],
-  ['potty','ti-toilet-paper','Potty'],
-  ['meals','ti-tools-kitchen-2','Meals & Food'],
-  ['mood','ti-mood-smile','Mood'],
-  ['journal','ti-notebook','Memories'],
-  ['calendar','ti-calendar','Events'],
-  ['milestones','ti-star','Milestones'],
-  ['dad','ti-user','Dad & Weekly'],
-  ['play','ti-puzzle','Play plans'],
-  ['books','ti-books','Books'],
-  ['toys','ti-horse-toy','Toys'],
-  ['packing','ti-backpack','Packing'],
-  ['emergency','ti-alert-circle','Contacts & Ins.'],
-  ['timeline','ti-timeline','Story'],
-  ['settings','ti-settings','Profile & Erase']
-];
-function recordsTileMeta(id) {
-  try {
-    if (id === 'meds') { const n = allDoses().length; return n ? `${n} logged` : ''; }
-    if (id === 'sick') { const sd = activeSickDay(); return sd ? 'Active' : (getSickDays().length ? `${getSickDays().length} saved` : ''); }
-    if (id === 'doctor') { const n = visits.length; return n ? `${n} saved` : ''; }
-    if (id === 'growth') return growthData.length ? `${growthData.length} saved` : '';
-    if (id === 'vaccines') { const d = shotsDue().length; return d ? `${d} due` : ''; }
-    if (id === 'bedtime') { const n = getJSON('sleep-log', []).length; return n ? `${n} ${n === 1 ? 'night' : 'nights'}` : ''; }
-    if (id === 'potty') { const n = getJSON('potty-log', []).length; return n ? `${n} ${n === 1 ? 'log' : 'logs'}` : ''; }
-    if (id === 'meals') { const f = Object.keys(getJSON('food-log', {})).length; return f ? `${f} ${f === 1 ? 'food' : 'foods'}` : ''; }
-    if (id === 'mood') return moods.length ? `${moods.length} ${moods.length === 1 ? 'log' : 'logs'}` : '';
-    if (id === 'journal') return memories.length ? `${memories.length} saved` : '';
-    if (id === 'calendar') { const n = getEvents().length; return n ? `${n} saved` : ''; }
-    if (id === 'milestones') { const items = MILESTONES[msBand()] || [], d = msData[msBand()] || {}; const ans = items.filter((_, i) => !!msAnswer(d[i])).length; return ans ? `${ans}/${items.length}` : ''; }
-    if (id === 'dad') { const n = getCheckins().length + getNotes().length + Object.keys(getWeeklyDone()).length; return n ? `${n} saved` : ''; }
-    if (id === 'play') { const p = getPlayPlan(); return p && p.week === weekKey(new Date()) ? `${p.days.filter(d => d.done).length} of ${p.days.length} done` : ''; }
-    if (SHELF[id]) { const n = getShelf(id).length; return n ? shelfCount(id, n) : ''; }
-    if (id === 'packing') { const n = getPackLists().length; return n ? `${n} ${n === 1 ? 'list' : 'lists'}` : ''; }
-    if (id === 'emergency') return contacts.length ? `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}` : '';
-  } catch (e) {}
-  return '';
-}
-function renderHub(group) {
-  const el = document.getElementById(group + '-hub-list');
-  if (!el) return;
-  if (group === 'child') {
-    const rb = document.getElementById('records-restore');
-    if (rb) rb.innerHTML = '';
-    updateBackupStatusUi();
-    el.innerHTML = RECORDS_TILES.map(([id, icon, label]) => {
-      const sub = recordsTileMeta(id);
-      return `<button type="button" class="hub-row rec-tile" data-rec-tab="${id}" onclick="showTab('${id}')"><i class="ti ${icon}" aria-hidden="true"></i><span class="rec-tile-body"><span class="rec-tile-name">${label}</span>${sub ? `<span class="rec-tile-sub">${escHtml(sub)}</span>` : ''}</span></button>`;
-    }).join('');
-    return;
-  }
-  if (group === 'plan') {
-    const nu = document.getElementById('plan-next-up');
-    if (nu) nu.innerHTML = `<h2 class="home-lbl" style="margin-top:0">Next up</h2>${nextUpHtml()}`;
-  }
-  const rows = TAB_GROUPS[group].filter(t => t[0] !== LANDING[group]);
-  el.innerHTML = rows.map(([id, icon, label]) =>
-    `<button class="hub-row" onclick="showTab('${id}')"><i class="ti ${icon} hub-icon"></i><span class="hub-text"><span class="hub-title">${label}</span><span class="hub-sub">${hubSummary(id) || HUB_TEXT[id] || ''}</span></span><i class="ti ti-chevron-right hub-chev"></i></button>`
-  ).join('');
-}
+function tabLabel(id) { return PAGE_NAMES[id] || ''; }
 
 // ── JOB 3: SUB-TABS, SETTINGS ROWS & SLIDE-UP SHEETS ──
 let medSubTab = 'log', moodSubTab = 'log', docSubTab = 'visits';
@@ -2294,7 +2176,7 @@ function toggleSettingsRow(key) {
   const btn = document.getElementById('set-row-' + key);
   if (!body || !btn) return;
   const open = body.hidden;
-  ['phone','child','screen','data','privacy','wipe'].forEach(k => {
+  ['phone','child','home','screen','data','privacy','wipe'].forEach(k => {
     const b = document.getElementById('set-body-' + k), r = document.getElementById('set-row-' + k);
     if (b) b.hidden = k !== key ? true : !open;
     if (r) { r.setAttribute('aria-expanded', String(k === key && open)); const ic = r.querySelector('i'); if (ic) ic.className = 'ti ' + (k === key && open ? 'ti-chevron-up' : 'ti-chevron-down'); }
@@ -2335,7 +2217,7 @@ function saveMedFromUi() {
   }
 }
 let setupPausedForSos = false;
-let setupDraft = { name: '', age: '' };
+let setupDraft = { name: '', age: '', birth: '' };
 const USER_DATA_KEYS = [
   'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance', 'conditions',
   'meds', 'med-labels', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
@@ -2344,6 +2226,7 @@ const USER_DATA_KEYS = [
   'dad-checkins', 'dad-goals', 'dad-habits', 'habits-7', 'dad-notes', 'dad-moments-seen',
   'bed-steps', 'bed-log', 'play-interests', 'play-plan', 'dad-books', 'toys',
   'meal-prefs', 'meal-plan', 'meal-keepers', 'meal-history', 'pack-lists', 'pack-active',
+  'day-log', 'todo', 'own-play',
 ];
 function isNonEmptySavedValue(v) {
   return !!v && v !== '[]' && v !== '{}' && v !== '""' && v !== 'null';
@@ -2364,21 +2247,14 @@ function isSetupIncomplete() {
 function syncCmdBarHeight() {
   const bar = document.getElementById('cmd-bar-wrap') || document.getElementById('cmd-bar');
   if (!bar) return 74;
-  const h = Math.max(56, Math.round(bar.getBoundingClientRect().height));
+  const h = bar.hidden ? 0 : Math.max(56, Math.round(bar.getBoundingClientRect().height));
   document.documentElement.style.setProperty('--cmd-bar-h', h + 'px');
   return h;
 }
 function updateCmdBar() {
   const locked = isSetupIncomplete();
-  for (const id of ['cmd-meds', 'cmd-meltdown', 'cmd-handoff', 'you-btn']) {
-    const el = document.getElementById(id);
-    if (el) el.disabled = locked;
-  }
-  document.querySelectorAll('.top-switch .group-btn').forEach(b => { b.disabled = locked; });
-  document.getElementById('cmd-meds')?.classList.toggle('active', activeSheet === 'meds' || activeTab === 'meds');
-  document.getElementById('cmd-meltdown')?.classList.toggle('active', activeSheet === 'meltdown');
-  document.getElementById('cmd-handoff')?.classList.toggle('active', activeSheet === 'handoff');
-  document.getElementById('sos-btn')?.classList.toggle('active', activeTab === 'emergency');
+  document.getElementById('cmd-bar-wrap').hidden = locked; // the setup screen has its own way to the emergency numbers
+  document.querySelectorAll('#cmd-bar .tab-btn').forEach(b => { b.disabled = locked; });
 }
 let meltdownStepIdx = 0;
 function meltdownSteps() {
@@ -2685,7 +2561,12 @@ function buildHandoffText(now = Date.now()) {
       else if (bedT) sleepLine = `Bedtime ${bedT}`;
     }
   }
+  const dayEv = getDayLog().filter(e => new Date(e.at).getTime() >= since24);
+  const fedLast = lastDay(dayEv, 'fed', 'ate'), slLast = lastDay(dayEvents(), 'asleep', 'awake'), diLast = lastDay(dayEv, 'diaper');
+  if (fedLast) lines.push(`Last ate: ${fmtTime(fedLast.at)}${handoffSafe(dayWords(fedLast).replace(/^(Fed|Ate)/, ''))}`);
+  if (slLast && dayEv.some(e => e.id === slLast.id)) sleepLine = `${slLast.kind === 'asleep' ? 'Asleep' : 'Awake'} since ${fmtTime(slLast.at)}`;
   lines.push(`Sleep: ${sleepLine}`);
+  if (diLast) lines.push(`Last diaper: ${fmtTime(diLast.at)}${handoffSafe(dayWords(diLast).replace(/^Diaper/, ''))}`);
   const latestMood = [...(moods || [])].sort((a, b) => parseLocalDate(b.date) - parseLocalDate(a.date))[0];
   const moodNote = latestMood ? handoffSafe(latestMood.note) : '';
   const moodLine = latestMood
@@ -2704,7 +2585,7 @@ function buildHandoffText(now = Date.now()) {
   const todayLocal = ymd(new Date(now)), todayUtc = new Date(now).toISOString().slice(0, 10);
   const foodsToday = Object.values(getFoodLog()).filter(e => e && (e.last === todayLocal || e.last === todayUtc)).map(e => handoffSafe(e.name)).filter(Boolean);
   const mealsLine = foodsToday.length ? foodsToday.join(', ') : 'not logged';
-  lines.push(`Meals: ${mealsLine}`);
+  if (foodsToday.length || !fedLast) lines.push(`Meals: ${mealsLine}`);
   return lines.join('\n');
 }
 function refreshHandoffPreview() {
@@ -2783,6 +2664,7 @@ function openSheet(kind) {
   positionSheetBelowHeader();
   activeSheet = kind;
   foot.hidden = true; foot.innerHTML = '';
+  if (kind === 'fix') { title.textContent = 'Fix it'; wrap.hidden = false; renderFix(); updateCmdBar(); return; }
   if (kind === 'meds') {
     title.textContent = document.documentElement.dataset.look === 'night' ? 'Night Med Log' : 'Medicine';
     sheetHost = document.getElementById('med-form-host');
@@ -2908,27 +2790,6 @@ function openSheet(kind) {
   if (firstFocus && typeof firstFocus.focus === 'function') firstFocus.focus();
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeSheet) closeSheet(); });
-function renderAskIdeas() {
-  const el = document.getElementById('ask-ideas');
-  if (!el) return;
-  el.innerHTML = `<span class="chip-lbl">Ideas for ${bandAge(currentBand)}</span>` + TAB_GROUPS.ask.filter(t => t[0] !== 'chat').map(([id, icon, label]) =>
-    `<button class="sub-btn" onclick="showTab('${id}')"><i class="ti ${icon}"></i>${label}</button>`).join('');
-}
-
-function groupOf(tab) {
-  return Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(t => t[0] === tab));
-}
-
-function showGroup(group) {
-  if (setupPausedForSos) {
-    setupPausedForSos = false;
-    showChildSetup();
-    return;
-  }
-  if (isSetupIncomplete()) return;
-  showTab(LANDING[group]);
-}
-
 const _tabOpener = {};
 function showTab(tab, opts) {
   if (tab !== 'emergency' && (setupPausedForSos || isSetupIncomplete())) {
@@ -2945,6 +2806,7 @@ function showTab(tab, opts) {
   if (tab === 'emergency' && setupEl0 && !setupEl0.hidden) {
     setupDraft.name = document.getElementById('child-name-input')?.value || '';
     setupDraft.age = document.getElementById('child-age-input')?.value || '';
+    setupDraft.birth = document.getElementById('child-birth-input')?.value || '';
     setupPausedForSos = true;
     setupEl0.hidden = true;
   }
@@ -2959,36 +2821,42 @@ function showTab(tab, opts) {
       onclick: document.activeElement.getAttribute('onclick') || '',
     };
   }
-  activeTab = document.getElementById(tab) ? tab : 'thisweek';
+  activeTab = document.getElementById(tab) ? tab : 'home';
   tab = activeTab;
-  const group = groupOf(tab);
+  const arg = (opts && opts.arg) || '';
+  if (tab === 'guide') guideId = arg || guideId;
+  if (tab === 'area') areaName = arg || areaName;
+  noteTrail(tab, arg, isBack);
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   const sec = document.getElementById(tab);
   sec.classList.add('active');
-  const topGroup = group === 'ask' ? 'plan' : group;
-  document.querySelectorAll('.group-btn').forEach(b => b.classList.toggle('active', b.dataset.group === topGroup));
-  const back = tab === LANDING[group] ? null : (BACK_TO[tab] || LANDING[group]);
-  const backBtn = document.getElementById('head-back'), withAge = tab === 'thisweek' || tab === 'child-hub' || tab === 'plan-hub';
-  backBtn.hidden = !back && !setupPausedForSos;
+  const backBtn = document.getElementById('head-back'), onTab = MAIN_TABS.includes(tab);
+  backBtn.hidden = onTab && !setupPausedForSos;
   backBtn.onclick = () => {
     if (tab === 'emergency' && setupPausedForSos) {
       setupPausedForSos = false;
       showChildSetup();
       return;
     }
-    showTab(back, { isBack: true });
+    goBack();
   };
-  backBtn.setAttribute('aria-label', setupPausedForSos ? 'Back to setup' : 'Back to ' + tabLabel(back));
-  document.getElementById('page-title').textContent = withAge ? (getChild('child-name') || 'Your child') : tabLabel(tab);
-  document.getElementById('sub-line').hidden = !withAge;
-  document.getElementById('you-btn').hidden = !!back; // room for the page's name
-  document.getElementById('sos-btn').hidden = false;
-  document.getElementById('you-btn').classList.toggle('active', tab === 'dad' || tab === 'settings');
+  backBtn.setAttribute('aria-label', setupPausedForSos ? 'Back to setup' : 'Back');
+  document.querySelector('.header').classList.toggle('sub', !onTab);
+  document.getElementById('page-title').textContent = onTab ? (getChild('child-name') || 'Your child') : tabLabel(tab);
+  document.getElementById('sub-line').hidden = !onTab;
+  markTab(tab); drawSegs();
   updateCmdBar();
   if (tab === 'emergency') editHealth(false);
-  if (tab === 'child-hub') renderHub('child');
-  if (tab === 'plan-hub') renderHub('plan');
-  if (tab === 'chat') renderAskIdeas();
+  if (from === 'home' && tab !== 'home') { quick = null; pottyAsk = false; }
+  if (tab === 'home') renderHome();
+  if (tab === 'today') { dayShow = 7; renderToday(); }
+  if (tab === 'talk') { if (!hearing) talkReset(); renderTalk(); }
+  if (from === 'talk' && tab !== 'talk' && hearing) hearing.finish(false);
+  if (tab === 'help') { if (!TAB_OF[from] || TAB_OF[from] !== 'help') { if (from !== 'talk') helpFind = ''; } renderHelp(); }
+  if (tab === 'area') renderArea();
+  if (tab === 'guide') renderGuide();
+  if (tab === 'cover') renderCover();
+  if (tab === 'more') renderMore();
   if (tab === 'settings') {
     document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
     const cpEl = document.getElementById('settings-coparent');
@@ -3000,6 +2868,9 @@ function showTab(tab, opts) {
     document.getElementById('settings-pronoun-input').value = PRONOUN;
     document.getElementById('ai-share').value = getChild('ai-share');
     document.getElementById('settings-look').value = localStorage.getItem('look') || '';
+    document.getElementById('settings-diaper').value = localStorage.getItem('diaper-track') || '';
+    document.getElementById('settings-feed').value = localStorage.getItem('feed-hint') || '';
+    document.getElementById('settings-due-input').value = localStorage.getItem('due-date') || '';
     document.getElementById('settings-restore').innerHTML = '';
     updateBackupStatusUi();
     wipeReady = false; document.getElementById('wipe-btn').textContent = 'Delete everything';
@@ -3011,7 +2882,7 @@ function showTab(tab, opts) {
   if (tab === 'thisweek') { weekMore = false; weekWhy = false; nextAll = false; renderThisWeek(); }
   if (tab === 'milestones') openMsGroup();
   if (tab === 'mood') closeMood();
-  if (tab === 'growth') document.getElementById('growth-form').hidden = from !== 'thisweek'; // Home's button is for logging
+  if (tab === 'growth') document.getElementById('growth-form').hidden = true;
   if (tab === 'dad') renderDadPage();
   if (tab === 'sick') renderSickDay();
   if (from === 'meds' && tab !== 'meds') clearMedFormDraft();
@@ -3020,14 +2891,14 @@ function showTab(tab, opts) {
   if (tab === 'potty') renderPotty();
   if (tab === 'packing') renderPacking();
   if (tab === 'doctor') { const q = document.getElementById('visit-questions'); if (q && !q.value) q.value = localStorage.getItem('visit-questions') || ''; }
-  if (tab === 'play') renderPlayPlan();
-  if (SHELF[tab]) { shelfTab[tab] = getShelf(tab).length ? shelfTab[tab] : 'ideas'; renderShelf(tab); }
+  if (tab === 'play') { playAll = false; renderPlayIdeas(); renderPlayPlan(); }
+  if (SHELF[tab]) { shelfMore[tab] = shelfEdit[tab] = false; renderShelf(tab); }
   if (tab === 'meals') renderMeals();
   if (tab === 'bedtime') renderBedtime();
   if (tab === 'calendar') renderCalendar();
   updateTape();
   // The age picker only matters for age-based content, so hide it elsewhere.
-  document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) ? '' : 'none';
+  document.getElementById('age-selector').style.display = AGE_TABS.includes(tab) && !onTab ? '' : 'none';
   // Job 8: Move focus into the newly opened page, or restore opener focus when navigating back.
   const setupEl = document.getElementById('child-setup');
   if (!setupEl || setupEl.hidden || getComputedStyle(setupEl).display === 'none') {
@@ -4027,6 +3898,7 @@ function showUndo(text, fn) {
   undoFn = fn; clearTimeout(undoTimer);
   document.getElementById('undo-text').textContent = text;
   document.getElementById('undo-note').hidden = false;
+  document.querySelector('#undo-note .side-btn').hidden = !fn;
   undoTimer = setTimeout(closeUndo, 6000);
 }
 function closeUndo() { undoFn = null; clearTimeout(undoTimer); document.getElementById('undo-note').hidden = true; }
@@ -5027,7 +4899,7 @@ function saveCheckin(mood) {
   const list = getCheckins();
   list.push({ mood, at: new Date().toISOString() });
   store('dad-checkins', JSON.stringify(list));
-  renderDadPage(mood); updateYouBtn();
+  renderDadPage(mood);
 }
 
 function supportHtml(prefix) {
@@ -5223,20 +5095,6 @@ function sickKeyHtml() {
   const temp = s.entries.find(e => e.kind === 'temp'), dose = allDoses().find(d => d.end >= new Date(s.start).getTime());
   return `<button class="sick-key" onclick="showTab('sick')"><i class="ti ti-thermometer" aria-hidden="true"></i><span>Sick day${temp ? ': ' + escHtml(temp.value) + '°F' : ''}<small>${temp ? 'at ' + whenLabel(new Date(temp.at).getTime()) + '. ' : ''}${!dose ? 'No medicine logged.' : doseInFuture(dose, Date.now()) ? 'Check the time of the last medicine.' : `Last medicine: ${escHtml(dose.name)}, ${doseWhen(dose)}.`}</small></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`;
 }
-function nextUpHtml() {
-  const items = comingUpItems().filter(i => i.tab !== 'sick'), shown = nextAll || items.length <= 3 ? items : items.slice(0, 3);
-  const go = (i) => i.moment ? `openMoment('${i.moment}')` : i.recipe != null ? `openTonight(${i.recipe})` : `showTab('${i.tab}')`;
-  return `<div class="card next-card">
-      ${shown.map(i => `<button class="next-row" onclick="${go(i)}">${ic(i.icon)}<span>${i.text}</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}
-      ${shown.length < items.length ? `<button class="next-row more" onclick="nextAll=true;renderThisWeekKeepNote();renderHub('plan')"><span>Show ${items.length - shown.length} more</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>` : ''}
-    </div>${shown.length === items.length ? comingUpSources() : ''}`;
-}
-function updateYouBtn() {
-  const due = checkinDue(), btn = document.getElementById('you-btn');
-  btn.classList.toggle('due', due);
-  btn.setAttribute('aria-label', due ? 'Your page, check-in ready' : 'Your page');
-}
-
 let homeShuffleOffset = 0;
 // Evening window for the Bedtime + Book-Talk card: 6:00 PM–9:59 PM local phone time (hours 18–21).
 // Starts 1 hour before the 7 PM auto night look (hour >= 19) and ends at 10:00 PM so 2 AM visits stay calm.
@@ -5285,7 +5143,6 @@ function homeTickerHtml() {
 function renderThisWeek() {
   const el = document.getElementById('thisweek-content');
   if (!el) return;
-  updateYouBtn();
   const now = new Date();
   const idx = homeActionIndex(now);
   const n = NUDGES[idx] || { title:'Loading this week…', know:'', do:'', ask:'' };
@@ -5315,7 +5172,6 @@ function renderThisWeek() {
         ${doneCtrl}
       </div>
     </div>
-    ${backupReminderHtml()}
     <div class="home-foot">
       <button type="button" class="home-foot-btn" onclick="showTab('bedtime')">Bedtime routine</button>
       <button type="button" class="home-foot-btn accent" id="home-dad-btn" onclick="dadSubTab='checkin';showTab('dad')">Dad check-in · 988</button>
@@ -5324,7 +5180,7 @@ function renderThisWeek() {
 
 // ── JOB 7: BACKUP REMINDER & STORAGE PERSIST ──
 function hasSavedRecords() {
-  const listKeys = ['meds','memories','moods','visits','growth','sick-days','potty-log','sleep-log','events'];
+  const listKeys = ['meds','memories','moods','visits','growth','sick-days','potty-log','sleep-log','events','day-log'];
   for (const k of listKeys) {
     try { const v = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(v) && v.length) return true; } catch (e) {}
   }
@@ -5365,6 +5221,7 @@ function afterBackupDownloaded() {
   const rmsg = document.getElementById('records-backup-msg');
   if (rmsg) rmsg.textContent = txt;
   if (activeTab === 'thisweek') renderThisWeek();
+  if (activeTab === 'home') renderHome();
 }
 function triggerBackupFromRecords() {
   downloadBackup();
@@ -5383,7 +5240,7 @@ function triggerBackupFromReminder() {
 }
 function snoozeBackupReminder() {
   store('backup-later', String(Date.now() + 7 * 864e5));
-  renderThisWeek();
+  renderThisWeek(); redrawDay();
 }
 function updateBackupStatusUi() {
   const last = localStorage.getItem('last-backup');
@@ -6161,7 +6018,6 @@ const SHELF = {
     src:['AAP: How to share books', { 0:SHARE_BOOKS + 'baby/Pages/how-to-share-books-with-your-baby.aspx', 1:SHARE_BOOKS + 'toddler/Pages/How-to-Share-Books-with-Your-15-to-17-Month-Old.aspx', 2:SHARE_BOOKS + 'toddler/Pages/How-to-Share-Books-with-Your-18-to-23-Month-Old.aspx' }, SHARE_BOOKS + 'preschool/pages/How-to-Share-Books-with-Your-Preschooler.aspx'] },
   toys: { key:'toys', one:'toy', many:'toys', add:'Add a toy', place:'e.g. Big blocks', own:'Our toys', have:'We have it', empty:'No toys saved yet. Tap "We have it" on a pick, or add one you own.', picks:TOY_PICKS }
 };
-let shelfTab = { books:'ours', toys:'ours' };
 function getShelf(kind) { const l = getJSON(SHELF[kind].key, []); return Array.isArray(l) ? l : []; }
 function setShelf(kind, l) { return setJSON(SHELF[kind].key, l); }
 function shelfCount(kind, n) { return `${n} ${n === 1 ? SHELF[kind].one : SHELF[kind].many}`; }
@@ -6205,32 +6061,29 @@ function toySafetyHtml() {
       <p class="src-line">Sources: <a href="${HC_URL}safety-prevention/at-home/Pages/How-to-Buy-Safe-Toys.aspx" target="_blank" rel="noopener">AAP: How to buy safe toys</a>, <a href="https://www.cpsc.gov/s3fs-public/282.pdf" target="_blank" rel="noopener">CPSC: Small balls, marbles and balloons</a></p>
     </div>`;
 }
+const shelfMore = { books:false, toys:false }, shelfEdit = { books:false, toys:false };
+// One list: what the family has, then picks for his age. A picture can be added to anything they have.
 function renderShelf(kind) {
   const el = document.getElementById(kind + '-content');
   if (!el) return;
-  const c = SHELF[kind], list = getShelf(kind), ours = shelfTab[kind] === 'ours', book = kind === 'books';
-  const tab = (id, label) => `<button class="sub-tab${shelfTab[kind] === id ? ' on' : ''}" role="tab" aria-selected="${shelfTab[kind] === id}" onclick="shelfTab.${kind}='${id}';renderShelf('${kind}')">${label}</button>`;
-  const picks = () => shelfPicks(kind).map((g, gi) => `<div class="card${g.needs ? ' ga' : ''}">
-      <div class="lbl g" style="margin-bottom:2px">${g.label}</div>
-      ${g.rows.map((r, i) => `<div class="shelf-row"><div class="shelf-main"><p class="shelf-name">${escHtml(r[0])}</p>${book ? `<p class="shelf-by">${escHtml(r[1])}</p>` : ''}<p class="shelf-why">${escHtml(say(book ? r[2] : r[1]))}</p>${book ? '' : `<p class="shelf-watch"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${escHtml(say(r[2]))}</p>`}</div>
-        ${shelfHas(kind, r[0]) ? '<span class="shelf-have"><i class="ti ti-check" aria-hidden="true"></i> Have it</span>' : `<button class="meal-chip" onclick="havePick('${kind}',${gi},${i})" aria-label="${escHtml(c.have + ': ' + r[0])}">${c.have}</button>`}</div>`).join('')}
-      ${g.needs ? `<p class="src-line">Picked from the conditions you saved. Ideas, not medical advice: ${say('his therapist knows him best.')}</p>`
-        : book ? `<p class="src-line">Ages are a guide. Reading tips: <a href="${c.src[1][shelfAge()] || c.src[2]}" target="_blank" rel="noopener">${c.src[0]}</a></p>`
-        : '<p class="src-line">Ages are a guide. Kinds of toys by age: <a href="https://www.naeyc.org/toys" target="_blank" rel="noopener">NAEYC: Good toys by age and stage</a></p>'}
-    </div>`).join('');
-  const own = () => `<div class="card">
-      ${list.length ? [...list].sort((a, b) => !!b.loved - !!a.loved || String(a.title).localeCompare(String(b.title))).map(x => `<div class="shelf-row"><div class="shelf-main"><p class="shelf-name">${escHtml(x.title)}</p>${x.author ? `<p class="shelf-by">${escHtml(x.author)}</p>` : ''}${x.loved ? say('<p class="shelf-by">He loves this one</p>') : ''}</div>
-        <button class="pack-btn shelf-love${x.loved ? ' on' : ''}" aria-pressed="${!!x.loved}" aria-label="${escHtml(say('He loves ') + x.title)}" onclick="loveShelf('${kind}','${escHtml(x.id)}')"><i class="ti ${x.loved ? 'ti-heart-filled' : 'ti-heart'}" aria-hidden="true"></i></button>
-        <button class="item-delete" aria-label="Remove ${escHtml(x.title)}" onclick="dropShelf('${kind}','${escHtml(x.id)}')"><i class="ti ti-trash" aria-hidden="true"></i></button></div>`).join('') : `<p class="empty-state">${c.empty}</p>`}
-    </div>
-    <div class="card">
-      <label class="form-label" for="${kind}-new">${c.add}</label>
-      <input class="form-input" id="${kind}-new" maxlength="140" placeholder="${c.place}" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')addShelfForm('${kind}')" />
-      ${book ? `<label class="form-label" for="books-by">Author (optional)</label><input class="form-input" id="books-by" maxlength="100" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')addShelfForm('books')" />` : ''}
-      <button class="save-btn" style="margin-top:0" onclick="addShelfForm('${kind}')">${c.add}</button>
-      <p class="dad-stat-lbl" id="${kind}-note" role="status"></p>
-    </div>`;
-  el.innerHTML = `<div class="sub-tabs" role="tablist">${tab('ours', c.own)}${tab('ideas', say('Picks for his age'))}</div>` + (ours ? own() : (book ? '' : toySafetyHtml()) + picks());
+  const c = SHELF[kind], list = getShelf(kind), book = kind === 'books', edit = shelfEdit[kind] && list.length;
+  const ours = [...list].sort((a, b) => !!b.loved - !!a.loved || String(a.title).localeCompare(String(b.title))).map(x => { const id = escHtml(x.id), t = escHtml(x.title); return `<div class="pick">
+      <label class="thumb">${x.pic ? `<img src="${photoSrc(x.pic)}" alt="" />` : svg('camera')}<input type="file" accept="image/*" aria-label="${x.pic ? 'Change' : 'Add'} a picture of ${t}" onchange="shelfPicture('${kind}','${id}',this)" /></label>
+      <span class="pick-main"><strong>${t}</strong>${x.author ? `<small>${escHtml(x.author)}</small>` : ''}</span>
+      ${edit ? `<button type="button" class="x-btn" aria-label="Remove ${t}" onclick="dropShelf('${kind}','${id}')">×</button>`
+        : `<button type="button" class="heart-btn${x.loved ? ' on' : ''}" aria-pressed="${!!x.loved}" aria-label="${escHtml(say('He loves ') + x.title)}" onclick="loveShelf('${kind}','${id}')"><i class="ti ${x.loved ? 'ti-heart-filled' : 'ti-heart'}" aria-hidden="true"></i></button>`}</div>`; }).join('');
+  const rows = shelfPicks(kind).flatMap((g, gi) => g.rows.map((r, i) => ({ r, gi, i, g }))).filter(x => !shelfHas(kind, x.r[0])), shown = shelfMore[kind] ? rows : rows.slice(0, 4);
+  const needs = shown.some(x => x.g.needs);
+  el.innerHTML = `${list.length ? `<div class="head-row"><h2>${c.own}</h2><button type="button" class="link" onclick="shelfEdit.${kind}=!shelfEdit.${kind};renderShelf('${kind}')">${edit ? 'Done' : 'Edit'}</button></div>${ours}` : ''}
+    <label class="dark-btn wide file-btn">${svg('camera')} ${book ? 'Take a picture of the cover' : 'Take a picture of the box'}<input type="file" accept="image/*" aria-label="${book ? 'Take a picture of the cover' : 'Take a picture of the box'}" onchange="startCover('${kind}',this)" /></label>
+    <div class="add-row"><input class="form-input" id="${kind}-new" maxlength="140" aria-label="${c.add}" placeholder="Or type the name" onkeydown="if(event.key==='Enter')addShelfForm('${kind}')" /><button type="button" class="soft-btn" onclick="addShelfForm('${kind}')">Add</button></div>
+    <p class="quiet" id="${kind}-note" role="status"></p>
+    <div class="head-row"><h2>${book ? say('Books for his age') : say('Toys for his age')}</h2></div>
+    ${shown.map(({ r, gi, i, g }) => `<div class="pick"><span class="pick-main"><strong>${escHtml(r[0])}</strong><small>${g.needs ? escHtml(g.label) + '. ' : ''}${book ? escHtml(r[1]) + '. ' : ''}${escHtml(say(book ? r[2] : r[1]))}${book ? '' : ' ' + escHtml(say(r[2]))}</small></span><button type="button" class="chip-btn" onclick="havePick('${kind}',${gi},${i})" aria-label="${escHtml(c.have + ': ' + r[0])}">${c.have}</button></div>`).join('')}
+    ${rows.length > 4 ? `<button type="button" class="link" onclick="shelfMore.${kind}=!shelfMore.${kind};renderShelf('${kind}')">${shelfMore[kind] ? 'Show fewer' : book ? 'Show more books' : 'Show more toys'}</button>` : ''}
+    ${needs ? `<p class="src-line">Some are picked from the conditions you saved. Ideas, not medical advice: ${say('his therapist knows him best.')}</p>` : ''}
+    <p class="src-line">${book ? `Ages are a guide. Reading tips: <a href="${c.src[1][shelfAge()] || c.src[2]}" target="_blank" rel="noopener">${c.src[0]}</a>` : 'Ages are a guide. Kinds of toys by age: <a href="https://www.naeyc.org/toys" target="_blank" rel="noopener">NAEYC: Good toys by age and stage</a>'}</p>
+    ${book ? '' : toySafetyHtml()}`;
 }
 
 // ── MEALS ─────────────────────────────────────
@@ -6878,13 +6731,15 @@ function saveChild(form) {
   if (form === 'child') {
     const name = cleanName(document.getElementById('child-name-input').value);
     const age = Number(document.getElementById('child-age-input').value);
-    const problem = !name ? 'Add a name or nickname.' : ([2, 3, 4, 5].includes(age) ? '' : 'Choose an age (2 to 5).');
+    const exact = document.getElementById('child-birth-input').value;
+    const problem = !name ? 'Add a name or nickname.' : exact ? birthProblem(exact) : ([2, 3, 4, 5].includes(age) ? '' : 'Add a birthday, or choose an age.');
     document.getElementById('child-error').textContent = problem;
     if (problem) return;
     setChild('child-name', name);
-    setChild('child-birth', birthForAge(age));
-    setChild('child-birth-approx', '1');
-    setChild('child-pronoun', getChild('child-pronoun') || 'they');
+    setChild('child-birth', exact || birthForAge(age));
+    if (exact) { localStorage.removeItem('child-birth-approx'); sessionStorage.removeItem('child-birth-approx'); }
+    else setChild('child-birth-approx', '1');
+    setChild('child-pronoun', document.getElementById('child-pronoun-input').value || 'they');
     store('setup-done', '1');
     location.reload();
     return;
@@ -6902,6 +6757,8 @@ function saveChild(form) {
     sessionStorage.removeItem('child-birth-approx');
   }
   setChild('child-pronoun', pronoun);
+  const due = document.getElementById('settings-due-input').value;
+  if (due) store('due-date', due); else localStorage.removeItem('due-date');
   store('setup-done', '1');
   location.reload();
 }
@@ -6914,6 +6771,7 @@ function showChildSetup() {
   const ageEl = document.getElementById('child-age-input');
   if (nameEl) nameEl.value = setupDraft.name || getChild('child-name');
   if (ageEl) ageEl.value = setupDraft.age || '';
+  document.getElementById('child-birth-input').value = setupDraft.birth || '';
   document.getElementById('child-setup').hidden = false;
   updateCmdBar();
 }
@@ -6942,7 +6800,6 @@ function finishWelcome(skip) {
   store('setup-done', '1');
   document.getElementById('welcome').hidden = true;
   updateParentLabels();
-  updateYouBtn();
   renderThisWeek();
 }
 
@@ -7022,15 +6879,15 @@ function startApp() {
   renderInsurance(); renderHealth();
   updateParentLabels();
   setParent(currentParent);
-  renderAskIdeas();
   showChildPhoto(localStorage.getItem(PHOTO_KEY) || '');
   updateHeader();
-  showTab('thisweek');
+  showTab('home');
+  startHomeClock();
   maybeShowWelcome();
-  loadNudges().then(() => { if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); restorePlayTimerIfRunning(); });
+  loadNudges().then(() => { redrawDay(); if (activeTab === 'play') renderPlayIdeas(); if (activeTab === 'thisweek') renderThisWeek(); if (activeTab === 'dad') renderDadPage(); restorePlayTimerIfRunning(); });
   loadMsData().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
   loadGrowth();
-  loadVisits().then(() => { if (activeTab === 'thisweek') renderThisWeek(); });
+  loadVisits().then(redrawDay);
   loadMeds();
   loadMoods();
   loadMemories();
@@ -7044,10 +6901,11 @@ function routeFromHash() {
   if (!h) return;
   const sec = document.getElementById(h);
   if (sec && sec.classList.contains('section')) showTab(h);
-  else showTab('thisweek');
+  else showTab('home');
 }
 window.addEventListener('hashchange', () => { if (!isSetupIncomplete()) routeFromHash(); });
 window.addEventListener('resize', syncCmdBarHeight);
+document.querySelectorAll('.tab-ico').forEach(x => { x.innerHTML = svg(x.dataset.ico); });
 syncCmdBarHeight();
 if (!isSetupIncomplete()) { startApp(); routeFromHash(); }
 else showChildSetup();
