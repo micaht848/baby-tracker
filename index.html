@@ -933,6 +933,10 @@ applyLook(); // before the page draws, so it never flashes white at night
     .med-warn.stop { border-color:var(--red); background:var(--red-dim); } .med-warn.stop strong { color:var(--red); }
     [data-look="night"] .med-warn.stop { border-color:#f87171; } [data-look="night"] .med-warn.stop strong { color:#f87171; }
     .med-yn { display:flex; gap:8px; margin-top:8px; } .med-yn .side-btn { flex:1; min-height:44px; }
+    label.photo-btn.med-photo { position:relative; width:100%; margin-top:8px; font-size:15px; font-weight:600; color:var(--text); }
+    .sr-file { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; } .med-photo:focus-within { outline:3px solid var(--link); outline-offset:2px; }
+    .med-scan img { display:block; width:100%; max-height:220px; object-fit:contain; background:var(--bg4); border-radius:8px; margin:8px 0; }
+    .med-scan .side-btn { min-height:44px; } .med-scan .save-btn { width:100%; min-height:48px; margin-top:10px; }
     .med-more { margin-top:8px; border-top:1px solid var(--border); } .med-more summary { min-height:44px; padding-top:12px; font-weight:600; color:var(--text); cursor:pointer; }
     .med-more p { margin-bottom:8px; } .med-src { font-size:14px; } .med-src a { color:var(--link); display:inline-block; padding:10px 0; }
   </style>
@@ -1062,7 +1066,7 @@ applyLook(); // before the page draws, so it never flashes white at night
         <div class="set-acc-body" id="set-body-privacy" hidden>
           <div class="card">
             <p class="set-note" style="margin:0 0 10px"><strong>On your phone.</strong> Your records, photos and notes stay in this phone's browser. There are no accounts, no ads and no tracking, and we can't see your records. Anyone who can open this phone can see them.</p>
-            <p class="set-note" style="margin:0 0 10px"><strong>What leaves it.</strong> When you use an AI feature, the app sends what that feature needs through its web host, Netlify, to Claude, made by Anthropic. That is your question, your child's first name and age, foods and allergies for meals, and flyer photos. Your child's birthday, journal, dad's notes, contacts and insurance are not sent. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener">deletes it within 30 days</a> in most cases and <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">doesn't train on it by default</a>. Fonts and icons are saved inside the app, so nothing loads from other websites unless you use an AI feature.</p>
+            <p class="set-note" style="margin:0 0 10px"><strong>What leaves it.</strong> When you use an AI feature, the app sends what that feature needs through its web host, Netlify, to Claude, made by Anthropic. That is your question, your child's first name and age, foods and allergies for meals, flyer photos, and a medicine label photo only if you tap to read it with AI. Your child's birthday, journal, dad's notes, contacts and insurance are not sent. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener">deletes it within 30 days</a> in most cases and <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">doesn't train on it by default</a>. Fonts and icons are saved inside the app, so nothing loads from other websites unless you use an AI feature.</p>
             <p class="set-note" style="margin:0 0 10px"><strong>For parents.</strong> This app is for adults, not for children to use.</p>
             <label class="form-label" for="ai-share">AI features</label>
             <select class="form-input" id="ai-share" onchange="store('ai-share', this.value)">
@@ -1203,7 +1207,9 @@ applyLook(); // before the page draws, so it never flashes white at night
       <div class="card" id="med-form-host">
         <div id="med-form-inner" class="visit-form">
           <div id="med-timing"></div>
-          <div><div class="form-label">1. Pick medicine (name only)</div><div class="med-recent" id="med-recent"></div><input class="form-input" type="text" id="med-name" aria-label="Medication" placeholder="Medicine name" oninput="renderMedTiming();renderMedRecent();updateMedSaveLabel()" /><div id="med-info" aria-live="polite"></div></div>
+          <div><div class="form-label">1. Pick medicine (name only)</div><div class="med-recent" id="med-recent"></div><input class="form-input" type="text" id="med-name" aria-label="Medication" placeholder="Medicine name" oninput="medNameChanged();renderMedTiming();renderMedRecent();updateMedSaveLabel()" />
+            <label class="photo-btn med-photo"><i class="ti ti-camera" aria-hidden="true"></i> Take a photo of the label<input type="file" accept="image/*" id="med-photo-input" class="sr-file" onchange="scanMedLabel(this)" /></label>
+            <div id="med-scan" aria-live="polite"></div><div id="med-info" aria-live="polite"></div></div>
           <div class="form-row med-dose-row">
             <div><div class="form-label">2. Dose (read bottle)</div><input class="form-input med-dose-blank" type="text" id="med-dose" aria-label="Dose" autocomplete="off" placeholder="Type dose from bottle…" /></div>
             <div><div class="form-label" id="med-interval-label">Hours between doses (optional)</div><input class="form-input med-dose-blank" type="text" inputmode="decimal" id="med-interval" aria-label="Hours between doses (optional)" autocomplete="off" placeholder="From the label" /></div>
@@ -1452,7 +1458,7 @@ applyLook(); // before the page draws, so it never flashes white at night
   <div class="welcome" id="ai-ask" hidden>
     <div class="welcome-inner">
       <h1 class="welcome-title">Before you use the AI</h1>
-      <p class="welcome-text">AI answers come from Claude, made by a company called Anthropic. To answer, the app sends your question with {name}'s first name and age. Meal plans send the foods and allergies you entered. Flyer photos are sent too.</p>
+      <p class="welcome-text">AI answers come from Claude, made by a company called Anthropic. To answer, the app sends your question with {name}'s first name and age. Meal plans send the foods and allergies you entered. Flyer photos are sent too. Medicine label photos are read on your phone, and sent only if you tap to read one with AI.</p>
       <p class="welcome-text">Ask can also send recent logs: moods, sleep, sick days, medicine names, milestones, growth, potty and doctor visits. That makes answers fit better, but it's up to you.</p>
       <button class="save-btn welcome-go" onclick="answerAiAsk('logs')">OK, include the logs</button>
       <button class="save-btn welcome-go" style="margin-top:10px;background:var(--bg4);color:var(--text)" onclick="answerAiAsk('basic')">OK, but leave the logs out</button>
@@ -2080,6 +2086,7 @@ function clearMedFormDraft() {
   const errEl = document.getElementById('med-error');
   if (errEl) errEl.textContent = '';
   medTimeEdited = false;
+  clearMedScan();
 }
 function setMedSubTab(t) {
   medSubTab = t;
@@ -2155,7 +2162,7 @@ let setupPausedForSos = false;
 let setupDraft = { name: '', age: '' };
 const USER_DATA_KEYS = [
   'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance',
-  'meds', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
+  'meds', 'med-labels', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
   'sleep-log', 'potty-log', 'potty-ready', 'potty-stage', 'food-log', 'moods', 'memories', 'events',
   'ms-data', 'ms-data-all', 'ms-data-before-cdc', 'weekly-done',
   'dad-checkins', 'dad-goals', 'dad-habits', 'habits-7', 'dad-notes', 'dad-moments-seen',
@@ -3506,7 +3513,9 @@ function medSrcLine(src) { return `<p class="dad-stat-lbl med-src">Source: ${src
 function medInfoHtml(name, child, doses, now = Date.now()) {
   const k = medKey(name); if (!k) return '';
   const cautions = medCautions(name, doses, child, now).map(c => `<div class="med-warn ${c.level}"><p><strong>${say(c.title)}</strong></p><p>${escHtml(say(c.text))}</p>${medSrcLine(c.src)}</div>`).join('');
-  const id = medLabelFor(name), m = MED_LABELS[id], known = medIngredients(name);
+  const id = medLabelFor(name), m = MED_LABELS[id], known = medIngredients(name), own = medScan ? null : savedMedLabel(name);
+  if (!m && own) return cautions + `<div class="med-label">${ownLabelHtml(own)}</div>`;
+  if (!m && medScan && (medScan.rx || medScan.directions)) return cautions; // the photo card says what to do
   if (!m) {
     if (k.length < 4 || [...Object.values(MED_LABELS)].some(x => x.names.some(n => n.startsWith(k)))) return cautions; // still typing
     return cautions + `<div class="med-label"><p><strong>No label dose here for this one</strong></p><p>${say(known.length ? 'The app only has the plain children\'s liquid of this medicine. Read the dose and hours on the bottle.' : 'Copy the dose and hours from the bottle or pharmacy label. Ask the pharmacist about side effects, and about anything else he takes.')}</p></div>`;
@@ -3515,7 +3524,8 @@ function medInfoHtml(name, child, doses, now = Date.now()) {
     <p><strong>Side effects.</strong> ${say(m.side)}</p><p><strong>Don't combine.</strong> ${say(m.avoid)}</p><p><strong>Ask the doctor first if there is:</strong> ${say(m.ask)}</p>${medSrcLine(m.src)}</details>`;
   const dose = labelDose(id, child), confirmed = medStrength.key === k ? medStrength.ok : null;
   let body;
-  if (dose.ask || dose.check) body = `<p><strong>${escHtml(say(dose.ask || dose.check))}</strong></p>`;
+  if (own || (medScan && medScan.rx)) body = own ? ownLabelHtml(own) : `<p><strong>This one is a prescription.</strong> ${say('Follow the dose his doctor wrote on the label.')}</p>`;
+  else if (dose.ask || dose.check) body = `<p><strong>${escHtml(say(dose.ask || dose.check))}</strong></p>`;
   else if (confirmed === null) body = `<p>Does the bottle say <strong>${m.strength}</strong>?</p><div class="med-yn"><button type="button" class="side-btn" onclick="setMedStrength(true)">Yes</button><button type="button" class="side-btn" onclick="setMedStrength(false)">No, or not sure</button></div>`;
   else if (!confirmed) body = `<p><strong>Use the dose on the bottle.</strong> The app only has the ${m.strength} liquid, and another strength needs a different amount. If it isn't clear, ask the pharmacist.</p>`;
   else body = `<p>The label says, for ${dose.by === 'weight' ? child.lb + ' lb' : say('his age')}</p><p class="big-answer">${dose.ml} mL</p><p>${m.every[0].toUpperCase() + m.every.slice(1)}${m.max ? `, no more than ${m.max} in 24 hours` : ''}. ${m.note ? m.note(child.months) + ' ' : ''}Use the cup or syringe that came with it.</p>
@@ -3526,10 +3536,223 @@ function renderMedInfo() {
   const el = document.getElementById('med-info'), name = document.getElementById('med-name').value;
   if (el) el.innerHTML = medInfoHtml(name, medChild(), allDoses());
 }
+// ── MEDICINE LABEL PHOTOS ─────────────────────
+// Reads a label with Tesseract, which runs on the phone (assets/ocr). The photo is never saved, and it is sent to
+// Claude only when a parent taps that button. Both readers only copy the words; readMedLabel() picks the parts out,
+// and anything unclear is left blank for the parent to type. Lines are [{ text, words: [{ t, c }] }], c = 0 to 100.
+const DOSE_WORDS = { HALF: '1/2', ONE: '1', TWO: '2', THREE: '3', FOUR: '4' };
+const DOSE_UNITS = /^(?:MLS?|TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|SPRAYS?)$/;
+const LABEL_VERB = /\b(?:GIVE|TAKE|INHALE|INSTILL|CHEW|PLACE|USE|APPLY)\b/;
+const LABEL_STOP = /\b(?:QTY|QUANTITY|REFILLS?|DISCARD|RX|DR|MD|PHARMACY|MFG|MFR|EXP|NDC|LOT|PATIENT|DATE|CAUTION|WARNING|SHAKE|REFRIGERATE|STORE|KEEP)\b|\d{3}[-. ]\d{4}|\d\/\d+\/\d{2}/;
+const LABEL_STRENGTH = /(\d[\d.,]*)\s*(MG|MCG|UNITS?|%)(?:\s*(?:\/|PER)\s*(\d*\.?\d*)\s*(ML))?/;
+function cleanLabelText(t) { return String(t || '').toUpperCase().replace(/[\u2018\u2019`]/g, "'").replace(/[^A-Z0-9 .,/%'()#:+-]/g, ' ').replace(/\s+/g, ' ').trim(); }
+// The amount in the directions, or why there isn't one. Two different amounts, a range or a broken decimal stay blank.
+function labelAmount(directions) {
+  const text = directions.replace(/\b(HALF|ONE|TWO|THREE|FOUR)\b(?=\s*(?:\(\d\)\s*)?(?:A\s+)?(?:ML|TAB|CAP|PUFF|DROP|SPRAY))/g, w => DOSE_WORDS[w]).replace(/\(\d\)\s*/g, '');
+  const found = [], re = /([\d.,/-]*\d)\s*([A-Z]+)\b/g;
+  for (const m of text.matchAll(re)) {
+    if (!DOSE_UNITS.test(m[2])) continue;
+    const before = text.slice(0, m.index);
+    if (/\bPER\s*$|\/\s*$/.test(before) || /^\//.test(m[1]) || /(?:MG|MCG)\/\d/.test(before.slice(-4) + m[1])) continue; // the strength, not the dose
+    if (/(?:[\d.,/-]|\bTO|\bOR)\s*$/.test(before) || !/^(?:\d{1,2}(?:\.\d{1,2})?|1\/2)$/.test(m[1]) || /^0\d/.test(m[1])) return { why: 'The amount is a range or has a broken decimal point.' };
+    const unit = /^ML/.test(m[2]) ? 'mL' : m[2].toLowerCase().replace(/^tabs?$/, 'tablet').replace(/^caps?$/, 'capsule').replace(/s$/, '');
+    found.push({ n: m[1], unit });
+  }
+  // Any other number has to be one we understand (hours, days, times, strength). "5 MLL" could be a second dose.
+  const rest = text.replace(re, (all, n, u) => DOSE_UNITS.test(u) || /^(?:MG|MCG|HOURS?|HRS?|H|DAYS?|D|WEEKS?|TIMES?|X)$/.test(u) ? ' ' : all)
+    .replace(/\b(?:DAYS?|TO|FOR|EVERY|THEN ON)\s*[\d-]+/g, ' ');
+  if (/\d/.test(rest)) return { why: 'The amount did not read clearly.' };
+  const ml = found.filter(f => f.unit === 'mL'), pick = ml.length ? ml : found;
+  if (!pick.length) return { why: '' };
+  if (new Set(pick.map(f => f.n + f.unit)).size > 1) return { why: 'The label has more than one amount.' };
+  const { n, unit } = pick[0];
+  if (Number(n) === 0) return { why: 'The amount did not read clearly.' };
+  if (unit === 'mL' && Number(n) >= 15) return { why: `It looked like ${n} mL, which is a lot for a child. A decimal point may be missing.` };
+  return { n, unit, dose: n + ' ' + unit + (unit !== 'mL' && n !== '1' && n !== '1/2' ? 's' : '') };
+}
+function labelHours(directions) {
+  const m = directions.match(/EVERY\s+(\d{1,2})(?:\s*(?:-|TO)\s*\d{1,2})?\s*(?:HOURS?|HRS?|H)\b/), h = m ? Number(m[1]) : 0;
+  return h >= 4 && h <= 24 ? { hrs: h, n: m[1] } : { hrs: null };
+}
+function readMedLabel(lines) {
+  // Specks beside the label read as stray letters at the ends of a line. Digits are never dropped.
+  const speck = w => w.c < 60 && !/\d/.test(w.t) && cleanLabelText(w.t).replace(/[^A-Z]/g, '').length < 3;
+  const rows = lines.map(l => {
+    const words = [...(l.words || [])]; if (!words.some(speck)) return { text: cleanLabelText(l.text), words };
+    while (words.length && speck(words[0])) words.shift();
+    while (words.length && speck(words.at(-1))) words.pop();
+    return { text: cleanLabelText(words.map(w => w.t).join(' ')), words };
+  }).filter(l => l.text), all = rows.map(l => l.text).join('\n');
+  const rx = /\bRX\b|\bREFILLS?\b|\bQTY\b/.test(all), out = { rx, name: '', nameSure: 100, strength: '', directions: '', dose: '', hrs: null, why: '' };
+  // Plain shop-bought medicine: keep the words that make it a different product, such as "Cold" or "Extra Strength".
+  const ids = medIngredients(all);
+  const title = t => t.toLowerCase().replace(/(^|[\s/-])[a-z]/g, c => c.toUpperCase());
+  const nameRow = rows.findIndex(l => LABEL_STRENGTH.test(l.text) && !LABEL_VERB.test(l.text) && /[A-Z]{4}/.test(l.text.split(LABEL_STRENGTH)[0]));
+  if (!rx && ids.length === 1) {
+    const brand = MED_LABELS[ids[0]].names.find(n => medKey(all).includes(n)) || ids[0], front = rows.filter(l => l.text.split(' ').length <= 5).map(l => l.text).join(' ');
+    const more = [...new Set(front.match(/\b(?:COLD|FLU|COUGH|SINUS|PM|EXTRA STRENGTH|ADULTS?|CONGESTION|MULTI-SYMPTOM|JUNIOR|CHEWABLES?|TABLETS?|CAPLETS?|CONCENTRATED|DROPS)\b/g) || [])];
+    out.name = (/\bCHILDREN/.test(all) && !/^.*INFANTS?'? /m.test(front) ? "Children's " : /\bINFANT/.test(all) ? "Infants' " : '') + title([brand, ...more].join(' '));
+  } else if (nameRow >= 0 && (rx || !ids.length)) {
+    const words = rows[nameRow].text.split(LABEL_STRENGTH)[0].replace(/[^A-Z' /-]/g, ' ').trim().split(/\s+/).filter(w => w.length > 2);
+    const sure = Math.min(100, ...words.map(w => (rows[nameRow].words.find(x => cleanLabelText(x.t).includes(w)) || { c: 100 }).c));
+    if (words.length && words.length <= 4 && sure >= 70) Object.assign(out, { name: title(words.join(' ')), nameSure: sure });
+  }
+  const s = (nameRow >= 0 ? rows[nameRow].text : all).match(LABEL_STRENGTH);
+  if (s) out.strength = `${s[1]} ${s[2].toLowerCase()}${s[4] ? ` per ${s[3] || 1} mL` : ''}`;
+  if (!rx && ids.length) return out; // the dose comes from the FDA label numbers in the app
+  const from = rows.findIndex(l => LABEL_VERB.test(l.text) && /\d|\b(?:HALF|ONE|TWO|THREE|FOUR)\b/.test(l.text) && !/\bDO NOT\b/.test(l.text));
+  if (from < 0) return out;
+  const used = [];
+  for (let i = from; i < rows.length && used.length < 4; i++) {
+    if (used.length && (i === nameRow || LABEL_STOP.test(rows[i].text))) break;
+    used.push(rows[i]);
+  }
+  out.directions = used.map(l => l.text).join(' ').replace(/^.*?(?=\b(?:GIVE|TAKE|INHALE|INSTILL|CHEW|PLACE|USE|APPLY)\b)/, '');
+  const amount = labelAmount(out.directions), every = labelHours(out.directions);
+  const sure = n => used.every(l => l.words.every(w => w.c >= 75 || !cleanLabelText(w.t).includes(n)));
+  out.why = amount.why || (amount.dose && !sure(amount.n) ? 'The amount did not read clearly.' : '');
+  if (amount.dose && !out.why) out.dose = amount.dose;
+  if (every.hrs && sure(every.n)) out.hrs = every.hrs;
+  // A half-read sentence must not be shown or saved as the directions ("every 6 hours" can lose its 6).
+  out.unclear = used.some(l => l.words.some(w => w.c < 60)) || /\bEVERY\s+(?:HOURS?|HRS?)\b|\bEVERY\s+\d+(?!\s*(?:\d|-|TO\b|HOURS?\b|HRS?\b|H\b|DAYS?\b))|\bDA(?:I|IL)?\b/.test(out.directions) || (!!out.why && !/more than one/.test(out.why));
+  if (out.unclear) out.directions = '';
+  return out;
+}
+// Two reads of one photo. Where they disagree about a number, it is left blank.
+function mergeLabelReads(a, b) {
+  const best = (b.name ? 2 : 0) + (b.directions ? 1 : 0) + (b.dose ? 1 : 0) > (a.name ? 2 : 0) + (a.directions ? 1 : 0) + (a.dose ? 1 : 0) ? b : a, other = best === a ? b : a;
+  const out = { ...best, rx: a.rx || b.rx, name: best.name || other.name, strength: best.strength || other.strength };
+  if (!best.directions) Object.assign(out, other.directions || !best.unclear ? { directions: other.directions, dose: other.dose, hrs: other.hrs, why: other.why, unclear: other.unclear } : {});
+  // One read alone names the medicine only when it is very sure, and two reads have to agree.
+  if (a.name && b.name ? medKey(a.name) !== medKey(b.name) : out.name && Math.max(a.name ? a.nameSure : 0, b.name ? b.nameSure : 0) < 90) out.name = '';
+  if ([a, b].some(x => /more than one/.test(x.why))) Object.assign(out, { dose: '', why: 'The label has more than one amount.' });
+  else if (a.dose && b.dose && a.dose !== b.dose) Object.assign(out, { dose: '', why: 'The amount did not read clearly.' });
+  if (a.hrs && b.hrs && a.hrs !== b.hrs) out.hrs = null;
+  if (a.strength && b.strength && a.strength !== b.strength) out.strength = '';
+  return out;
+}
+// Grey copies of the photo: one as it is, one with the shadows on a round bottle evened out.
+async function labelCanvases(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(2.5, 2000 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const make = () => Object.assign(document.createElement('canvas'), { width: w, height: h }), plain = make(), even = make(), g = plain.getContext('2d');
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), p = d.data, grey = new Float32Array(w * h), sum = new Float64Array((w + 1) * (h + 1)), R = Math.round(Math.max(w, h) / 40);
+  for (let i = 0; i < grey.length; i++) grey[i] = p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11;
+  for (let y = 0; y < h; y++) for (let x = 0, row = 0; x < w; x++) { row += grey[y * w + x]; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R), y0 = Math.max(0, y - R), y1 = Math.min(h, y + R);
+    const mean = (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)), i = (y * w + x) * 4;
+    p[i] = p[i + 1] = p[i + 2] = Math.max(0, Math.min(255, 210 * grey[y * w + x] / (mean + 1)));
+  }
+  even.getContext('2d').putImageData(d, 0, 0);
+  return [plain, even];
+}
+let labelReader = null;
+function loadLabelReader() {
+  return labelReader ||= (async () => {
+    const base = new URL('assets/ocr/', location.href).href;
+    if (!window.Tesseract) await new Promise((ok, no) => document.head.appendChild(Object.assign(document.createElement('script'), { src: base + 'tesseract.min.js', onload: ok, onerror: no })));
+    return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'tesseract-core-simd-lstm.wasm.js', langPath: base, workerBlobURL: false });
+  })().catch(e => { labelReader = null; throw e; });
+}
+async function readLabelOnPhone(file) {
+  const reader = await loadLabelReader(), reads = [];
+  for (const c of await labelCanvases(file)) {
+    const { data } = await reader.recognize(c, { rotateAuto: true }, { text: true, blocks: true });
+    reads.push(readMedLabel((data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => ({ text: l.text, words: l.words.map(w => ({ t: w.text, c: w.confidence })) }))));
+  }
+  return mergeLabelReads(...reads);
+}
+let medScan = null, medScanRun = 0, medFilled = '';
+function getMedLabels() { const l = getJSON('med-labels', []); return Array.isArray(l) ? l.filter(x => x && x.name) : []; }
+function savedMedLabel(name) { const k = medKey(name); return getMedLabels().find(l => medKey(l.name) === k) || null; }
+function setMedFields(name, dose, hrs) {
+  if (name !== null) document.getElementById('med-name').value = name;
+  document.getElementById('med-dose').value = dose || '';
+  document.getElementById('med-interval').value = hrs || '';
+  medFilled = dose || hrs ? medKey(document.getElementById('med-name').value) : '';
+  renderMedTiming(); renderMedRecent(); updateMedSaveLabel();
+}
+// A dose filled in for one medicine must not stay there for another.
+function medNameChanged() {
+  if (!medFilled || (medScan && !medScan.ok) || medKey(document.getElementById('med-name').value) === medFilled) return;
+  clearMedScan(); document.getElementById('med-dose').value = ''; document.getElementById('med-interval').value = '';
+}
+function clearMedScan(fields) {
+  if (medScan && medScan.url) URL.revokeObjectURL(medScan.url);
+  medScan = null; medScanRun++; medFilled = '';
+  const el = document.getElementById('med-scan'); if (el) el.innerHTML = '';
+  if (fields) setMedFields('', '', '');
+}
+async function scanMedLabel(input, ai) {
+  const file = ai ? medScan && medScan.file : input.files[0]; if (!file) return;
+  if (!ai) { clearMedScan(true); input.value = ''; }
+  const run = ++medScanRun, el = document.getElementById('med-scan');
+  medScan = { file, url: medScan ? medScan.url : URL.createObjectURL(file), busy: true };
+  el.innerHTML = `<div class="med-label med-scan"><p><strong>Reading the label…</strong></p><p>${ai ? 'Asking Claude to read the photo.' : 'This happens on your phone. The first time takes a little longer.'}</p></div>`;
+  let read = null, problem = '';
+  try { read = await (ai ? readLabelWithAI(file) : readLabelOnPhone(file)); }
+  catch (e) { problem = ai ? aiProblem(e, "Couldn't read it with AI right now. Type it from the bottle.") : "The label reader couldn't run on this phone. Type it from the bottle, or read it with AI."; }
+  if (run !== medScanRun) return; // closed, or another photo was taken
+  const empty = !read || !(read.name || read.directions || read.dose);
+  medScan = { ...medScan, ...(read || {}), busy: false, ai: !!ai, ok: empty, empty, problem };
+  if (!empty) setMedFields(read.name, read.dose, read.hrs); else renderMedTiming();
+  renderMedScan();
+}
+async function readLabelWithAI(file) {
+  const data = (await shrinkPhoto(file, 1568)).split(',')[1];
+  const text = await askClaude([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } },
+    { type: 'text', text: 'Copy the words on this medicine label exactly, one array item per printed line. Leave out the patient\'s name, address, phone numbers, the prescriber\'s name and the prescription number, but keep the letters "Rx", and the quantity and refill lines. Do not correct, guess, convert or add anything. If any part of a number is not clearly readable, put ? in its place. Reply with only a JSON array of strings. If this is not a medicine label, reply [].' }], 800);
+  return readMedLabel(parseJSONReply(text).filter(t => typeof t === 'string').map(t => ({ text: t.replace(/\S*\?\S*/g, '- '), words: [] })));
+}
+function renderMedScan() {
+  const el = document.getElementById('med-scan'), s = medScan; if (!el || !s) return;
+  const again = `<div class="med-yn"><button type="button" class="side-btn" onclick="document.getElementById('med-photo-input').click()">Retake photo</button>${s.ai ? '' : '<button type="button" class="side-btn" onclick="scanMedLabel(null, true)">Read it with AI</button>'}</div>${s.ai ? '' : '<p class="dad-stat-lbl" style="margin-top:8px">AI sends this photo to Claude, including any name or address showing. To hide those, cover them and retake it first.</p>'}`;
+  const pic = `<img src="${s.url}" alt="Your photo of the label" />`;
+  if (s.empty) { el.innerHTML = `<div class="med-label med-scan"><p><strong>${s.problem ? escHtml(s.problem) : "Couldn't read that label."}</strong></p>${s.problem ? '' : '<p>Try again in good light, with the label flat to the camera. Or type it from the bottle.</p>'}${pic}${again}</div>`; return; }
+  if (s.ok) { el.innerHTML = `<div class="med-label med-scan"><p><strong>You checked this against the bottle.</strong></p>${s.saved ? '<p>Saved for next time. Take a new photo if the prescription changes.</p>' : ''}</div>`; return; }
+  const otc = !s.rx && medLabelFor(document.getElementById('med-name').value), direct = s.rx || s.directions || s.unclear;
+  const blanks = [!s.name && 'medicine name', direct && !s.dose && 'dose'].filter(Boolean);
+  el.innerHTML = `<div class="med-label med-scan"><p><strong>Check this against the bottle</strong></p>${pic}
+    ${s.name ? `<p>Medicine: <strong>${escHtml(s.name)}</strong></p>` : ''}${s.strength ? `<p>Strength: <strong>${escHtml(s.strength)}</strong></p>` : ''}
+    ${s.directions ? `<p>Directions: <strong>${escHtml(s.directions)}</strong></p>` : ''}${s.unclear ? "<p><strong>The directions weren't all clear.</strong> Read them on the bottle, or retake the photo so the app can save them.</p>" : ''}${s.dose ? `<p>Dose: <strong>${escHtml(s.dose)}</strong></p>` : ''}${s.hrs ? `<p>Hours between doses: <strong>${s.hrs}</strong></p>` : ''}
+    ${blanks.length ? `<p><strong>Left blank: ${blanks.join(' and ')}.</strong> ${s.why ? escHtml(s.why) + ' ' : ''}Type it below from the bottle.</p>` : ''}
+    ${direct && !s.hrs ? "<p>No clear hours between doses, so the app can't work out the next time. If the label or pharmacist gives you hours, add them below.</p>" : ''}
+    ${otc ? '<p>The photo only fills in the name.</p>' : ''}
+    <p>Photos can misread numbers and decimal points. Fix anything wrong in the boxes below.</p>
+    <button type="button" class="save-btn" onclick="confirmMedScan()">Yes, this matches the bottle</button>${again}</div>`;
+}
+function confirmMedScan() {
+  const val = id => document.getElementById(id).value.trim(), name = val('med-name'), err = document.getElementById('med-error');
+  err.textContent = '';
+  if (!name || !medScan) { err.textContent = 'Add the medicine name first.'; document.getElementById('med-name').focus(); return; }
+  const dose = val('med-dose'), hrs = Number(val('med-interval')) || null;
+  // Remembers directions only. Shop-bought medicine in the app's list keeps using the FDA label.
+  if (!medScan.unclear && (medScan.rx || medScan.directions) && (medScan.rx || !medLabelFor(name))) {
+    const l = { name, strength: medScan.strength, directions: medScan.directions, dose, hrs, date: ymd() };
+    medScan.saved = setJSON('med-labels', [l, ...getMedLabels().filter(x => medKey(x.name) !== medKey(name))]);
+  }
+  medScan.ok = true; medFilled = medKey(name);
+  renderMedScan(); renderMedTiming(); renderMedRecent(); updateMedSaveLabel();
+}
+function ownLabelHtml(l) {
+  return `<p><strong>From your label, saved ${escHtml(niceDate(l.date).replace('Today', 'today'))}</strong></p>${l.directions ? `<p>${escHtml(l.directions)}</p>` : ''}${l.strength ? `<p>${escHtml(l.strength)}</p>` : ''}
+    ${l.dose ? `<p class="big-answer">${escHtml(l.dose)}</p>` : ''}<p>Check that it still matches the bottle. If the prescription changed, take a new photo.</p>
+    <div class="med-yn">${l.dose ? '<button type="button" class="side-btn" onclick="useSavedLabel()">It matches, fill it in</button>' : ''}<button type="button" class="side-btn" onclick="forgetMedLabel()">Forget this label</button></div>`;
+}
+function useSavedLabel() { const l = savedMedLabel(document.getElementById('med-name').value); if (l) setMedFields(null, l.dose, l.hrs); }
+function forgetMedLabel() {
+  const k = medKey(document.getElementById('med-name').value), before = getMedLabels();
+  setJSON('med-labels', before.filter(l => medKey(l.name) !== k)); setMedFields(null, '', '');
+  showUndo('Label forgotten.', () => { setJSON('med-labels', before); renderMedTiming(); renderMedRecent(); });
+}
 // Offers names used before. The dose is never filled in: it has to be checked each time.
 function recentMedNames() {
   const seen = new Set();
-  return allDoses().filter(d => { const k = medKey(d.name); return k && !seen.has(k) && seen.add(k); }).slice(0, 3).map(d => d.name);
+  const fresh = d => { const k = medKey(d.name); return k && !seen.has(k) && seen.add(k); };
+  return [...allDoses().filter(fresh).slice(0, 3), ...getMedLabels().filter(fresh)].map(d => d.name);
 }
 function updateMedSaveLabel() {
   const btn = document.getElementById('med-sheet-save');
@@ -3550,7 +3773,9 @@ function renderMedRecent() {
 }
 function useMedName(i) {
   const nameEl = document.getElementById('med-name');
+  if (medScan) clearMedScan(true);
   if (nameEl) nameEl.value = recentMedNames()[i] || '';
+  medNameChanged();
   const errEl = document.getElementById('med-error');
   if (errEl) errEl.textContent = '';
   renderMedRecent();
@@ -3560,6 +3785,7 @@ function useMedName(i) {
 }
 function focusOtherMedName() {
   const nameEl = document.getElementById('med-name');
+  clearMedScan(!!medScan);
   if (nameEl) { nameEl.value = ''; nameEl.focus(); }
   renderMedRecent();
   renderMedTiming();
@@ -3576,9 +3802,9 @@ async function addMed() {
   const ivRaw = (document.getElementById('med-interval')?.value || '').trim();
   const ivVal = ivRaw ? Number(ivRaw) : null;
   const badIv = ivRaw && (!/^\d+(?:\.\d+)?$/.test(ivRaw) || !isFinite(ivVal) || ivVal < 4 || ivVal > 24 || Math.round(ivVal * 2) !== ivVal * 2);
-  const missing = !name ? 'Add the medicine name first.' : !date ? 'Add the date first.' : badIv ? 'Enter whole or half hours from the label, or leave blank.' : '';
+  const missing = medScan && !medScan.ok ? 'Check the photo first, then tap "Yes, this matches the bottle".' : !name ? 'Add the medicine name first.' : !date ? 'Add the date first.' : badIv ? 'Enter whole or half hours from the label, or leave blank.' : '';
   document.getElementById('med-error').textContent = missing;
-  if (missing) { document.getElementById(!name ? 'med-name' : !date ? 'med-date' : 'med-interval').focus(); return; }
+  if (missing) { if (medScan && !medScan.ok) return document.getElementById('med-scan').scrollIntoView({ block: 'nearest' }); document.getElementById(!name ? 'med-name' : !date ? 'med-date' : 'med-interval').focus(); return; }
   const entry = { date, time, name, dose, reason, notes, parent: currentParent };
   if (ivVal) entry.intervalHrs = ivVal;
   if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL') {
@@ -3592,7 +3818,7 @@ async function addMed() {
     if (!setJSON('meds', meds)) { meds.shift(); return; } // phone is full: keep what was typed
   }
   ['med-name','med-dose','med-interval','med-reason','med-notes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  medTimeEdited = false; fillMedNow();
+  medTimeEdited = false; fillMedNow(); clearMedScan();
   renderMeds();
 }
 function deleteMed(id) {
