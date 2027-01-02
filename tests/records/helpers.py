@@ -35,7 +35,7 @@ ALL_TABS = [
     "thisweek", "dad", "settings",
     "child-hub", "milestones", "growth", "doctor", "meds", "sick",
     "vaccines", "potty", "packing", "emergency",
-    "plan-hub", "play", "meals", "bedtime", "calendar",
+    "plan-hub", "play", "books", "toys", "meals", "bedtime", "calendar",
     "timeline", "journal", "mood",
     "chat", "research", "toys", "tips", "home",
 ]

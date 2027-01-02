@@ -13,8 +13,8 @@ BIRTH = date(2024, 3, 10)  # made up for these tests
 class WeeklyEmailTests(unittest.TestCase):
     def test_every_age_has_complete_nudges(self):
         nudges = we.load_nudges()
-        for age in (2, 3, 4, 5):
-            self.assertGreaterEqual(len([n for n in nudges if n["age"] == age]), 12, f"age {age}")
+        for age, least in ((0, 8), (1, 8), (2, 12), (3, 12), (4, 12), (5, 12)):
+            self.assertGreaterEqual(len([n for n in nudges if n["age"] == age]), least, f"age {age}")
         for n in nudges:
             for key in ("title", "know", "do", "ask"):
                 self.assertTrue(n[key].strip(), f"{n.get('title')} is missing {key}")
@@ -25,6 +25,7 @@ class WeeklyEmailTests(unittest.TestCase):
         self.assertEqual(we.age_on(date(2027, 3, 9), BIRTH), 2)
         self.assertEqual(we.age_on(date(2027, 3, 10), BIRTH), 3)
         self.assertEqual(we.age_on(date(2031, 1, 1), BIRTH), 5)  # 6, but nudges stop at 5
+        self.assertEqual(we.age_on(date(2024, 9, 1), BIRTH), 0)
 
     def test_without_a_birthday_it_uses_age_two(self):
         self.assertEqual(we.age_on(date(2030, 1, 1), None), 2)

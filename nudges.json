@@ -1,5 +1,5 @@
 {
-  "ages": "2-5",
+  "ages": "0-5",
   "nudges": [
     {
       "title": "Two-word talk",
@@ -490,6 +490,118 @@
       "do": "Watch 10 minutes of his favorite show with your phone away. Pause once to talk about it.",
       "ask": "Ask, \"Why do you think they did that?\"",
       "age": 5
+    },
+    {
+      "title": "Tummy time together",
+      "know": "Tummy time builds the neck, arm and back strength he needs to roll and sit.",
+      "do": "Lie on the floor facing him while he is on his tummy. Talk or hold up a toy. Stop when he gets upset and try again later.",
+      "ask": "Get down to his eye level and say, \"There you are!\" Then wait for a look or a sound.",
+      "age": 0
+    },
+    {
+      "title": "Copy the sounds",
+      "know": "Taking turns with sounds is his first conversation. It teaches him that what he says matters.",
+      "do": "When he coos, coo back. Then stop and wait for his turn. Keep it going as long as he looks at you.",
+      "ask": "\"Is that right? Tell me more.\" Leave a few seconds of quiet for his answer.",
+      "age": 0
+    },
+    {
+      "title": "Mirror faces",
+      "know": "Babies love faces, and a mirror gives him two to look at.",
+      "do": "Hold him in front of a mirror. Smile, open your mouth wide, raise your eyebrows, and name what you see.",
+      "ask": "\"Who's that? Is that you?\"",
+      "age": 0
+    },
+    {
+      "title": "Just out of reach",
+      "know": "Reaching for a toy gets his arms working and leads to rolling.",
+      "do": "Put a soft toy a little out of reach while he is on the floor. Cheer when he swipes at it, and let him win.",
+      "ask": "\"Can you get it?\"",
+      "age": 0
+    },
+    {
+      "title": "A book and a cuddle",
+      "know": "He won't follow the story yet. He will learn your voice and that books mean being close to you.",
+      "do": "Hold him in your lap and read one short book before bed. Point at the pictures and change your voice.",
+      "ask": "\"See the moon?\" Point to it and wait for him to look.",
+      "age": 0
+    },
+    {
+      "title": "Sing with your hands",
+      "know": "The same song with the same moves helps him learn what comes next.",
+      "do": "Pick one song with hand moves and sing it at every diaper change this week.",
+      "ask": "Stop before the last word and see if he makes a sound.",
+      "age": 0
+    },
+    {
+      "title": "Peek-a-boo",
+      "know": "Peek-a-boo teaches him that you come back.",
+      "do": "Cover your face with your hands, wait a beat, then pop out smiling. Slow down if he looks away.",
+      "ask": "\"Where's Daddy?\"",
+      "age": 0
+    },
+    {
+      "title": "Learn his tired signs",
+      "know": "Looking away, fussing or rubbing his eyes can mean he needs a break.",
+      "do": "This week, notice what he does right before he cries. Try holding him, talking softly or rocking before it builds.",
+      "ask": "\"Had enough? Let's rest.\"",
+      "age": 0
+    },
+    {
+      "title": "Point and name",
+      "know": "He learns words by hearing you name what he is already looking at.",
+      "do": "When he points, say the name, wait for a sound, then say it again. Do it with a picture book tonight.",
+      "ask": "\"What's that?\" Count to five before you answer.",
+      "age": 1
+    },
+    {
+      "title": "Build and knock down",
+      "know": "Stacking uses his hands and eyes together. Knocking it down teaches cause and effect.",
+      "do": "Build a tower of big blocks and let him knock it over. Then hand him a block to add.",
+      "ask": "\"Up, up, up... ready?\"",
+      "age": 1
+    },
+    {
+      "title": "Pop the bubbles",
+      "know": "Bubbles give him a reason to reach, point and ask for more.",
+      "do": "Blow a few bubbles, say \"Pop!\", then wait with the wand closed until he looks, points or makes a sound.",
+      "ask": "\"More?\"",
+      "age": 1
+    },
+    {
+      "title": "In and out",
+      "know": "Filling and emptying shows him how things fit together.",
+      "do": "Give him a big bowl and a few things larger than his mouth, like balled-up socks. Take turns dropping them in and tipping them out.",
+      "ask": "\"In! Now out!\"",
+      "age": 1
+    },
+    {
+      "title": "Socks in the basket",
+      "know": "He wants to do what you do. Small jobs build words and confidence.",
+      "do": "Let him drop socks in the laundry basket while you name each one. Thank him for the help.",
+      "ask": "\"Can you put it in?\" Hold out the basket.",
+      "age": 1
+    },
+    {
+      "title": "Hide and seek",
+      "know": "Finding you teaches him that things are still there when he can't see them.",
+      "do": "Hide behind a door with a foot showing and call his name. Make a big deal when he finds you.",
+      "ask": "\"Where did Daddy go?\"",
+      "age": 1
+    },
+    {
+      "title": "Name the feeling",
+      "know": "He feels big things but has no words for them yet.",
+      "do": "When he is upset or thrilled, say it for him: \"You're mad. The ball rolled away.\" Match it with your face.",
+      "ask": "\"Are you happy?\" Show him a happy face.",
+      "age": 1
+    },
+    {
+      "title": "Dance together",
+      "know": "Moving to music builds balance and gets the wiggles out.",
+      "do": "Play two songs before dinner. Clap, stomp and turn, and copy any move he makes up.",
+      "ask": "\"Fast or slow?\" Do both so he can see.",
+      "age": 1
     }
   ],
   "memory_questions": [
