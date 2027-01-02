@@ -43,7 +43,7 @@ class Item10RemoveAiPagesTests(unittest.TestCase):
                 self.assertEqual(page.locator(f"#{tab}").count(), 0, f"Removed section #{tab} still exists")
                 # Calling showTab(removed) lands on Now without error or AI request
                 page.evaluate("(t) => showTab(t)", tab)
-                self.assertTrue(page.locator("#thisweek").evaluate("el => el.classList.contains('active')"))
+                self.assertTrue(page.locator("#home").evaluate("el => el.classList.contains('active')"))
 
             # Old hash bookmarks land on Now
             for tab in REMOVED_TABS:
