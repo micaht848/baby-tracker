@@ -61,9 +61,8 @@ class Item3HomeTests(unittest.TestCase):
             self.assertIn("Motrin", txt)
             self.assertIn("based on the 4 hours you set", txt)
             self.assertIn("based on the 6 hours you set", txt)
-            self.assertIn("Check both labels", txt)
-            self.assertIn("Tylenol was also given", txt)
-            self.assertIn("If it could be the same medicine, count from that dose.", txt)
+            # Tylenol and Motrin are on the app's medicine list, so it knows they are different medicines
+            self.assertNotIn("Check both labels", txt)
 
             for w, h in [(390, 664), (390, 844), (320, 568)]:
                 page.set_viewport_size({"width": w, "height": h})
