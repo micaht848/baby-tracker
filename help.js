@@ -38,6 +38,13 @@ const HELP_SRC = {
   picky: ['AAP: picky eating', AAP_SITE + 'ages-stages/toddler/nutrition/Pages/Picky-Eaters.aspx'],
   hit: ['AAP: hitting and biting', AAP_SITE + 'ages-stages/toddler/Pages/Aggressive-Behavior.aspx'],
   acc: ['AAP: potty accidents', AAP_SITE + 'tips-tools/ask-the-pediatrician/Pages/Are-accidents-normal-or-the-sign-of-a-problem.aspx'],
+  pready: ['AAP: the right age to potty train', AAP_SITE + 'ages-stages/toddler/toilet-training/Pages/the-right-age-to-toilet-train.aspx'],
+  ptips: ['AAP: 12 potty training tips', AAP_SITE + 'ages-stages/toddler/toilet-training/Pages/Praise-and-Reward-Your-Childs-Success.aspx'],
+  pagain: ['AAP: potty training regression', AAP_SITE + 'ages-stages/toddler/toilet-training/Pages/Regression.aspx'],
+  pstages: ['AAP: stages of toilet training', AAP_SITE + 'ages-stages/toddler/toilet-training/Pages/Stages-of-Toilet-Training-Different-Skills-Different-Schedules.aspx'],
+  pmayo: ['Mayo Clinic: potty training', 'https://www.mayoclinic.org/healthy-lifestyle/infant-and-toddler-health/in-depth/potty-training/art-20045230'],
+  pcps: ['Canadian Paediatric Society: toilet learning', 'https://caringforkids.cps.ca/handouts/behavior-and-development/toilet_learning'],
+  pafp: ['American Family Physician: toilet training', 'https://www.aafp.org/pubs/afp/issues/2019/1015/p468.html'],
   solids: ['AAP: baby foods', AAP_SYMPTOM + 'Solid+Foods+%28Baby+Foods%29'],
   cup: ['AAP: from bottle to cup', AAP_SITE + 'ages-stages/baby/feeding-nutrition/Pages/Discontinuing-the-Bottle.aspx'],
   sep: ['AAP: separation anxiety', AAP_SITE + 'ages-stages/toddler/Pages/Soothing-Your-Childs-Separation-Anxiety.aspx'],
@@ -62,6 +69,15 @@ const HURT_BABY = ['Hurt', 'hurt', [['fell', 'Fell or hit his head', /\bfell(?! 
 const HURT_KID = ['Hurt', 'hurt', HURT_BABY[2].map(t => t[0] === 'fell' ? ['fellT', t[1], t[2]] : t[0] === 'choke' ? ['chokeT', t[1], t[2]] : t)];
 const ME_BABY = ['Me', 'me', [['c4', 'I need a break', /break|tired|exhaust|can'?t (do|take)|angry|mad|shake/], ['talk', 'I feel really down', /sad|down|depress|alone|anxi|hopeless|hurt/], ['tab:play', 'What do I do with him?', /bored|play|what do i do|toy|book|tummy time/], ['sheet:handoff', 'My turn is over', /hand ?over|hand ?off|turn is over|mom|babysit/]]];
 const ME_KID = ['Me', 'me', ME_BABY[2].map(t => t[0] === 'c4' ? ['brk', t[1], t[2]] : t[0] === 'talk' ? ['talk2', t[1], t[2]] : t)];
+// Potty problems, in the order the Potty page shows them.
+const POTTY_TROUBLE = [
+  ['psit', "Won't sit", /(won'?t|not|refus\w*|hates?|doesn'?t).*(sit|potty|toilet)/],
+  ['ppoop', "Won't poop there", /(won'?t|not|refus\w*|only|hold\w*).*(poop|poo)\b/],
+  ['pagain', 'Accidents again', /accidents? again|regress|(was|used to be) (potty )?(trained|dry)|(started|having|more) .*accident/],
+  ['pflush', 'Scared of the flush', /flush|(scared|afraid|fear).*(toilet|potty)/],
+  ['pout', 'Going out', /(potty|toilet|pull.?up).*(trip|travel|drive|out\b)|(trip|travel|drive|out\b).*(potty|toilet)/],
+  ['pcare', 'Daycare', /(daycare|sitter|preschool).*(potty|toilet)|(potty|toilet).*(daycare|sitter|preschool)/]
+];
 const HELP_AREAS = {
   newborn: [
     ['Crying', 'cry', 'c1'],
@@ -84,7 +100,7 @@ const HELP_AREAS = {
     ['Meltdown', 'cry', 'm1'],
     ['Eating', 'plate', [['picky', "Won't eat", /\beat|picky|refus|vegetable|food/], ['tab:meals', "What's for dinner?", /dinner|hungry|\bmeal|lunch/]]],
     ['Sleep', 'sleep', [['bed', "Won't sleep", /sleep|bed|nap|wak/]]],
-    ['Potty', 'potty', [['acc', 'Potty accidents', /accident|potty|toilet|pee|wet/], ['constipT', "Can't poop", /constip|strain|poop|stool/], ['rash', 'Diaper rash', /diaper|red (bottom|butt)/]]],
+    ['Potty', 'potty', [...POTTY_TROUBLE, ['ptips', 'Potty tips and tricks', /(potty|toilet).*(tip|trick|train|start)|(tip|trick|train|start).*(potty|toilet)/], ['acc', 'Potty accidents', /accident|potty|toilet|pee|wet/], ['constipT', "Can't poop", /constip|strain|poop|stool/], ['rash', 'Diaper rash', /diaper|red (bottom|butt)/]]],
     ['Sick', 'hot', [['t1', 'Feels hot', /fever|\bhot\b|temperature|sick/], ['coughT', 'Cough or stuffy nose', /cough|stuff|nose|cold|snot/], ['vomitT', 'Throwing up', /throw|vomit|threw|puk/], ['rashT', 'Rash', /rash|spots|itch|hives/], ['ear', 'Ear hurts', /\bears?\b/], ['teethT', 'Teething', /teeth|tooth|gum/]]],
     ['Hits or bites', 'hit', 'hitting'], HURT_KID, ME_KID
   ],
@@ -124,6 +140,7 @@ function helpTopics(mo, text, potty) {
 // What a button does: a guide name, 'home', 'back', 'call' (the doctor), 'sos' (the emergency page), 'tel:911',
 // 'tab:<page>', 'sheet:<sheet>', or 'log:<kind>' which saves it and goes Home.
 // Names starting infant_, toddler_ or big_ replace the plain one at that age.
+const G_OK_POTTY = ['OK', 'tab:potty'];
 const G_OK = ['OK', 'home'], G_CALL = ['Call the doctor', 'call'], G_911 = ['Call 911', 'tel:911'], G_BREAK = ['I need a break', 'c4'], G_BRK = ['I need a break', 'brk'];
 const STRUGGLE = ["He's struggling to breathe", 'sos'];
 // "c" holds what the app knows right now: mo (months), ate, changed, awake, meds (timing in words).
@@ -196,7 +213,32 @@ const HELP_GUIDES = {
   coughT: { title: 'Honey can help a cough: 2 to 5 mL.', body: ['That is only for age 1 and up. Keep him drinking.', 'No cough or cold medicine under age 4.'], src: 'cough', buttons: [G_OK, STRUGGLE, G_CALL] },
   vomitT: { title: 'Small drinks. No solid food for now.', body: ['Ask the doctor which electrolyte drink to use.', "Call if he can't keep clear liquids down, or he is getting worse."], src: 'vomit1', buttons: [G_CALL, G_OK] },
   picky: { title: 'Keep offering it. No bribes.', body: ['He may need to taste a food 10 times or more before he likes it.', "Serve him what you're having, and skip the second dinner."], src: 'picky', buttons: [G_OK, ["What's for dinner?", 'tab:meals']] },
-  acc: { title: 'Accidents are normal.', body: ['They should start to taper off about 6 months after training.', 'Call the doctor if he is 3 or older and they happen often, or are not going down.'], src: 'acc', buttons: [G_OK, ['Potty chart', 'tab:potty'], G_CALL] },
+  acc: { title: 'Accidents are normal.', body: ['They should start to taper off about 6 months after training.', 'Call the doctor if he is 3 or older and they happen often, or are not going down.'], src: 'acc', buttons: [G_OK, ['Potty page', 'tab:potty'], G_CALL] },
+  // Potty training. ps1 to ps5 are the steps; c.potty is 'before', 'training' or 'done'.
+  ps1: { steps: 'How to start, step 1 of 5', title: 'Pick a calm week.', body: ['Wait if you are moving, a new baby is coming or just came, or someone is very sick.'], src: 'pready', buttons: [['Next', 'ps2']] },
+  ps2: { steps: 'How to start, step 2 of 5', title: 'Set up a small potty.', body: ['Pick one where his feet reach the floor. Put it where he spends the most time.', 'Dress him in clothes that pull up and down easily.'], src: 'ptips', also: ['pmayo', 'pcps'], buttons: [['Next', 'ps3']] },
+  ps3: { steps: 'How to start, step 3 of 5', title: 'Sit him down at easy times.', body: ['First thing in the morning, after naps, and about every 2 hours.', "Five minutes is plenty. If nothing happens, that's fine."], src: 'pmayo', buttons: [['Next', 'ps4'], ["He won't sit", 'psit']] },
+  ps4: { steps: 'How to start, step 4 of 5', title: 'See a sign? Go right away.', body: ['Grunting, squatting or freezing can mean he needs to go.', 'Stop what he is doing and take him to the potty.'], src: 'ptips', also: ['pmayo'], buttons: [['Next', 'ps5']] },
+  ps5: c => ({ steps: 'How to start, step 5 of 5', title: 'Say exactly what he did well.', body: ['"You felt it coming and went to the potty!" No prizes needed.', 'Accidents will happen. Stay calm, change him, and never punish.'], src: 'ptips', also: ['pmayo'], buttons: c.potty === 'before' ? [["We're starting", 'potty:starting'], ['Not yet', 'tab:potty']] : [['Done', 'tab:potty']] }),
+  ptips: { title: 'Tips and tricks', tips: [
+    ['Feet on the floor', 'Pick a small potty chair that fits him.'],
+    ['Let him watch you', 'Then wash your hands together.'],
+    ['Bring a book or toy', 'It makes sitting more fun.'],
+    ['Easy clothes', 'Ones that pull up and down easily.'],
+    ['Boys can sit to pee', 'Standing can come later.'],
+    ['Girls wipe front to back', 'Everyone washes hands after.'],
+    ['Say what went well', '"You stopped playing to go!" No prizes needed.'],
+    ['Diaper or pull-up for sleep', 'Dry nights can come months or years later.'],
+    ['Give it time', 'It often takes 3 to 6 months to be out of diapers.']
+  ], src: 'ptips', also: ['pmayo', 'pcps', 'pstages'], buttons: [G_OK_POTTY] },
+  pdoc: { title: 'Call the doctor if:', list: ["He's over 2½ and not interested.", "He's over 3 and not trained in the day.", 'He refuses to sit on the potty.', 'He holds in his poop.', 'He was trained, and is having accidents again.'], src: 'pmayo', also: ['pagain'], buttons: [G_CALL, ['Back to Potty', 'tab:potty']] },
+  psit: c => ({ title: 'Stop for now. Try again later.', body: ["He may not be ready yet. Don't push or punish.", 'Try again in a few weeks or months. Tell his doctor if he keeps refusing.'], src: 'pmayo', buttons: [G_OK_POTTY, ...(c.potty === 'training' ? [['Take a break from training', 'potty:none']] : []), G_CALL] }),
+  ppoop: { title: 'Let him poop in a diaper for now.', body: ['Holding it in can make him constipated, and then it hurts to go.', "Don't blame or push. Try the potty again in a few weeks.", "Call the doctor if he's holding it in."], src: 'pcps', also: ['pafp', 'pmayo'], buttons: [G_OK_POTTY, G_CALL] },
+  pagain: c => ({ title: 'Call the doctor first.', body: ['An infection or constipation can cause new accidents.', 'Has something changed, like a new sitter, a new baby or a move? Talk with him about it, and stay calm.', 'If it lasts a month or more, a break may help.'], src: 'pagain', buttons: [G_CALL, G_OK_POTTY, ...(c.potty === 'training' ? [['Take a break from training', 'potty:none']] : [])] }),
+  pflush: { title: 'Let him do the flushing.', body: ['It can help him feel in control.', "Don't flush while he's still sitting."], src: 'ptips', also: ['pmayo'], buttons: [G_OK_POTTY] },
+  pout: { title: 'Use a pull-up for long trips.', body: ['Otherwise, keep diapers and pull-ups just for sleep.', 'Pack spare clothes too.'], src: 'pmayo', buttons: [G_OK_POTTY, ['Open his packing list', 'tab:packing']] },
+  pcare: { title: 'Tell them your plan.', body: ['It works best when everyone does it the same way.', 'Send spare clothes.'], src: 'pcps', also: ['pmayo'], buttons: [G_OK_POTTY] },
+  pdone: { title: 'Way to go, {name}!', body: ['Is he dry at night too?', "Nights often take months or years longer. That's normal."], src: 'pstages', even: true, buttons: [['Just in the day', 'potty:day'], ['Day and night', 'potty:night'], ['Still learning', 'potty:starting']] },
   hitting: { title: 'Step in and separate them.', body: ['Keep them apart until they calm down.', 'Then teach him what to do instead: use words, say no firmly, or walk away.'], src: 'hit', buttons: [G_OK, G_BRK] },
   // 6 to 11 months
   infant_c1: c => ({ steps: 'Crying, step 1 of 4', title: 'Hungry or tired? Start there.', body: [[c.ate ? `{name} last ate ${c.ate}.` : '', c.awake ? `He has been awake for ${c.awake}.` : ''].filter(Boolean).join(' '), 'If he is tired, let him sleep.'], src: 'cry3', buttons: [['He ate. Save it', 'log:ate'], ['Still crying', 'c2'], G_BREAK] }),
@@ -234,4 +276,4 @@ function helpGuide(id, c) {
   const g = HELP_GUIDES[helpAge(c.mo) + '_' + id] || HELP_GUIDES[id];
   return typeof g === 'function' ? g(c) : g;
 }
-if (typeof module !== 'undefined') module.exports = { HELP_SRC, HELP_AREAS, HELP_DIRECT, HELP_ALSO, HELP_GUIDES, helpAge, helpAreas, helpTopics, helpGuide };
+if (typeof module !== 'undefined') module.exports = { HELP_SRC, POTTY_TROUBLE, HELP_AREAS, HELP_DIRECT, HELP_ALSO, HELP_GUIDES, helpAge, helpAreas, helpTopics, helpGuide };

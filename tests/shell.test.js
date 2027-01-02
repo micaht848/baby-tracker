@@ -17,6 +17,10 @@ test('one thing', () => {
   assert.deepStrictEqual(kinds('ate pancakes at 8 am', false), [['ate', 0, 'pancakes', 420]]);
   assert.deepStrictEqual(kinds('he peed', false, true), [['potty', 0, 'pee', 0]]);
 });
+test('a potty try is never saved as a success', () => {
+  for (const x of ['he tried the potty', 'sat on the potty', 'potty but no luck', 'he sat on the potty and nothing happened', 'tried the potty, no luck']) assert.deepStrictEqual(kinds(x, false, true), [['potty', 0, 'tried', 0]], x);
+  assert.deepStrictEqual(kinds('sat on the potty and pooped', false, true), [['potty', 0, 'poop', 0]]);
+});
 test('several things in one line', () => {
   assert.deepStrictEqual(kinds('ate 3 oz at 2:15 and fell asleep at 2:30'), [['fed', 3, '', 45], ['asleep', 0, '', 30]]);
   assert.deepStrictEqual(kinds('woke up an hour ago, ate four ounces and had a dirty diaper'), [['awake', 0, '', 60], ['fed', 4, '', 0], ['diaper', 0, 'dirty', 0]]);
@@ -44,7 +48,7 @@ test('every Help topic opens a page, with its source, at every age', () => {
       seen.add(id);
       const g = helpGuide(id, facts(mo));
       assert.ok(g && g.title, `${id} at ${mo} months`);
-      if (g.src) assert.match(HELP_SRC[g.src][1], /^https:\/\/([\w-]+\.)*(healthychildren\.org|cdc\.gov|fda\.gov|aap\.org|hrsa\.gov|poison\.org|988lifeline\.org|nih\.gov|redcross\.org|cpr\.heart\.org|poisonhelp\.hrsa\.gov)\//, id);
+      for (const k of [g.src, ...(g.also || [])].filter(Boolean)) assert.match(HELP_SRC[k][1], /^https:\/\/([\w-]+\.)*(healthychildren\.org|cdc\.gov|fda\.gov|aap\.org|hrsa\.gov|poison\.org|988lifeline\.org|nih\.gov|redcross\.org|cpr\.heart\.org|mayoclinic\.org|cps\.ca|aafp\.org|poisonhelp\.hrsa\.gov)\//, id);
       (g.buttons || []).forEach(b => todo.push(b[1]));
     }
     assert.ok(seen.size > 10);

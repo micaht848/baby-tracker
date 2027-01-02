@@ -4,6 +4,8 @@
 // What is saved here, all new. Nothing older is moved or rewritten:
 //   day-log     newest first: { id, at, kind, by, oz?, text? }  kind: fed, ate, asleep, awake, diaper, note, read
 //   todo        { id, text, done } where done is the day it was ticked, or ''
+//   potty-tries { at, parent }              sat on the potty, nothing happened. Kept apart from potty-log on purpose.
+//   potty-step  the last "How to start" step he opened, 1 to 5
 //   own-play    { id, title, added }
 //   play-ticks  { '2027-01-02': ['Peek-a-boo'] }, the last 30 days
 //   ready       { cup:{ a:'later'|'yes', at } } answers to "Ready to try ...?"
@@ -33,7 +35,7 @@ const ICONS = {
   camera: 'M4 8h4l2-2h4l2 2h4v11H4zM12 10a3.2 3.2 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400'
 };
 const svg = (name, size = 24) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
-const srcLink = k => HELP_SRC[k] ? `<a class="src" href="${escHtml(HELP_SRC[k][1])}" target="_blank" rel="noopener">From ${escHtml(HELP_SRC[k][0].replace(/^AAP/, 'the AAP'))}</a>` : '';
+const srcLink = k => HELP_SRC[k] ? `<a class="src" href="${escHtml(HELP_SRC[k][1])}" target="_blank" rel="noopener">From ${escHtml(HELP_SRC[k][0].replace(/^(AAP|Canadian)/, 'the $1'))}</a>` : '';
 
 // ── TIME IN WORDS ─────────────────────────────
 function spanWords(ms) {
@@ -43,7 +45,7 @@ function spanWords(ms) {
 function agoWords(at, now = Date.now()) { const ms = now - new Date(at).getTime(); return ms < 12e4 ? 'just now' : spanWords(ms) + ' ago'; }
 
 // ── THE DAY LOG ───────────────────────────────
-const DAY_KINDS = { fed: 'Fed', ate: 'Ate', asleep: 'Fell asleep', awake: 'Woke up', diaper: 'Diaper', potty: 'Potty', note: 'Note', read: 'Read together' };
+const DAY_KINDS = { fed: 'Fed', ate: 'Ate', asleep: 'Fell asleep', awake: 'Woke up', diaper: 'Diaper', potty: 'Potty', try: 'Tried the potty', note: 'Note', read: 'Read together' };
 const DAY_KEEP = 6000; // well over a year of a newborn's days
 function getDayLog() { const l = getJSON('day-log', []); return Array.isArray(l) ? l.filter(e => e && DAY_KINDS[e.kind] && !isNaN(new Date(e.at))) : []; }
 function setDayLog(l) { return setJSON('day-log', l.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, DAY_KEEP)); }
@@ -81,6 +83,12 @@ function saveDay(list) {
   const undo = [], saved = [], now = Date.now();
   for (const [i, x] of list.entries()) {
     const at = new Date(Math.min(now, x.at || now)).toISOString();
+    if (x.kind === 'potty' && x.text === 'tried') {
+      if (!setJSON('potty-tries', [{ at, parent: currentParent }, ...getPottyTries()].slice(0, 2000))) break;
+      undo.push(() => { const l = getPottyTries(), n = l.findIndex(t => t.at === at); if (n >= 0) { l.splice(n, 1); setJSON('potty-tries', l); } });
+      saved.push({ id: 't' + at, at, kind: 'try' });
+      continue;
+    }
     if (x.kind === 'potty') {
       const e = { at, kind: x.text || 'pee', parent: currentParent }, log = getPottyLog();
       log.push(e); log.sort((a, b) => a.at < b.at ? 1 : -1);
@@ -122,6 +130,7 @@ function dayEvents() {
     if (n.wake && !near('awake', n.wake)) add.push({ id: 'w' + n.night, at: n.wake, kind: 'awake', from: 'bedtime' });
   });
   getPottyLog().forEach((p, i) => add.push({ id: 'p' + i, at: p.at, kind: 'potty', text: p.kind, by: p.parent, from: 'potty' }));
+  getPottyTries().forEach((t, i) => add.push({ id: 't' + i, at: t.at, kind: 'try', by: t.parent, from: 'potty' }));
   return [...out, ...add].filter(e => !isNaN(new Date(e.at))).sort((a, b) => new Date(b.at) - new Date(a.at));
 }
 function lastDay(list, ...kinds) { const now = Date.now() + 6e4; return list.find(e => kinds.includes(e.kind) && new Date(e.at) <= now) || null; }
@@ -137,14 +146,15 @@ function diaperMode() {
   if (set === 'off') return '';
   if (set) return set;
   if (stage === 'starting' || stage === 'day') return 'potty';
+  if (stage === 'night') return '';
   if (mo != null && mo >= 48) return '';
-  return getPottyLog().length && (mo == null || mo >= 18) ? 'potty' : 'diaper';
+  return pottyView() === 'training' && (mo == null || mo >= 18) ? 'potty' : 'diaper';
 }
 function helpFacts() {
   const now = Date.now(), ev = dayEvents(), ate = lastDay(ev, 'fed', 'ate'), ch = lastDay(ev, 'diaper'), sl = lastDay(ev, 'asleep', 'awake');
   const fresh = e => e && now - new Date(e.at) < 864e5;
   const dose = medTiming(allDoses(now), now - 864e5, now).map(t => `${escHtml(t.name)}: ${escHtml(formatTimingLine(t))}`).join(' ');
-  return { mo: ageMo(), ate: fresh(ate) ? agoWords(ate.at, now) : '', changed: fresh(ch) ? agoWords(ch.at, now) : '', awake: fresh(sl) && sl.kind === 'awake' ? spanWords(now - new Date(sl.at)) : '', meds: dose, in10: fmtTime(now + 6e5) };
+  return { mo: ageMo(), ate: fresh(ate) ? agoWords(ate.at, now) : '', changed: fresh(ch) ? agoWords(ch.at, now) : '', awake: fresh(sl) && sl.kind === 'awake' ? spanWords(now - new Date(sl.at)) : '', meds: dose, in10: fmtTime(now + 6e5), potty: pottyView() };
 }
 
 // ── MOVING AROUND ─────────────────────────────
@@ -171,7 +181,7 @@ function markTab(tab) {
   const on = TAB_OF[tab] || (MAIN_TABS.includes(tab) ? 'more' : TAB_OF[trail[0].tab] || 'more');
   document.querySelectorAll('#cmd-bar .tab-btn').forEach(b => { const is = b.dataset.tab === on; b.classList.toggle('on', is); if (is) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
-function openGuide(id) { guideId = id; showTab('guide', { arg: id }); }
+function openGuide(id) { guideId = id; if (/^ps\d$/.test(id)) store('potty-step', id[2]); showTab('guide', { arg: id }); }
 function openArea(name) { areaName = name; showTab('area', { arg: name }); }
 // What a button in Help does. See the note above HELP_GUIDES.
 function helpDo(what) {
@@ -182,6 +192,7 @@ function helpDo(what) {
   if (what === 'call') return callDoctor();
   if (kind === 'tab') return showTab(x);
   if (kind === 'sheet') return openSheet(x);
+  if (kind === 'potty') { setPottyStage(x); return showTab('potty'); }
   if (kind === 'log') { showTab('home'); return quickSave(x === 'diaper' ? 'went' : x === 'asleep' || x === 'awake' ? 'rest' : 'food', x); }
   openGuide(what);
 }
@@ -206,10 +217,10 @@ function quickUndo() { if (quick) quick.undo(); quick = null; renderHome(); }
 function homeBox(o) {
   const mine = quick && quick.tile === o.id;
   return `<div class="box ${o.cls || ''}"><button type="button" class="box-top" onclick="${o.open || "todayTab='log';showTab('today')"}"><span class="box-lbl">${o.label}</span><span class="box-big">${o.big}</span>${o.sub ? `<span class="box-sub">${o.sub}</span>` : ''}</button>
-    ${o.pick ? `<div class="box-pick">${o.pick.map(([t, k]) => `<button type="button" onclick="pottyAsk=false;quickSave('went','potty','${k}')">${t}</button>`).join('')}</div>`
+    ${o.pick && !mine ? `<div class="box-pick two-by-two">${o.pick.map(([t, k]) => `<button type="button" onclick="quickSave('went','potty','${k}')">${t}</button>`).join('')}</div>`
       : `<button type="button" class="box-btn" onclick="${mine ? 'quickUndo()' : o.tap}">${mine ? 'Saved. Undo' : o.btn}</button>`}</div>`;
 }
-let pottyAsk = false;
+const POTTY_PICK = [['Pee', 'pee'], ['Poop', 'poop'], ['Nothing yet', 'tried'], ['Accident', 'accident']];
 function homeBoxes(ev, now) {
   const mode = diaperMode(), mo = ageMo(), ate = lastDay(ev, 'fed', 'ate'), sl = lastDay(ev, 'asleep', 'awake'), day = 864e5;
   const since = (e, tail) => !e ? 'Not yet' : now - new Date(e.at) < 12e4 ? 'Just now' : spanWords(now - new Date(e.at)) + tail;
@@ -226,7 +237,8 @@ function homeBoxes(ev, now) {
     small.push(homeBox({ id: 'read', label: 'Reading', big: read ? 'Done' : '10 min', btn: 'We read', tap: `quickSave('read','read')`, open: "showTab('books')" }));
   } else if (mode) {
     const went = lastDay(ev, ...(mode === 'potty' ? ['potty', 'diaper'] : ['diaper']));
-    small.push(homeBox({ id: 'went', label: mode === 'potty' ? 'Potty' : 'Diaper', big: since(went, ' ago'), btn: mode === 'potty' ? say('He went') : say('Changed him'), tap: mode === 'potty' ? 'pottyAsk=true;renderHome()' : `quickSave('went','diaper')`, pick: mode === 'potty' && pottyAsk ? [['Pee', 'pee'], ['Poop', 'poop'], ['Accident', 'accident']] : null }));
+    small.push(homeBox(mode === 'potty' ? { id: 'went', label: 'Potty', big: since(went, ' ago'), sub: pottyDue(now) ? 'Want to try?' : '', pick: POTTY_PICK, open: "showTab('potty')" }
+      : { id: 'went', label: 'Diaper', big: since(went, ' ago'), btn: say('Changed him'), tap: `quickSave('went','diaper')` }));
   }
   return out + `<div class="box-pair${small.length < 2 ? ' one' : ''}">${small.join('')}</div>` + (due ? srcLink('eat') : '');
 }
@@ -236,13 +248,13 @@ function readyAsk() {
   if (mo == null) return null;
   const open = k => !said[k] || (said[k].a === 'later' && Date.now() - new Date(said[k].at) > month);
   if (mo >= 6 && mo < 12 && open('cup')) return { k: 'cup', text: 'Ready to try a cup?', yes: "openGuide('cup')" };
-  if (mo >= 18 && mo < 48 && getPottyStage() === 'none' && !getPottyLog().length && open('potty')) return { k: 'potty', text: 'Ready for the potty?', yes: "pottySubTab='log';showTab('potty')" };
+  if (mo >= 18 && mo < 48 && getPottyStage() === 'none' && !getPottyLog().length && open('potty')) return { k: 'potty', text: 'Ready for the potty?', yes: "showTab('potty')", label: 'Check' };
   return null;
 }
 function answerReady(k, a) { const s = getJSON('ready', {}); s[k] = { a, at: new Date().toISOString() }; setJSON('ready', s); }
 function homeTip() {
   const r = readyAsk();
-  if (r) return `<div class="tip"><span>${r.text}</span><button type="button" class="chip-btn" onclick="answerReady('${r.k}','later');renderHome()">Not yet</button><button type="button" class="chip-btn sel" onclick="answerReady('${r.k}','yes');${r.yes}">Yes</button></div>`;
+  if (r) return `<div class="tip"><span>${r.text}</span><button type="button" class="chip-btn" onclick="answerReady('${r.k}','later');renderHome()">Not yet</button><button type="button" class="chip-btn sel" onclick="answerReady('${r.k}','yes');${r.yes}">${r.label || 'Yes'}</button></div>`;
   const n = NUDGES[homeActionIndex()];
   if (!n) return '';
   const done = getWeeklyDone()[weekKey(new Date())];
@@ -271,7 +283,7 @@ function renderHome() {
     (left.length ? left.map(t => todoRow(t, 'renderHome')).join('') : '<p class="quiet">Nothing on your list.</p>') + homeRows() + backupReminderHtml();
 }
 let homeTimer = 0;
-function startHomeClock() { clearInterval(homeTimer); homeTimer = setInterval(() => { if (document.hidden) return; if (activeTab === 'home' && !pottyAsk) renderHome(); if (activeTab === 'talk' && talk.mode === 'idle' && document.activeElement?.id !== 'talk-input') renderTalk(); }, 3e4); }
+function startHomeClock() { clearInterval(homeTimer); homeTimer = setInterval(() => { if (document.hidden) return; if (activeTab === 'home') renderHome(); if (activeTab === 'talk' && talk.mode === 'idle' && document.activeElement?.id !== 'talk-input') renderTalk(); }, 3e4); }
 
 // ── TO DO AND PAST DAYS ───────────────────────
 function getTodos() { const l = getJSON('todo', []); return Array.isArray(l) ? l.filter(t => !t.done || t.done === ymd()) : []; }
@@ -364,6 +376,7 @@ function understandDay(raw, now, milk, potty) {
   const parts = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").split(/,| and then | then | and (?!a half\b)|\. /).map(x => x.trim()).filter(Boolean), out = [];
   for (const x of parts) {
     if (/\b(not|n't|never|no longer|won't|refus\w*|will|going to|gonna|needs?|wants?|should|if|hasn't|didn't|doesn't|isn't)\b|n't\b/.test(x)) return null;
+    if (out.length && out[out.length - 1].text === 'tried' && /^(nothing( happened| came( out)?)?|no luck)$/.test(x)) continue;
     const at = spokenWhen(x, now), oz = x.match(new RegExp('\\b' + SPOKEN_NUM + ' ?(oz|ounces?)\\b')), wet = /\bwet|\bpee/.test(x), dirty = /dirty|\bpoo/.test(x), drank = /bottle|nursed|\bfed\b|feed|drank|breast|formula|milk/.test(x);
     if (/\b(ate|eaten|eat|eating|fed|feed|feeding|bottle|nursed|drank|lunch|dinner|breakfast|snack)\b/.test(x) || oz) {
       const meal = x.match(/\b(breakfast|lunch|dinner|snack)\b/), food = x.match(/\bate (?:some |his |her |their |a |an |all (?:of )?(?:his |her )?|most of (?:his |her )?)?(.+?)(?: (?:at \d|\d|an? |about |half|just|for (?:breakfast|lunch|dinner)).*)?$/);
@@ -371,12 +384,15 @@ function understandDay(raw, now, milk, potty) {
       out.push({ kind: milk || oz || drank ? 'fed' : 'ate', at, ...(oz ? { oz: spokenNum(oz[1]) } : {}), ...(what ? { text: what } : {}) });
     } else if (/diaper|\bchanged\b|\bpoo|\bpeed?\b|potty|\bwet\b|accident/.test(x)) {
       const acc = /accident|wet (himself|herself|his|her)/.test(x), on = potty && !/diaper|changed/.test(x);
-      out.push(on ? { kind: 'potty', at, text: acc ? 'accident' : dirty ? 'poop' : 'pee' } : { kind: 'diaper', at, ...(wet && dirty ? { text: 'wet and dirty' } : dirty ? { text: 'dirty' } : wet ? { text: 'wet' } : {}) });
+      out.push(on ? { kind: 'potty', at, text: acc ? 'accident' : /\btried\b|no luck|nothing (happened|came)/.test(x) || (/\bsat\b/.test(x) && !dirty && !wet) ? 'tried' : dirty ? 'poop' : 'pee' } : { kind: 'diaper', at, ...(wet && dirty ? { text: 'wet and dirty' } : dirty ? { text: 'dirty' } : wet ? { text: 'wet' } : {}) });
     } else if (/\bawake\b|\bwoke\b|\bis up\b|\b(he|she|they)'(s|re) up\b|\bgot up\b/.test(x)) out.push({ kind: 'awake', at });
     else if (/\basleep\b|\bsleeping\b|\bnapping\b|went down|went to (sleep|bed)/.test(x)) out.push({ kind: 'asleep', at });
     else if (/^(we |i )?read\b/.test(x)) out.push({ kind: 'read', at });
     else return null;
   }
+  // "Sat on the potty and pooped" is one success, not also a try.
+  const went = out.some(e => e.kind === 'potty' && e.text !== 'tried');
+  if (went) return out.filter(e => e.text !== 'tried');
   return out.length ? out : null;
 }
 
@@ -473,7 +489,7 @@ function renderTalk() {
   const items = (talk.items || []).filter(e => talk.got.includes(e.id)).map(e => ({ ...e, ...(getDayLog().find(y => y.id === e.id) || {}) }));
   let top;
   if (talk.mode === 'listen') top = `<h2 class="talk-h">Listening</h2><p class="heard" id="heard" aria-live="polite">${escHtml(talk.draft) || 'Say what happened, in your own words.'}</p><button type="button" class="dark-btn wide" onclick="stopListening(true)">Done</button><button type="button" class="soft-btn wide" onclick="stopListening(false)">Cancel</button>`;
-  else if (talk.mode === 'saved') top = `<h2 class="talk-h" role="status">${items.length > 1 ? 'Saved ' + items.length + ' things' : talk.unsure ? 'Saved as a note' : 'Saved'}</h2><div class="rows">${items.map(e => `<div class="row">${entryHtml(e)}${e.kind === 'potty' ? '' : `<button type="button" class="link" onclick="openFix(${Number(e.id)})">Fix</button>`}</div>`).join('')}</div>${talkMore(items)}
+  else if (talk.mode === 'saved') top = `<h2 class="talk-h" role="status">${items.length > 1 ? 'Saved ' + items.length + ' things' : talk.unsure ? 'Saved as a note' : 'Saved'}</h2><div class="rows">${items.map(e => `<div class="row">${entryHtml(e)}${e.kind === 'potty' || e.kind === 'try' ? '' : `<button type="button" class="link" onclick="openFix(${Number(e.id)})">Fix</button>`}</div>`).join('')}</div>${talkMore(items)}
     <div class="two"><button type="button" class="soft-btn" onclick="talk.undo&&talk.undo();talkReset();renderTalk()">Undo</button><button type="button" class="dark-btn" onclick="talkReset();renderTalk()">Done</button></div>`;
   else if (talk.mode === 'answer') top = `<div class="answer" role="status">${talk.answer}</div><button type="button" class="soft-btn wide" onclick="talkReset();renderTalk()">Back to Talk</button>`;
   else {
@@ -557,7 +573,7 @@ function renderGuide() {
     const cls = i === 0 && !g.even ? 'dark-btn wide' : 'soft-btn wide', text = personal(label), [kind, n] = what.split(':');
     return kind === 'tel' || kind === 'sms' ? `<a class="${cls}" href="${kind}:${n}">${text}</a>` : `<button type="button" class="${cls}" onclick="helpDo('${what}')">${text}</button>`;
   };
-  el.innerHTML = `<div class="guide-top">${g.steps ? `<p class="steps">${g.steps}</p>` : ''}<h2>${personal(g.title)}</h2>${(g.list || []).length ? `<ul>${g.list.map(x => `<li>${personal(x)}</li>`).join('')}</ul>` : ''}${(g.body || []).filter(Boolean).map(x => `<p>${personal(x)}</p>`).join('')}${g.src ? srcLink(g.src) : ''}</div><div class="guide-btns">${g.buttons.map(btn).join('')}</div>`;
+  el.innerHTML = `<div class="guide-top">${g.steps ? `<p class="steps">${g.steps}</p>` : ''}<h2>${personal(g.title)}</h2>${(g.list || []).length ? `<ul>${g.list.map(x => `<li>${personal(x)}</li>`).join('')}</ul>` : ''}${(g.tips || []).length ? `<dl>${g.tips.map(([a, b]) => `<dt>${personal(a)}</dt><dd>${personal(b)}</dd>`).join('')}</dl>` : ''}${(g.body || []).filter(Boolean).map(x => `<p>${personal(x)}</p>`).join('')}${[g.src, ...(g.also || [])].filter(Boolean).map(srcLink).join(' ')}</div><div class="guide-btns">${g.buttons.map(btn).join('')}</div>`;
 }
 
 // ── MORE ──────────────────────────────────────
@@ -565,7 +581,7 @@ let moreOpen = '';
 function moreGroups() {
   const mo = ageMo() ?? 30;
   return [
-    ['Every day', [['Past days', "todayTab='log';showTab('today')"], ['Calendar', "showTab('calendar')"], ['Packing', "showTab('packing')"], ['Bedtime steps', "showTab('bedtime')"], [mo < 6 ? 'Starting food' : 'Dinners, groceries and foods tried', "showTab('meals')"], ...(mo >= 18 ? [['Potty chart', "showTab('potty')"]] : [])]],
+    ['Every day', [['Past days', "todayTab='log';showTab('today')"], ['Calendar', "showTab('calendar')"], ['Packing', "showTab('packing')"], ['Bedtime steps', "showTab('bedtime')"], [mo < 6 ? 'Starting food' : 'Dinners, groceries and foods tried', "showTab('meals')"], ...(mo >= 18 ? [['Potty', "showTab('potty')"]] : [])]],
     ['Growing up', [['Milestones', "showTab('milestones')"], ['Memories', "showTab('journal')"], [say('His story so far'), "showTab('timeline')"], [say('His mood'), "showTab('mood')"]]],
     ['Health', [['Sick day log', "showTab('sick')"], ['Medicine', "showTab('meds')"], ['Doctor visits', "setDoctorSubTab('visits');showTab('doctor')"], ['Page for the doctor', "setDoctorSubTab('report');showTab('doctor')"], ['Shots', "showTab('vaccines')"], ['Growth', "showTab('growth')"]]],
     ['You and family', [['How you are doing', "dadSubTab='checkin';showTab('dad')"], ['Your goals and habits', "dadSubTab='habits';showTab('dad')"], ['Hand over', "openSheet('handoff')"], ['Contacts, allergies and insurance', "showTab('emergency')"]]]

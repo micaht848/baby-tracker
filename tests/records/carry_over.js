@@ -35,7 +35,7 @@ const server = http.createServer((q, r) => fs.readFile(path.join(root, q.url.spl
     for (const k of Object.keys(before)) assert.strictEqual(after[k], before[k], `${kid}: ${k} changed when the new app opened it`);
     assert.deepStrictEqual(Object.keys(after).filter(k => !(k in before)), [], 'nothing new is written by looking around');
     // 2. Use the new parts, then go back to the older app.
-    await page.evaluate(() => { showTab('home'); quickSave('food', 'fed'); quickSave('rest', 'asleep'); quickSave('went', 'diaper'); hearCalm('ate 3 oz 20 minutes ago'); showTab('books'); document.getElementById('books-new').value = 'New Book'; addShelfForm('books'); setJSON('todo', [{ id: 1, text: 'x', done: '' }]); });
+    await page.evaluate(() => { showTab('home'); quickSave('food', 'fed'); quickSave('rest', 'asleep'); quickSave('went', 'diaper'); quickSave('went', 'potty', 'tried'); hearCalm('ate 3 oz 20 minutes ago'); showTab('books'); document.getElementById('books-new').value = 'New Book'; addShelfForm('books'); setJSON('todo', [{ id: 1, text: 'x', done: '' }]); });
     const used = await all();
     for (const k of Object.keys(before)) if (!['sleep-log', 'dad-books'].includes(k)) assert.strictEqual(used[k], before[k], `${kid}: ${k} changed by using Home`);
     const nights = JSON.parse(before['sleep-log']).map(n => JSON.stringify(n)), last = JSON.parse(used['sleep-log']).map(n => JSON.stringify(n));

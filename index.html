@@ -1256,7 +1256,6 @@ applyLook(); // before the page draws, so it never flashes white at night
     <!-- POTTY -->
     <div id="potty" class="section">
       <p class="section-title">Potty</p>
-      <p class="section-sub">Where he is, a quick log, and what the AAP suggests</p>
       <div id="potty-content"></div>
     </div>
 
@@ -2131,7 +2130,7 @@ function tabLabel(id) { return PAGE_NAMES[id] || ''; }
 
 // ── JOB 3: SUB-TABS, SETTINGS ROWS & SLIDE-UP SHEETS ──
 let medSubTab = 'log', moodSubTab = 'log', docSubTab = 'visits';
-let bedSubTab = 'tonight', pottySubTab = 'log', mealsSubTab = 'week';
+let bedSubTab = 'tonight', mealsSubTab = 'week';
 let sickShowAll = false, msListMode = false, msCardIdx = 0;
 let activeSheet = null, sheetHost = null, sheetNode = null, sheetOpener = null;
 let sickDrafts = { temp: '', med: '', amount: '', interval: '', symptom: '' };
@@ -2221,7 +2220,7 @@ let setupDraft = { name: '', age: '', birth: '' };
 const USER_DATA_KEYS = [
   'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance', 'conditions',
   'meds', 'med-labels', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
-  'sleep-log', 'potty-log', 'potty-ready', 'potty-stage', 'food-log', 'moods', 'memories', 'events',
+  'sleep-log', 'potty-log', 'potty-tries', 'potty-ready', 'potty-stage', 'potty-step', 'food-log', 'moods', 'memories', 'events',
   'ms-data', 'ms-data-all', 'ms-data-before-cdc', 'weekly-done',
   'dad-checkins', 'dad-goals', 'dad-habits', 'habits-7', 'dad-notes', 'dad-moments-seen',
   'bed-steps', 'bed-log', 'play-interests', 'play-plan', 'dad-books', 'toys',
@@ -2847,7 +2846,7 @@ function showTab(tab, opts) {
   markTab(tab); drawSegs();
   updateCmdBar();
   if (tab === 'emergency') editHealth(false);
-  if (from === 'home' && tab !== 'home') { quick = null; pottyAsk = false; }
+  if (from === 'home' && tab !== 'home') { quick = null; }
   if (tab === 'home') renderHome();
   if (tab === 'today') { dayShow = 7; renderToday(); }
   if (tab === 'talk') { if (!hearing) talkReset(); renderTalk(); }
@@ -2888,7 +2887,7 @@ function showTab(tab, opts) {
   if (from === 'meds' && tab !== 'meds') clearMedFormDraft();
   if (tab === 'meds') { clearMedFormDraft(); openMeds(); }
   if (tab === 'vaccines') renderVaccines();
-  if (tab === 'potty') renderPotty();
+  if (tab === 'potty') { pottySaved = null; pottyWeek = false; renderPotty(); }
   if (tab === 'packing') renderPacking();
   if (tab === 'doctor') { const q = document.getElementById('visit-questions'); if (q && !q.value) q.value = localStorage.getItem('visit-questions') || ''; }
   if (tab === 'play') { playAll = false; renderPlayIdeas(); renderPlayPlan(); }
@@ -4103,46 +4102,38 @@ function addPackSuggestion(i) {
 function clearPackTicks() { updatePackList(l => l.items.forEach(x => { x.done = false; })); }
 
 // ── POTTY ─────────────────────────────────────
-// His potty stage, the AAP's readiness signs, a one-tap log and AAP tips. The AAP advises
-// precise praise rather than treats or rewards, so there is no sticker chart.
+// One page, no tabs. Before training it says whether he looks ready; during training it logs, and lists what helps.
+// The words for the steps, tips and problems are in help.js. The AAP advises precise praise rather than
+// treats or rewards, so there is no sticker chart.
 const POTTY_STAGES = [['none', 'Not started'], ['starting', 'Just starting'], ['day', 'Dry in the day'], ['night', 'Dry day and night']];
-const POTTY_SRC = {
-  ready: ['AAP: The right age to potty train', HC_URL + 'ages-stages/toddler/toilet-training/Pages/the-right-age-to-toilet-train.aspx'],
-  tips: ['AAP: 12 tips to keep potty training positive', HC_URL + 'ages-stages/toddler/toilet-training/Pages/Praise-and-Reward-Your-Childs-Success.aspx'],
-  stages: ['AAP: Stages of toilet training', HC_URL + 'ages-stages/toddler/toilet-training/Pages/Stages-of-Toilet-Training-Different-Skills-Different-Schedules.aspx'],
-  accidents: ['AAP: Are accidents normal?', HC_URL + 'tips-tools/ask-the-pediatrician/Pages/Are-accidents-normal-or-the-sign-of-a-problem.aspx']
-};
+// Ticks are saved by position, so never reorder this list.
 const POTTY_READY = [
-  'Stays dry at least 2 hours at a time during the day, or is dry after naps',
-  say('Shows signs he is about to pee or poop, like grunting, freezing or squatting'),
-  'Can follow simple instructions',
-  say('Can walk to and from the bathroom and help undress himself'),
-  "Doesn't like being in a wet diaper and wants to be changed",
-  'Asks to use the toilet or potty chair',
-  'Asks to wear big-kid underwear'
-];
-const POTTY_TIPS = [
-  ['Use plain, positive words for pee, poop and body parts. Skip words like "dirty" or "stinky".', 'tips'],
-  [say('Pick a small potty chair where his feet reach the floor. A book or toy can make sitting fun.'), 'tips'],
-  [say('Let him see you use the toilet and wash your hands.'), 'tips'],
-  ['Make the potty part of the routine, like first thing in the morning.', 'tips'],
-  [say('Praise exactly what he did ("You felt it coming and went to the potty!"). The AAP advises against treats, prizes and punishment.'), 'tips'],
-  [say('Stay calm about accidents and let him help clean up. Daytime accidents are normal, even at 3 or 4.'), 'accidents'],
-  ['Staying dry at night usually comes months or years after daytime training. Bedwetting is common through age 5.', 'stages'],
-  [say('If accidents are frequent and not getting better, talk with his doctor.'), 'accidents']
+  'Stays dry for 2 hours, or after a nap',
+  say("Shows you he's about to go"),
+  'Follows simple directions',
+  'Walks there and helps undress',
+  'Dislikes a wet diaper',
+  'Asks for the potty',
+  'Asks for big-kid underwear'
 ];
 const POTTY_KINDS = { pee:['Pee in the potty','ti-droplet'], poop:['Poop in the potty','ti-poo'], accident:['Accident','ti-x'] };
 function getPottyStage() { return localStorage.getItem('potty-stage') || 'none'; }
 function setPottyStage(s) {
   store('potty-stage', s);
+  // What Dad just said about the potty wins over an older "Diapers or potty" setting. "Neither" stays.
+  if (/^(diaper|potty)$/.test(localStorage.getItem('diaper-track') || '')) store('diaper-track', '');
   refreshPottyPackItems(); renderPotty(); renderPacking();
 }
 function getPottyLog() { return getJSON('potty-log', []); }
-function logPotty(kind) {
-  const log = getPottyLog(); log.unshift({ at: new Date().toISOString(), kind, parent: currentParent });
-  setJSON('potty-log', log.slice(0, 2000)); renderPotty();
+// A try where nothing happened has its own list, so it is never counted as a success or an accident,
+// and the app from before it can still open the potty log.
+function getPottyTries() { const l = getJSON('potty-tries', []); return Array.isArray(l) ? l.filter(t => t && !isNaN(new Date(t.at))) : []; }
+let pottySaved = null, pottyWeek = false;
+function logPotty(kind) { pottySaved = saveDay([{ kind: 'potty', text: kind }]); renderPotty(); }
+function undoPotty() {
+  if (pottySaved) pottySaved.undo(); else { const log = getPottyLog(); log.shift(); setJSON('potty-log', log); }
+  pottySaved = null; renderPotty();
 }
-function undoPotty() { const log = getPottyLog(); log.shift(); setJSON('potty-log', log); renderPotty(); }
 function togglePottyReady(i) { const r = getJSON('potty-ready', {}); r[i] = !r[i]; setJSON('potty-ready', r); renderPotty(); }
 function pottyDays(n) {
   const log = getPottyLog(), out = [];
@@ -4159,62 +4150,61 @@ function pottySummary() {
   if (stage === 'starting' || stage === 'day') { const t = pottyDays(1)[0]; return `${label} · today ${t.wins} in the potty, ${t.accidents} accident${t.accidents === 1 ? '' : 's'}`; }
   return label;
 }
-function potSrc(k) { return `<a href="${POTTY_SRC[k][1]}" target="_blank" rel="noopener">${POTTY_SRC[k][0]}</a>`; }
+// 'before' training, 'training' (starting, or dry in the day), or 'done'. Older logs with no stage chosen count as training.
+function pottyView() {
+  const stage = getPottyStage();
+  if (stage === 'night') return 'done';
+  return stage !== 'none' || (!localStorage.getItem('potty-stage') && getPottyLog().length) ? 'training' : 'before';
+}
+// No official score exists. Mayo Clinic says most signs means he might be ready, and mostly no means wait.
+function pottyVerdict(n) {
+  if (!n) return [say('Is he ready?'), say("Tap what you've seen. He doesn't need every sign.")];
+  const seen = `You see ${n} of the ${POTTY_READY.length} signs.`;
+  if (n >= 4) return [say('He looks ready.'), `${seen} That's enough to try.`];
+  if (n >= 2) return ['Getting close.', say`${seen} Let him watch you go, and look again in a few weeks.`];
+  return ['Wait a bit.', say`${seen} There's no rush. Look again in a few weeks.`];
+}
+// "Want to try?" shows on Home and the Potty page 2 hours after the last time, only while he is just starting,
+// awake, and it is daytime. Mayo Clinic suggests a practice run about every 2 hours.
+function pottyDue(now) {
+  if (pottyView() !== 'training' || getPottyStage() === 'day') return false;
+  const ev = dayEvents(), last = lastDay(ev, 'potty', 'try'), sl = lastDay(ev, 'asleep', 'awake'), h = new Date(now).getHours();
+  if (!last || h < 7 || h >= 20 || (sl && sl.kind === 'asleep' && now - new Date(sl.at) < 20 * 36e5)) return false;
+  const gap = now - new Date(last.at);
+  return gap >= 2 * 36e5 && gap < 864e5;
+}
 function renderPotty() {
   const el = document.getElementById('potty-content');
   if (!el) return;
-  const stage = getPottyStage(), training = stage === 'starting' || stage === 'day';
-  const stageName = (POTTY_STAGES.find(([k]) => k === stage) || ['', stage])[1];
-  const ready = getJSON('potty-ready', {}), readyCount = POTTY_READY.filter((_, i) => ready[i]).length;
-  const days = pottyDays(7), max = Math.max(1, ...days.map(d => d.wins + d.accidents));
-  const last = getPottyLog()[0];
-  const readyCard = say`
-    <div class="card">
-      <div class="card-head" style="margin-bottom:6px"><span class="lbl g">Signs he's ready</span><span class="weekly-count">${readyCount} of ${POTTY_READY.length}</span></div>
-      <p class="weekly-text" style="margin-bottom:6px">Most kids in the US start between 2 and 3. He doesn't need every sign. Tick the ones you see.</p>
-      ${POTTY_READY.map((t, i) => `<div class="pack-item"><div class="pack-check${ready[i] ? ' done' : ''}" onclick="togglePottyReady(${i})" role="checkbox" aria-checked="${!!ready[i]}"><i class="ti ti-check"></i></div><div class="pack-text">${t}</div></div>`).join('')}
-      <p class="src-line">Source: ${potSrc('ready')}</p>
-    </div>`;
-  const tabs = `<div class="sub-tabs" role="tablist">
-    <button class="sub-tab${pottySubTab === 'log' ? ' on' : ''}" onclick="pottySubTab='log';renderPotty()">Log</button>
-    <button class="sub-tab${pottySubTab === 'week' ? ' on' : ''}" onclick="pottySubTab='week';renderPotty()">This week</button>
-    <button class="sub-tab${pottySubTab === 'tips' ? ' on' : ''}" onclick="pottySubTab='tips';renderPotty()">Tips</button>
-  </div>`;
-  if (pottySubTab === 'log') {
-    el.innerHTML = tabs + say`
-      ${training ? say`<div class="card">
-        <div class="lbl" style="margin-bottom:8px">Log it</div>
-        <div class="checkin-row">${Object.entries(POTTY_KINDS).map(([k, [l, icon]]) => `<button class="checkin-btn" onclick="logPotty('${k}')"><span><i class="ti ${icon}"></i></span>${l}</button>`).join('')}</div>
-        ${last ? `<p class="dad-stat-lbl" style="margin-top:8px">Last: ${POTTY_KINDS[last.kind][0].toLowerCase()} at ${fmtTime(last.at)} · <a href="#" onclick="undoPotty();return false" style="color:var(--link)">Undo</a></p>` : '<p class="dad-stat-lbl" style="margin-top:8px">No potty logs yet today.</p>'}
-      </div>` : ''}
-      <div class="card">
-        <div class="lbl" style="margin-bottom:8px">Where he is now: ${escHtml(stageName)}</div>
-        <div class="seg seg-4">${POTTY_STAGES.map(([k, l]) => `<button class="parent-btn${k === stage ? ' active' : ''}" onclick="setPottyStage('${k}')">${l}</button>`).join('')}</div>
-        <p class="set-note">Your Pack lists switch between diapers, training items and underwear to match.</p>
-      </div>`;
-  } else if (pottySubTab === 'week') {
-    el.innerHTML = tabs + say`
-      <div class="card">
-        <div class="lbl" style="margin-bottom:6px">Last 7 days</div>
-        <div class="potty-week">${days.map(d => `<div class="potty-day" title="${d.wins} in the potty, ${d.accidents} accidents">
-          <div class="potty-bar"><span class="pb-acc" style="height:${d.accidents / max * 100}%"></span><span class="pb-win" style="height:${d.wins / max * 100}%"></span></div>
-          <span>${d.day.toLocaleDateString('en-US', { weekday:'narrow' })}</span></div>`).join('')}</div>
-        <p class="dad-stat-lbl" style="margin-top:6px"><span class="pb-key win"></span> in the potty <span class="pb-key acc"></span> accidents</p>
-      </div>
-      <div class="card ga">
-        <div class="lbl g" style="margin-bottom:6px">Praise, not prizes</div>
-        <p class="weekly-text">Say exactly what he did: "You stopped playing and went to the potty all by yourself!" The AAP suggests precise praise instead of treats, stickers or punishment, so the win feels like his.</p>
-        <p class="src-line">Source: ${potSrc('tips')}</p>
-      </div>`;
-  } else {
-    el.innerHTML = tabs + say`
-      ${readyCard}
-      <div class="card">
-        <div class="lbl" style="margin-bottom:6px">What helps</div>
-        ${POTTY_TIPS.map(([t]) => `<p class="weekly-text">• ${t}</p>`).join('')}
-        <p class="src-line">Sources: ${potSrc('tips')}, ${potSrc('accidents')}, ${potSrc('stages')}. Not a substitute for your doctor's advice.</p>
-      </div>`;
+  const view = pottyView(), stage = getPottyStage(), now = Date.now();
+  const row = (a, b, go, x = '') => `<button type="button" class="row" onclick="${go}"${x}><span class="row-a">${a}</span>${b ? `<span class="row-b">${b}</span>` : ''}${svg('go', 20)}</button>`;
+  const tips = row('Tips and tricks', '', "openGuide('ptips')"), doctor = row('When to call the doctor', '', "openGuide('pdoc')");
+  const trouble = `<h2 class="day-h">Having trouble?</h2><div class="chips">${POTTY_TROUBLE.map(([id, label]) => `<button type="button" class="chip-btn" onclick="openGuide('${id}')">${personal(label)}</button>`).join('')}</div>`;
+  if (view === 'before') {
+    const ready = getJSON('potty-ready', {}), n = POTTY_READY.filter((_, i) => ready[i]).length, [title, sub] = pottyVerdict(n);
+    el.innerHTML = `<div class="box feed potty-top"><div role="status"><p class="box-big">${title}</p><p class="box-sub">${sub}</p></div><button type="button" class="${n >= 4 ? 'dark-btn' : 'box-btn'} wide" onclick="openGuide('ps1')">How to start</button></div>
+      <h2 class="day-h">Tap what you've seen</h2>${POTTY_READY.map((t, i) => `<button type="button" class="tick-row sign${ready[i] ? ' on' : ''}" aria-pressed="${!!ready[i]}" onclick="togglePottyReady(${i})"><span class="sq-tick">${svg('tick', 18)}</span><span>${t}</span></button>`).join('')}
+      ${srcLink('pready')}<div class="rows">${tips}${doctor}${row(say("He's already potty trained"), '', "openGuide('pdone')")}</div>`;
+    return;
   }
+  if (view === 'done') {
+    el.innerHTML = `<div class="box feed potty-top"><p class="box-big">${say("He's potty trained.")}</p><p class="box-sub">Dry day and night. Way to go!</p></div>${trouble}<div class="rows">${doctor}${row(say("He's still learning"), '', "openGuide('pdone')")}</div>`;
+    return;
+  }
+  const ev = dayEvents(), went = lastDay(ev, 'potty'), days = pottyDays(7), today = days[6], max = Math.max(1, ...days.map(d => d.wins + d.accidents));
+  const tries = getPottyTries().filter(t => ymd(new Date(t.at)) === ymd()).length, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+  const sum = [today.wins && `${today.wins} in the potty`, today.accidents && many(today.accidents, 'accident', 'accidents'), tries && many(tries, 'try', 'tries')].filter(Boolean).join(', ') || 'Nothing saved';
+  const step = Math.min(5, Math.max(0, parseInt(localStorage.getItem('potty-step'), 10) || 0));
+  const gap = went ? now - new Date(went.at) : 0;
+  el.innerHTML = `<div class="box feed"><div class="box-top"><span class="box-lbl">Last went</span><span class="box-big">${!went ? 'Not yet' : gap < 12e4 ? 'Just now' : spanWords(gap) + ' ago'}</span>${pottyDue(now) ? '<span class="box-sub">Want to try now?</span>' : ''}</div>
+      ${pottySaved ? '<button type="button" class="box-btn" onclick="undoPotty()">Saved. Undo</button>' : `<div class="box-pick">${POTTY_PICK.map(([t, k]) => `<button type="button" onclick="logPotty('${k}')">${t}</button>`).join('')}</div>`}</div>
+    <div class="rows">${row('Today', sum, 'pottyWeek=!pottyWeek;renderPotty()', ` aria-expanded="${pottyWeek}"`)}
+      ${pottyWeek ? `<div class="potty-open"><div class="potty-week">${days.map(d => `<div class="potty-day" role="img" aria-label="${d.day.toLocaleDateString('en-US', { weekday:'long' })}: ${d.wins} in the potty, ${many(d.accidents, 'accident', 'accidents')}">
+        <div class="potty-bar"><span class="pb-acc" style="height:${d.accidents / max * 100}%"></span><span class="pb-win" style="height:${d.wins / max * 100}%"></span></div><span>${d.day.toLocaleDateString('en-US', { weekday:'narrow' })}</span></div>`).join('')}</div>
+        <p class="quiet"><span class="pb-key win"></span> in the potty <span class="pb-key acc"></span> accidents</p></div>` : ''}
+      ${stage === 'day' ? '' : row('How to start', step ? `Step ${step} of 5` : '5 short steps', `openGuide('ps${step || 1}')`)}${tips}</div>
+    ${trouble}<div class="rows">${doctor}</div>
+    <button type="button" class="soft-btn wide" onclick="openGuide('pdone')">${say(stage === 'day' ? "He's dry at night too" : "He's potty trained")}</button>`;
 }
 
 // ── MOOD LOG (Supabase) ───────────────────────
@@ -5180,7 +5170,7 @@ function renderThisWeek() {
 
 // ── JOB 7: BACKUP REMINDER & STORAGE PERSIST ──
 function hasSavedRecords() {
-  const listKeys = ['meds','memories','moods','visits','growth','sick-days','potty-log','sleep-log','events','day-log'];
+  const listKeys = ['meds','memories','moods','visits','growth','sick-days','potty-log','potty-tries','sleep-log','events','day-log'];
   for (const k of listKeys) {
     try { const v = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(v) && v.length) return true; } catch (e) {}
   }

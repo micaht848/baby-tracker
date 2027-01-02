@@ -160,3 +160,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .home-foot { display:none; }
 .section .med-dose-row .med-dose-blank, .sheet .med-dose-row .med-dose-blank { padding:9px 7px; } .med-dose-row .med-dose-blank::placeholder { font-size:14px; }
 @media (max-width:360px) { #vaccines .card div:has(> input[type=date]) { flex-wrap:wrap; } #vaccines input[type=date] { margin-left:46px; } }
+
+/* Potty */
+.box-pick.two-by-two { display:grid; grid-template-columns:1fr 1fr; }
+.potty-top { padding:16px 18px 18px; } .potty-top .box-big { font-size:28px; }
+.tick-row.sign { min-height:46px; } .tick-row.sign.on span:last-child { color:var(--text); text-decoration:none; }
+.potty-open { padding:4px 4px 10px; } .potty-open .potty-bar .pb-win { background:var(--bar); } .potty-open .potty-bar .pb-acc, .potty-open .pb-key.acc { background:var(--field); }
+.guide-top dl { margin:10px 0; } .guide-top dt { font-weight:700; font-size:17px; margin-top:12px; } .guide-top dd { margin:0; font-size:16px; }

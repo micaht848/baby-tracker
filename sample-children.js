@@ -25,7 +25,7 @@
   // Collects records in the exact shapes the app saves, dropping anything that hasn't happened yet.
   function book(seed) {
     const r = random(seed), now = Date.now(), used = new Set();
-    const k = { meds: [], moods: [], memories: [], visits: [], growth: [], events: [], contacts: [], 'sick-days': [], 'sleep-log': [], 'potty-log': [], 'food-log': {}, 'day-log': [] };
+    const k = { meds: [], moods: [], memories: [], visits: [], growth: [], events: [], contacts: [], 'sick-days': [], 'sleep-log': [], 'potty-log': [], 'potty-tries': [], 'food-log': {}, 'day-log': [] };
     const id = d => { let n = d.getTime(); while (used.has(n)) n++; used.add(n); return n; };
     const past = d => d.getTime() <= now;
     return {
@@ -40,6 +40,7 @@
       // What Home and Talk save: fed, ate, diaper, asleep, awake, read, note.
       day: (d, kind, x = {}) => past(d) && k['day-log'].push({ id: id(d), at: d.toISOString(), kind, by: x.by || 'dad', ...(x.oz ? { oz: x.oz } : {}), ...(x.text ? { text: x.text } : {}) }),
       potty: (d, kind, parent = 'dad') => past(d) && k['potty-log'].push({ at: d.toISOString(), kind, parent }),
+      tried: (d, parent = 'dad') => past(d) && k['potty-tries'].push({ at: d.toISOString(), parent }),
       food: (name, tried, ate, ago) => { k['food-log'][name.toLowerCase()] = { name, tried, ate, last: ymd(at(ago, '12:00')) }; },
       // night = the evening it started. Wake is dropped if it hasn't happened.
       sleep: (ago, bed, wake, steps) => {
@@ -55,7 +56,7 @@
         const newest = l => l.sort((a, b) => b.id - a.id);
         ['meds', 'moods', 'memories', 'visits', 'growth', 'sick-days', 'day-log'].forEach(n => newest(k[n]));
         k['sick-days'].forEach(s => s.entries.sort((a, b) => a.at < b.at ? 1 : -1));
-        k['potty-log'].sort((a, b) => a.at < b.at ? 1 : -1);
+        ['potty-log', 'potty-tries'].forEach(n => k[n].sort((a, b) => a.at < b.at ? 1 : -1));
         k['sleep-log'].sort((a, b) => a.night < b.night ? -1 : 1);
         k.events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
         const all = { ...k, ...extra }, out = {};
@@ -195,7 +196,8 @@
       if (n > 1) {
         if (b.r() < 0.55) { const t = jitter(at(n, '15:45'), b.wiggle(90)); b.mood(t, '😠', `Meltdown, ${5 + Math.floor(b.r() * 14)} minutes. ${b.pick(why)}`, who); }
         else b.mood(jitter(at(n, '17:00'), b.wiggle(60)), b.pick(['😄', '🙂', '🙂', '😐']), b.pick(['Used the picture card for "more"', 'Played next to two kids at daycare', 'Good day, few words', '']), who);
-        if (n <= 24) { // potty training began 24 days ago: about 1 try in 4 works. The app can't save a try that didn't.
+        if (n <= 24) { // potty training began 24 days ago: about 1 try in 4 works.
+          b.tried(at(n, '07:15'), who); if (n % 2) b.tried(at(n, '12:30'), who);
           if (b.r() < 0.75) b.potty(jitter(at(n, '09:30'), b.wiggle(60)), b.r() < 0.8 ? 'pee' : 'poop', who);
           for (let i = Math.floor(b.r() * 3); i >= 0; i--) b.potty(jitter(at(n, pad(11 + i * 3) + ':00'), b.wiggle(50)), 'accident', who);
         }
@@ -245,7 +247,7 @@
       'dad-habits': habits(['play', 'read', 'bedtime', 'phone'], ['read', 'praise']),
       'dad-notes': notes([[16, 'I get loud when I can\'t tell what she wants. Try the cards first.'], [4, 'Two cards together today. I almost cried.']]),
       'child-name': 'Maya', 'child-birth': '2024-06-20', 'child-pronoun': 'she', insurance: 'Made-up Health Plan, member 000-TEST-2', conditions: 'eczema, speech delay',
-      'bed-steps': steps, 'potty-stage': 'starting', 'potty-ready': { 0: false, 1: true, 2: true, 3: true, 4: true },
+      'bed-steps': steps, 'potty-stage': 'starting', 'potty-step': '3', 'potty-ready': { 0: false, 1: true, 2: true, 3: true, 4: true },
       vaccines: { hepa2: '2026-01-15', [flu()]: ymd(at(75, '12:00')) },
       'meal-prefs': { favorites: 'spaghetti, tacos, rice bowls', likes: 'pasta, bananas, yogurt', dislikes: 'chicken, beef, broccoli', allergies: 'peanut, egg', notes: '30-minute dinners', people: '3' },
       // Not yet: two words together, naming pictures, 50 words, two words with an action word, "I/me/we".
