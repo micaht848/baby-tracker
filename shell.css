@@ -167,3 +167,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tick-row.sign { min-height:46px; } .tick-row.sign.on span:last-child { color:var(--text); text-decoration:none; }
 .potty-open { padding:4px 4px 10px; } .potty-open .potty-bar .pb-win { background:var(--bar); } .potty-open .potty-bar .pb-acc, .potty-open .pb-key.acc { background:var(--field); }
 .guide-top dl { margin:10px 0; } .guide-top dt { font-weight:700; font-size:17px; margin-top:12px; } .guide-top dd { margin:0; font-size:16px; }
+
+/* Is this safe? */
+.safe-ask { padding-bottom:20px; } .safe-ask h2 { font-size:25px; } .safe-ask .form-input { min-height:54px; margin:0; } .safe-photo { margin-top:10px; background:var(--pill); } .safe-ask .dark-btn { margin-top:10px; }
+.safe-box h3, .recall-body h3 { font-size:22px; line-height:1.25; font-weight:700; } .safe-box.plain { background:var(--bg2); }
+.guide-top .safe-list { list-style:none; padding:0; margin:14px 0 6px; } .guide-top .safe-list li { display:flex; gap:12px; margin-bottom:13px; } .safe-list strong { display:block; font-size:17px; line-height:1.35; } .safe-list small { display:block; font-size:15px; line-height:1.4; color:var(--text2); }
+.safe-note { margin:14px 4px; font-size:16px; line-height:1.45; } .safe-note strong { display:block; }
+.guide-top.recall-red { background:var(--red-dim); border:2px solid var(--red); } .guide-top.recall-red h2 { color:var(--red); font-size:26px; } .fold-top .two-lines { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } .guide-top h2 .ico { display:inline-block; vertical-align:-4px; margin-right:4px; }
+.recall-body { padding:0 4px 10px; font-size:17px; line-height:1.45; } .recall-body h3 { font-size:20px; margin:16px 0 6px; } .recall-body p { margin:0 0 12px; } .recall-which summary { min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.recall-note { display:flex; align-items:center; gap:8px; margin:4px 4px 12px; font-weight:600; }
+#recall-content > .wide, #safeguide-content > .wide { margin-top:10px; }

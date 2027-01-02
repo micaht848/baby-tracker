@@ -10,6 +10,7 @@
   <title>Dad Tracker</title>
   <script src="./picks.js"></script> <!-- book and toy picks by age, words only -->
   <script src="./help.js"></script> <!-- Help topics, steps and their sources, words only -->
+  <script src="./safe.js"></script> <!-- "Is this safe?": what to look for, and the recall check -->
   <script src="./shell.js"></script> <!-- the five tabs: Home, Talk, Help, Play, More -->
   <script src="./sample-children.js"></script> <!-- three made-up children to look around as; must load before anything reads localStorage -->
   <script>
@@ -978,6 +979,9 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div id="area" class="section"><div id="area-content"></div></div>
     <div id="guide" class="section"><div id="guide-content"></div></div>
     <div id="cover" class="section"><div id="cover-content"></div></div>
+    <div id="safe" class="section"><div id="safe-content"></div></div>
+    <div id="safeguide" class="section"><div id="safeguide-content"></div></div>
+    <div id="recall" class="section"><div id="recall-content"></div></div>
     <div id="more" class="section"><div class="seg-slot" data-seg="more"></div><div id="more-content"></div></div>
 
     <!-- SETTINGS -->
@@ -2124,7 +2128,7 @@ function setAgeBand(band, silent) {
 // The name at the top of each page. The five tabs themselves are in shell.js.
 const PAGE_NAMES = {
   today:'Today', thisweek:'This week', dad:'How you are doing', milestones:'Milestones', growth:'Growth', doctor:'Doctor visits', meds:'Medicine', sick:'Sick day',
-  vaccines:'Shots', potty:'Potty', packing:'Packing', timeline:say('His story'), journal:'Memories', mood:say('His mood'), emergency:'Emergency', meals:'Food', bedtime:'Bedtime', calendar:'Calendar', chat:'Ask'
+  vaccines:'Shots', potty:'Potty', packing:'Packing', timeline:say('His story'), journal:'Memories', mood:say('His mood'), emergency:'Emergency', meals:'Food', bedtime:'Bedtime', calendar:'Calendar', chat:'Ask', safe:'Is this safe?'
 };
 function tabLabel(id) { return PAGE_NAMES[id] || ''; }
 
@@ -2825,6 +2829,7 @@ function showTab(tab, opts) {
   const arg = (opts && opts.arg) || '';
   if (tab === 'guide') guideId = arg || guideId;
   if (tab === 'area') areaName = arg || areaName;
+  if (tab === 'safeguide') safeKind = arg || safeKind;
   noteTrail(tab, arg, isBack);
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   const sec = document.getElementById(tab);
@@ -2855,6 +2860,9 @@ function showTab(tab, opts) {
   if (tab === 'area') renderArea();
   if (tab === 'guide') renderGuide();
   if (tab === 'cover') renderCover();
+  if (tab === 'safe') renderSafe();
+  if (tab === 'safeguide') { safeAll = false; renderSafeGuide(); }
+  if (tab === 'recall') renderRecall();
   if (tab === 'more') renderMore();
   if (tab === 'settings') {
     document.getElementById('settings-name').value = getDadName() === 'Dad' ? '' : getDadName();
@@ -6073,7 +6081,7 @@ function renderShelf(kind) {
     ${rows.length > 4 ? `<button type="button" class="link" onclick="shelfMore.${kind}=!shelfMore.${kind};renderShelf('${kind}')">${shelfMore[kind] ? 'Show fewer' : book ? 'Show more books' : 'Show more toys'}</button>` : ''}
     ${needs ? `<p class="src-line">Some are picked from the conditions you saved. Ideas, not medical advice: ${say('his therapist knows him best.')}</p>` : ''}
     <p class="src-line">${book ? `Ages are a guide. Reading tips: <a href="${c.src[1][shelfAge()] || c.src[2]}" target="_blank" rel="noopener">${c.src[0]}</a>` : 'Ages are a guide. Kinds of toys by age: <a href="https://www.naeyc.org/toys" target="_blank" rel="noopener">NAEYC: Good toys by age and stage</a>'}</p>
-    ${book ? '' : toySafetyHtml()}`;
+    ${book ? '' : toySafetyHtml() + `<button type="button" class="soft-btn wide" onclick="showTab('safe')">Is this toy safe?</button>`}`;
 }
 
 // ── MEALS ─────────────────────────────────────
