@@ -32,6 +32,7 @@ const ICONS = {
   potty: 'M6 4v8M5 12h14a7 7 0 0 1-5 6.5V21H9v-2.5A7 7 0 0 1 5 12',
   phone: 'M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2',
   go: 'M9 5l7 7-7 7', back: 'M15 5l-7 7 7 7', tick: 'M5 12l5 5 9-10', send: 'M5 12h14M13 6l6 6-6 6',
+  alert: 'M12 4L2.500 20.500h19zM12 10v5M12 17.800v.01', no: 'M6 6l12 12M18 6L6 18',
   camera: 'M4 8h4l2-2h4l2 2h4v11H4zM12 10a3.2 3.2 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400'
 };
 const svg = (name, size = 24) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -178,7 +179,7 @@ function goBack() {
 const TAB_OF = { home: 'home', today: 'home', thisweek: 'home', talk: 'talk', help: 'help', guide: 'help', area: 'help', chat: 'help', play: 'play', books: 'play', toys: 'play', cover: 'play' };
 // A page opened from Home keeps Home lit; the same page opened from More lights More.
 function markTab(tab) {
-  const on = TAB_OF[tab] || (MAIN_TABS.includes(tab) ? 'more' : TAB_OF[trail[0].tab] || 'more');
+  const on = (tab === 'cover' && coverNow && coverNow.kind === 'safe' ? TAB_OF[trail[0].tab] || 'more' : TAB_OF[tab]) || (MAIN_TABS.includes(tab) ? 'more' : TAB_OF[trail[0].tab] || 'more');
   document.querySelectorAll('#cmd-bar .tab-btn').forEach(b => { const is = b.dataset.tab === on; b.classList.toggle('on', is); if (is) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 function openGuide(id) { guideId = id; if (/^ps\d$/.test(id)) store('potty-step', id[2]); showTab('guide', { arg: id }); }
@@ -592,7 +593,7 @@ function renderMore() {
   if (!el) return;
   el.innerHTML = moreGroups().map(([label, items]) => { const open = moreOpen === label;
     return `<div class="fold"><button type="button" class="fold-top" aria-expanded="${open}" onclick="moreOpen='${open ? '' : label}';renderMore()"><span><strong>${label}</strong>${open ? '' : `<small>${items.map(i => i[0]).join(', ')}</small>`}</span>${svg('go', 20)}</button>${open ? `<div class="rows">${items.map(([t, go]) => `<button type="button" class="row" onclick="${go}"><span class="row-a">${t}</span>${svg('go', 20)}</button>`).join('')}</div>` : ''}</div>`; }).join('') +
-    `<button type="button" class="sos-row" onclick="showTab('emergency')">${svg('phone', 22)} Emergency</button>`;
+    `<div class="fold"><button type="button" class="fold-top" onclick="showTab('safe')"><span><strong>Is this safe?</strong><small>Recalls, car seats, sleep and toys</small></span>${svg('go', 20)}</button></div><button type="button" class="sos-row" onclick="showTab('emergency')">${svg('phone', 22)} Emergency</button>`;
 }
 function drawSegs() {
   const t = activeTab;
@@ -672,20 +673,24 @@ function coverWords(lines) {
 function renderCover() {
   const el = document.getElementById('cover-content'), c = coverNow;
   if (!c) { el.innerHTML = ''; return; }
-  const book = c.kind === 'books', t = { reading: ['Reading it', 'This stays on your phone.'], done: c.title ? ['Is this right?', 'Fix anything it read wrong, then add it.'] : ["I couldn't read it", 'Type the name and it will keep the picture.'], typed: ["I couldn't read it", 'Type the name and it will keep the picture.'], bad: ["That picture didn't open", 'Go back and try another one.'] }[c.state];
+  const book = c.kind === 'books', check = c.kind === 'safe', t = { reading: ['Reading it', 'This stays on your phone.'], done: c.title ? ['Is this right?', `Fix anything it read wrong, then ${check ? 'check' : 'add'} it.`] : ["I couldn't read it", 'Type the name and it will keep the picture.'], typed: ["I couldn't read it", 'Type the name and it will keep the picture.'], bad: ["That picture didn't open", 'Go back and try another one.'] }[c.state];
   el.innerHTML = `<h2 class="big-h">${t[0]}</h2><p class="quiet" role="status">${t[1]}</p>${c.pic ? `<img class="cover-pic" src="${photoSrc(c.pic)}" alt="Your picture" />` : ''}` + (c.state === 'done' || c.state === 'typed' ? `
-    <label class="form-label" for="cover-title">Name</label><input class="form-input" id="cover-title" maxlength="140" value="${escHtml(c.title)}" />
+    <label class="form-label" for="cover-title">Name</label><input class="form-input" id="cover-title" maxlength="${check ? 120 : 140}" value="${escHtml(c.title)}" />
     ${book ? `<label class="form-label" for="cover-by">Author</label><input class="form-input" id="cover-by" maxlength="100" value="${escHtml(c.by)}" />` : ''}
-    <p class="field-err" id="cover-err" role="alert"></p><button type="button" class="dark-btn wide" onclick="saveCover()">Yes, add it</button>` : '') + `<button type="button" class="soft-btn wide" onclick="const k=coverNow.kind;coverNow=null;showTab(k)">Cancel</button>`;
+    <p class="field-err" id="cover-err" role="alert"></p><button type="button" class="dark-btn wide" onclick="saveCover()">${check ? 'Check for recalls' : book ? 'Yes, add it' : 'Add it and check for recalls'}</button>${book ? '' : '<p class="quiet">The picture stays on your phone. Only the name is sent to check.</p>'}` : '') + `<button type="button" class="soft-btn wide" onclick="const k=coverNow.kind;coverNow=null;showTab(k)">Cancel</button>`;
 }
 function saveCover() {
   const c = coverNow, title = document.getElementById('cover-title').value.trim(), by = document.getElementById('cover-by')?.value || '', err = document.getElementById('cover-err');
   if (!title) { err.textContent = 'Add the name.'; return; }
+  if (c.kind === 'safe') { coverNow = null; trail.pop(); return checkRecall(title); }
   const had = shelfHas(c.kind, title);
   if (!had && !addToShelf(c.kind, title, by)) return;
   const k = title.slice(0, 140).toLowerCase();
   setShelf(c.kind, getShelf(c.kind).map(x => String(x.title).toLowerCase() === k ? { ...x, pic: c.pic } : x));
-  const kind = c.kind; coverNow = null; showTab(kind);
+  const kind = c.kind; coverNow = null;
+  // One picture does both jobs: the toy is on his list, and its name is looked up.
+  if (kind === 'toys') { trail = [{ tab: 'toys', arg: '' }]; return checkRecall(title, had ? 'It was already on your toy list.' : 'Added to your toys.'); }
+  showTab(kind);
   showUndo(had ? 'Picture added. It was already on your list.' : 'Added.', null);
 }
 if (typeof module !== 'undefined') module.exports = { understandDay, spokenWhen, coverWords, spanWords };
