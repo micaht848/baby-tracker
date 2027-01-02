@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import unittest
 from playwright.sync_api import sync_playwright
@@ -155,21 +156,26 @@ class Item12MedIntervalTests(unittest.TestCase):
 
     def test_3_old_and_new_backups_interoperate_and_zero_scroll_at_390x664(self) -> None:
         page, errors = self._new_page()
+
+        def ago(hours: int) -> dict[str, str]:  # the app shows only the last 24 hours, so a fixed date would stop working
+            at = datetime.datetime.now() - datetime.timedelta(hours=hours)
+            return {"date": at.strftime("%Y-%m-%d"), "time": at.strftime("%H:%M")}
+
         try:
             # (g) Old backup with no intervalHrs restores cleanly and shows "Check the label for timing."
-            old_med = [{"id": 1, "date": "2026-12-31", "time": "13:00", "name": "Tylenol", "dose": "5 mL", "reason": "", "notes": "", "parent": "dad"}]
+            old_med = [{"id": 1, **ago(1), "name": "Tylenol", "dose": "5 mL", "reason": "", "notes": "", "parent": "dad"}]
             seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": json.dumps(old_med), "sick-days": "[]"})
             self.assertIn("Check the label for timing.", page.evaluate("() => doseTiming(allDoses(), Date.now() - 864e5)[0].text"))
 
             # (h) Backup made by this build (with intervalHrs) restores cleanly and is forward/backward safe
-            new_med = [{"id": 1, "date": "2026-12-31", "time": "13:00", "name": "Tylenol", "dose": "5 mL", "reason": "", "notes": "", "parent": "dad", "intervalHrs": 6}]
+            new_med = [{"id": 1, **ago(1), "name": "Tylenol", "dose": "5 mL", "reason": "", "notes": "", "parent": "dad", "intervalHrs": 6}]
             seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": json.dumps(new_med), "sick-days": "[]"})
             self.assertIn("based on the 6 hours you set", page.evaluate("() => doseTiming(allDoses(), Date.now() - 864e5)[0].text"))
 
             # Zero scroll added at 390x664 with 0, 1, and 3 medicines
             for count in (0, 1, 3):
                 meds_list = [
-                    {"id": i + 1, "date": "2026-12-31", "time": f"1{i}:00", "name": ["Tylenol", "Motrin", "Benadryl"][i], "dose": "5 mL", "reason": "", "notes": "", "parent": "dad"}
+                    {"id": i + 1, **ago(i + 1), "name": ["Tylenol", "Motrin", "Benadryl"][i], "dose": "5 mL", "reason": "", "notes": "", "parent": "dad"}
                     for i in range(count)
                 ]
                 seed_storage(page, self.server.url, {**full_synthetic_dataset(), "setup-done": "1", "meds": json.dumps(meds_list), "sick-days": "[]"})
