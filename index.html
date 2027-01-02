@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Dad Tracker" />
   <meta name="theme-color" content="#faf7f0" />
   <title>Dad Tracker</title>
+  <script src="./sample-children.js"></script> <!-- three made-up children to look around as; must load before anything reads localStorage -->
   <script>
 // Light by day, dark from 7 PM to 7 AM, unless this phone is set to one or the other.
 function lookFor(choice, hour) { return choice === 'day' || choice === 'night' ? choice : hour >= 19 || hour < 7 ? 'night' : 'day'; }
