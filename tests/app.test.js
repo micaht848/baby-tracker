@@ -55,6 +55,8 @@ test('wording follows the child', () => {
     ["He's better", "She's better", "They're better"],
     ["Foods he's tried", "Foods she's tried", "Foods they've tried"],
     ['How much sleep does he need?', 'How much sleep does she need?', 'How much sleep do they need?'],
+    ['How old is he?', 'How old is she?', 'How old are they?'],
+    ['Is he sleeping safely?', 'Is she sleeping safely?', 'Are they sleeping safely?'],
     ["He doesn't need every sign.", "She doesn't need every sign.", "They don't need every sign."],
     ['New food he hasn\'t tried', 'New food she hasn\'t tried', 'New food they haven\'t tried'],
     ["Track {name}'s mood", "Track Sam's mood", "Track Sam's mood"],

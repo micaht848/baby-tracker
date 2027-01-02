@@ -1457,31 +1457,27 @@ applyLook(); // before the page draws, so it never flashes white at night
   </div>
   <div class="welcome" id="child-setup" role="region" aria-label="First-run setup" hidden>
     <div class="welcome-inner">
-      <h1 class="welcome-title">About your child</h1>
-      <p class="welcome-text">Just a name and a birthday. Saved on this phone. You can change it in Settings.</p>
-      <label class="form-label" for="child-name-input">Child's name</label>
-      <input class="form-input" id="child-name-input" maxlength="30" autocomplete="off" placeholder="First name or nickname" />
-      <label class="form-label" for="child-birth-input" style="margin-top:14px">Birthday</label>
-      <input class="form-input" type="date" id="child-birth-input" />
-      <p class="set-note">A baby's tips, shots and checkups go by the birthday.</p>
-      <label class="form-label" for="child-age-input" style="margin-top:14px">Or just the age, from 2 to 5</label>
-      <select class="form-input" id="child-age-input">
-        <option value="">Choose age</option>
-        <option value="2">2 years old</option>
-        <option value="3">3 years old</option>
-        <option value="4">4 years old</option>
-        <option value="5">5 years old</option>
-      </select>
-      <label class="form-label" for="child-pronoun-input" style="margin-top:14px">What should the app say?</label>
-      <select class="form-input" id="child-pronoun-input"><option value="he">he / him</option><option value="she">she / her</option><option value="they" selected>they / them</option></select>
-      <label class="form-label" for="child-doctor-input" style="margin-top:14px">Doctor's phone number (optional)</label>
-      <input class="form-input" type="tel" id="child-doctor-input" maxlength="40" autocomplete="off" placeholder="So you can call in one tap" />
-      <p class="set-note" id="child-error" role="alert"></p>
-      <button type="button" class="save-btn welcome-go" id="setup-start-btn" onclick="saveChild('child')">Start</button>
-      <button type="button" class="welcome-skip setup-sos" onclick="showTab('emergency')">Emergency numbers</button>
-      <button type="button" class="welcome-skip" id="setup-skip-btn" onclick="skipChildSetup()">Skip for now</button>
-      <label class="welcome-skip" style="text-align:center;cursor:pointer;font-size:14px;font-weight:500;margin-top:0">Restore from a backup instead<input type="file" accept="application/json,.json" style="display:none" onchange="pickBackup(this)" /></label>
-      <div id="setup-restore"></div>
+      <div id="setup-main">
+        <h1 class="welcome-title" tabindex="-1">About your child</h1>
+        <label class="form-label" for="child-name-input">Name</label>
+        <input class="form-input" id="child-name-input" maxlength="30" autocomplete="off" placeholder="First name or nickname" />
+        <label class="form-label" for="child-birth-input">Birthday</label>
+        <input class="form-input" type="date" id="child-birth-input" />
+        <p class="set-note" id="child-error" role="alert"></p>
+        <button type="button" class="save-btn welcome-go" id="setup-start-btn" onclick="saveChild('child')">Start</button>
+        <p class="quiet">Saved only on this phone.</p>
+      </div>
+      <div id="setup-other" hidden>
+        <h1 class="welcome-title" tabindex="-1">Set up another way</h1>
+        <label class="row" id="setup-backup-row"><span class="row-a">I have a backup<small>Bring back saved records.</small></span><input type="file" id="setup-restore-file" accept="application/json,.json" onchange="pickBackup(this)" /></label>
+        <div id="setup-restore" role="status"></div>
+        <button type="button" class="row" id="setup-skip-btn" onclick="skipChildSetup()"><span class="row-a">Skip for now<small>Add the name and birthday later in Settings.</small></span></button>
+        <button type="button" class="soft-btn wide" id="setup-back-btn" onclick="showSetupOther(false)">Back</button>
+      </div>
+      <div class="setup-foot">
+        <button type="button" class="welcome-skip" id="setup-other-btn" onclick="showSetupOther(true)">Set up another way</button>
+        <button type="button" class="welcome-skip setup-sos" onclick="showTab('emergency')">Emergency</button>
+      </div>
     </div>
   </div>
   <div class="sheet-wrap" id="log-sheet-wrap" hidden onclick="if(event.target===this)closeSheet()">
@@ -1610,7 +1606,7 @@ function personal(text) {
         const verb = THEY_VERBS[v] || (plain || !/[^s]s$/.test(v) ? v : v.slice(0, -1));
         return like(h, 'they') + (adv || '') + ' ' + verb;
       })
-      .replace(/\b(when|if|what|where|how|Did|did|does|Does|is|Is|was|Was|has|Has)\b(?= they\b)/g, w => ({ does:'do', Does:'Do', is:'are', Is:'Are', was:'were', Was:'Were', has:'have', Has:'Have' })[w] || w)
+      .replace(/\b(when|if|what|where|how|Did|did|does|Does|is|Is|was|Was|has|Has)\b(?= (?:they|he)\b)/g, w => ({ does:'do', Does:'Do', is:'are', Is:'Are', was:'were', Was:'Were', has:'have', Has:'Have' })[w] || w)
       .replace(/\bdoesn't (?=they\b)/g, "don't ").replace(/\bisn't (?=they\b)/g, "aren't ");
   }
   return s.replace(/\b(he|him|his|himself|boy|son)\b/gi, w => like(w, map[w.toLowerCase()]));
@@ -2222,7 +2218,7 @@ function saveMedFromUi() {
   }
 }
 let setupPausedForSos = false;
-let setupDraft = { name: '', age: '', birth: '', doctor: '' };
+let setupDraft = { name: '', birth: '' };
 const USER_DATA_KEYS = [
   'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance', 'conditions',
   'meds', 'med-labels', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
@@ -2810,9 +2806,7 @@ function showTab(tab, opts) {
   const setupEl0 = document.getElementById('child-setup');
   if (tab === 'emergency' && setupEl0 && !setupEl0.hidden) {
     setupDraft.name = document.getElementById('child-name-input')?.value || '';
-    setupDraft.age = document.getElementById('child-age-input')?.value || '';
     setupDraft.birth = document.getElementById('child-birth-input')?.value || '';
-    setupDraft.doctor = document.getElementById('child-doctor-input')?.value || '';
     setupPausedForSos = true;
     setupEl0.hidden = true;
   }
@@ -6730,29 +6724,17 @@ function birthProblem(v) {
   if (Number(v.slice(0, 4)) < new Date().getFullYear() - 18) return 'Check the year.';
   return '';
 }
-function birthForAge(age) {
-  const n = new Date(), y = n.getFullYear() - age, m = n.getMonth();
-  const maxDay = new Date(y, m + 1, 0).getDate();
-  const d = Math.min(n.getDate(), maxDay);
-  return ymd(new Date(y, m, d));
-}
 // Saves the setup screen ('child') or the Settings card ('settings'), then restarts the app
 // so every page uses the new details.
 function saveChild(form) {
   if (form === 'child') {
     const name = cleanName(document.getElementById('child-name-input').value);
-    const age = Number(document.getElementById('child-age-input').value);
-    const exact = document.getElementById('child-birth-input').value;
-    const doctor = document.getElementById('child-doctor-input').value.trim();
-    const problem = !name ? 'Add a name or nickname.' : (exact ? birthProblem(exact) : ([2, 3, 4, 5].includes(age) ? '' : 'Add a birthday, or choose an age.')) || (doctor && telFor(doctor).replace(/\D/g, '').length < 7 ? "Check the doctor's number, or leave it blank." : '');
+    const birth = document.getElementById('child-birth-input').value;
+    const problem = !name ? 'Add a name or nickname.' : birthProblem(birth);
     document.getElementById('child-error').textContent = problem;
     if (problem) return;
-    if (doctor && !doctorContact()) saveDoctor(doctor);
     setChild('child-name', name);
-    setChild('child-birth', exact || birthForAge(age));
-    if (exact) { localStorage.removeItem('child-birth-approx'); sessionStorage.removeItem('child-birth-approx'); }
-    else setChild('child-birth-approx', '1');
-    setChild('child-pronoun', document.getElementById('child-pronoun-input').value || 'they');
+    setChild('child-birth', birth);
     store('setup-done', '1');
     location.reload();
     return;
@@ -6775,17 +6757,21 @@ function saveChild(form) {
   store('setup-done', '1');
   location.reload();
 }
+// The less common ways in (a backup, a sample child, skipping) sit behind one link.
+function showSetupOther(on) {
+  document.getElementById('setup-main').hidden = on;
+  document.getElementById('setup-other').hidden = !on;
+  document.getElementById('setup-other-btn').hidden = on;
+  document.querySelector(on ? '#setup-other h1' : '#setup-main h1').focus();
+}
 function skipChildSetup() {
   store('setup-done', '1');
   location.reload();
 }
 function showChildSetup() {
   const nameEl = document.getElementById('child-name-input');
-  const ageEl = document.getElementById('child-age-input');
   if (nameEl) nameEl.value = setupDraft.name || getChild('child-name');
-  if (ageEl) ageEl.value = setupDraft.age || '';
   document.getElementById('child-birth-input').value = setupDraft.birth || '';
-  document.getElementById('child-doctor-input').value = setupDraft.doctor || '';
   document.getElementById('child-setup').hidden = false;
   updateCmdBar();
 }

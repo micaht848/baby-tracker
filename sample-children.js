@@ -426,7 +426,7 @@
       b.setAttribute('aria-label', 'Switch child');
       document.getElementById('sub-line').append(el('i', { className: 'ti ti-chevron-down', ariaHidden: 'true' }));
       document.querySelector('.head-main').append(b);
-      document.getElementById('setup-skip-btn').after(el('button', { type: 'button', className: 'welcome-skip', id: 'setup-sample-btn', textContent: 'Look around with a sample child', onclick: () => go('noah') }));
+      document.getElementById('setup-skip-btn').before(el('button', { type: 'button', className: 'row', id: 'setup-sample-btn', onclick: () => go('noah') }, '<span class="row-a">Look around first<small>Try it with a sample child.</small></span>'));
       return;
     }
     document.documentElement.dataset.sample = active;

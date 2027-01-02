@@ -294,7 +294,9 @@ function readyAsk() {
   return null;
 }
 function answerReady(k, a) { const s = getJSON('ready', {}); s[k] = { a, at: new Date().toISOString() }; setJSON('ready', s); }
+function answerPronoun(p) { setChild('child-pronoun', p); location.reload(); } // every page words itself once, as it opens
 function homeTip() {
+  if (getChild('child-name') && !getChild('child-pronoun')) return `<div class="tip"><span>Say he, she or they for ${escHtml(getChild('child-name'))}?</span>${[['he', 'He'], ['she', 'She'], ['they', 'They']].map(([k, t]) => `<button type="button" class="chip-btn sel" onclick="answerPronoun('${k}')">${t}</button>`).join('')}</div>`;
   const r = readyAsk();
   if (r) return `<div class="tip"><span>${r.text}</span><button type="button" class="chip-btn" onclick="answerReady('${r.k}','later');renderHome()">Not yet</button><button type="button" class="chip-btn sel" onclick="answerReady('${r.k}','yes');${r.yes}">${r.label || 'Yes'}</button></div>`;
   const n = NUDGES[homeActionIndex()];

@@ -236,6 +236,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         try:
             # Go through first-run Skip button on the app's own setup screen
             seed_week(page, self.server.url, {})
+            page.locator("#setup-other-btn").click()
             page.locator("#setup-skip-btn").click()
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
