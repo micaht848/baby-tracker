@@ -105,7 +105,7 @@
     b.event(-4, 'Weight check', '09:30', 'Dr. Reyes'); b.event(-12, 'Lactation visit', '13:00'); b.event(-40, 'Preemie follow-up clinic', '10:00');
     b.contact('Dr. Reyes, pediatrician', '555-0101', 'After-hours nurse line, same number'); b.contact('Preemie follow-up clinic', '555-0102', ''); b.contact('Corner Pharmacy', '555-0103', 'Reflux prescription');
     b.k.memories.forEach(m => { m.age = '0y5m'; });
-    return b.done({ ...shared(), 'child-name': 'Noah', 'child-birth': '2026-07-28', 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-1',
+    return b.done({ ...shared(), 'child-name': 'Noah', 'child-birth': '2026-07-28', 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-1', conditions: 'reflux, born 8 weeks early',
       'bed-steps': steps, 'visit-questions': 'Born 8 weeks early (due Sep 22). Which age do we use for milestones and for starting solids?\nIs the spit-up still normal?' });
   }
 
@@ -145,7 +145,7 @@
     [['Pasta', 12, 11, 1], ['Bananas', 10, 9, 2], ['Yogurt', 11, 10, 1], ['Crackers', 6, 6, 3], ['Peas', 5, 1, 6], ['Chicken', 7, 0, 1], ['Beef', 4, 0, 9], ['Strawberries', 4, 3, 5], ['Rice', 5, 2, 4], ['Broccoli', 3, 0, 12]].forEach(f => b.food(...f));
     const ageMonths = d => { const y = d.getFullYear() - 2024, m = d.getMonth() - 5; const t = y * 12 + m; return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageMonths(new Date(m.date)); });
-    return b.done({ ...shared(), 'child-name': 'Maya', 'child-birth': '2024-06-20', 'child-pronoun': 'she', insurance: 'Made-up Health Plan, member 000-TEST-2',
+    return b.done({ ...shared(), 'child-name': 'Maya', 'child-birth': '2024-06-20', 'child-pronoun': 'she', insurance: 'Made-up Health Plan, member 000-TEST-2', conditions: 'eczema, speech delay',
       'bed-steps': steps, 'potty-stage': 'starting', 'potty-ready': { 0: false, 1: true, 2: true, 3: true, 4: true },
       vaccines: { hepa2: '2026-01-15', [flu()]: ymd(at(75, '12:00')) },
       'meal-prefs': { favorites: 'spaghetti, tacos, rice bowls', likes: 'pasta, bananas, yogurt', dislikes: 'chicken, beef, broccoli', allergies: 'peanut, egg', notes: '30-minute dinners', people: '3' },
@@ -186,10 +186,10 @@
     [['Plain pasta', 14, 14, 1], ['Waffles', 12, 12, 2], ['Apple slices', 9, 8, 3], ['Chicken nuggets', 11, 11, 1], ['White rice', 8, 7, 4], ['Cheddar crackers', 10, 10, 1], ['Vanilla yogurt', 9, 9, 2], ['Cucumber', 5, 4, 6], ['Soup', 2, 0, 16]].forEach(f => b.food(...f));
     const birth = new Date(2020, 9, 3), ageAt = d => { const t = (d.getFullYear() - 2020) * 12 + d.getMonth() - 9 - (d.getDate() < 3 ? 1 : 0); return Math.floor(t / 12) + 'y' + (t % 12 ? t % 12 + 'm' : ''); };
     b.k.memories.forEach(m => { m.age = ageAt(new Date(m.date)); });
-    return b.done({ ...shared(), 'child-name': 'Eli', 'child-birth': ymd(birth), 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-3',
+    return b.done({ ...shared(), 'child-name': 'Eli', 'child-birth': ymd(birth), 'child-pronoun': 'he', insurance: 'Made-up Health Plan, member 000-TEST-3', conditions: 'asthma, autism',
       'bed-steps': steps, 'potty-stage': 'day',
       vaccines: { hepa2: '2022-10-10', dtap5: '2025-10-06', ipv4: '2025-10-06', mmr2: '2025-10-06', var2: '2025-10-06', [flu()]: ymd(at(80, '12:00')) },
-      'meal-prefs': { favorites: 'pasta, nuggets, breakfast for dinner', likes: 'plain pasta, waffles, chicken nuggets, apple slices', dislikes: 'soup, sauces, foods touching', allergies: '', notes: 'Nothing touching on the plate', people: '2' },
+      'meal-prefs': { favorites: 'pasta, nuggets, breakfast for dinner', likes: 'plain pasta, waffles, chicken nuggets, apple slices', dislikes: 'soup, sauces, foods touching', allergies: 'amoxicillin', notes: 'Nothing touching on the plate', people: '2' },
       'ms-data-all': { 5: answers([2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14], [0, 5], [1, 10], { 5: 'Talks at length about trains. Back and forth is hard.' }) },
       'visit-questions': 'Is he using the rescue inhaler too often?\nCan both homes share one log?' });
   }

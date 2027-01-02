@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 from tests.records.helpers import APP_DIR, LocalAppServer, full_synthetic_dataset, seed_storage
 
-ITEM17_OTHER_QA_SHA256 = "e64ed78841dd27d62af8707c4e24c54058a6fe8a90d21ae679b2964b001d1165"
+ITEM17_OTHER_QA_SHA256 = "dd8cf63e31b950e1d9337b19e89929b27383b94800132198daeccfb949a259e8"
 
 
 class Item18TantrumQATests(unittest.TestCase):

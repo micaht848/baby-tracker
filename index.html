@@ -933,6 +933,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     .med-label .big-answer { margin:2px 0; }
     .med-warn.stop { border-color:var(--red); background:var(--red-dim); } .med-warn.stop strong { color:var(--red); }
     [data-look="night"] .med-warn.stop { border-color:#f87171; } [data-look="night"] .med-warn.stop strong { color:#f87171; }
+    .meal-allergy, .meal-allergy strong { color:var(--red); } [data-look="night"] .meal-allergy, [data-look="night"] .meal-allergy strong { color:#f87171; }
     .med-yn { display:flex; gap:8px; margin-top:8px; } .med-yn .side-btn { flex:1; min-height:44px; }
     .med-more { margin-top:8px; border-top:1px solid var(--border); } .med-more summary { min-height:44px; padding-top:12px; font-weight:600; color:var(--text); cursor:pointer; }
     .med-more p { margin-bottom:8px; } .med-src { font-size:14px; } .med-src a { color:var(--link); display:inline-block; padding:10px 0; }
@@ -1063,7 +1064,7 @@ applyLook(); // before the page draws, so it never flashes white at night
         <div class="set-acc-body" id="set-body-privacy" hidden>
           <div class="card">
             <p class="set-note" style="margin:0 0 10px"><strong>On your phone.</strong> Your records, photos and notes stay in this phone's browser. There are no accounts, no ads and no tracking, and we can't see your records. Anyone who can open this phone can see them.</p>
-            <p class="set-note" style="margin:0 0 10px"><strong>What leaves it.</strong> When you use an AI feature, the app sends what that feature needs through its web host, Netlify, to Claude, made by Anthropic. That is your question, your child's first name and age, foods and allergies for meals, and flyer photos. Your child's birthday, journal, dad's notes, contacts and insurance are not sent. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener">deletes it within 30 days</a> in most cases and <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">doesn't train on it by default</a>. Fonts and icons are saved inside the app, so nothing loads from other websites unless you use an AI feature.</p>
+            <p class="set-note" style="margin:0 0 10px"><strong>What leaves it.</strong> When you use an AI feature, the app sends what that feature needs through its web host, Netlify, to Claude, made by Anthropic. That is your question, your child's first name and age, foods and allergies for meals, and flyer photos. If you let Ask use the logs, it also gets allergies, conditions and recent logs. Your child's birthday, journal, dad's notes, contacts and insurance are not sent. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener">deletes it within 30 days</a> in most cases and <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">doesn't train on it by default</a>. Fonts and icons are saved inside the app, so nothing loads from other websites unless you use an AI feature.</p>
             <p class="set-note" style="margin:0 0 10px"><strong>For parents.</strong> This app is for adults, not for children to use.</p>
             <label class="form-label" for="ai-share">AI features</label>
             <select class="form-input" id="ai-share" onchange="store('ai-share', this.value)">
@@ -1372,6 +1373,18 @@ applyLook(); // before the page draws, so it never flashes white at night
       <p class="section-title" style="margin-bottom:12px">SOS</p>
       <a class="call-big" href="tel:911"><i class="ti ti-phone"></i><span>Call 911</span></a>
       <a class="call-big outline" href="tel:18002221222"><i class="ti ti-phone"></i><span>Call Poison Control<small>1-800-222-1222, free, day or night</small></span></a>
+      <p class="h-lbl">Allergies and conditions</p>
+      <div class="card list-card">
+        <button class="line" id="health-row" onclick="editHealth(true)"><span class="line-main" id="health-text"></span><i class="ti ti-pencil"></i></button>
+        <div id="health-edit" style="padding:12px 0" hidden>
+          <label class="form-label" for="health-allergies" style="display:block;margin-bottom:6px">Allergies (food and medicine)</label>
+          <input class="form-input" type="text" id="health-allergies" placeholder="e.g. peanut, amoxicillin" style="margin-bottom:8px" />
+          <label class="form-label" for="health-conditions" style="display:block;margin-bottom:6px">Conditions</label>
+          <input class="form-input" type="text" id="health-conditions" placeholder="e.g. asthma" style="margin-bottom:8px" />
+          <p class="set-note" style="margin:0 0 10px">Separate each one with a comma. Handoff includes these, and so does Ask if you let it use the logs.</p>
+          <button class="add-btn green" onclick="saveHealth()">Save</button>
+        </div>
+      </div>
       <p class="h-lbl">Your contacts</p>
       <div class="card list-card">
         <div id="contact-list"></div>
@@ -1454,7 +1467,7 @@ applyLook(); // before the page draws, so it never flashes white at night
     <div class="welcome-inner">
       <h1 class="welcome-title">Before you use the AI</h1>
       <p class="welcome-text">AI answers come from Claude, made by a company called Anthropic. To answer, the app sends your question with {name}'s first name and age. Meal plans send the foods and allergies you entered. Flyer photos are sent too.</p>
-      <p class="welcome-text">Ask can also send recent logs: moods, sleep, sick days, medicine names, milestones, growth, potty and doctor visits. That makes answers fit better, but it's up to you.</p>
+      <p class="welcome-text">Ask can also send allergies, conditions and recent logs: moods, sleep, sick days, medicine names, milestones, growth, potty and doctor visits. That makes answers fit better, but it's up to you.</p>
       <button class="save-btn welcome-go" onclick="answerAiAsk('logs')">OK, include the logs</button>
       <button class="save-btn welcome-go" style="margin-top:10px;background:var(--bg4);color:var(--text)" onclick="answerAiAsk('basic')">OK, but leave the logs out</button>
       <button class="welcome-skip" onclick="answerAiAsk('')">Not now</button>
@@ -1844,7 +1857,7 @@ const QA = [
   { src:['AAP: Social development in preschoolers','https://www.healthychildren.org/English/ages-stages/preschool/Pages/Social-Development-in-Preschoolers.aspx'], tags:['friend','social','play','sharing','kids','playdate'], band:'any', a:`<strong>Social development:</strong> Parallel play is normal through 2–3. Cooperative play develops from 3–4. Sharing is a skill that takes years. Coach conflicts rather than solving them.` },
   { src:['AAP: How to give a time-out','https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Time-Outs-101.aspx'], tags:['discipline','timeout','consequence','rules','boundaries','listen'], band:'any', a:`<strong>Discipline:</strong> Connection before correction. Time-outs: 1 minute per year of age, followed by reconnection. Consistency matters more than severity.` },
   { src:['AAP: Help your child manage fears and anxiety','https://www.healthychildren.org/English/family-life/family-dynamics/Pages/help-your-child-manage-fears-and-anxieties.aspx'], tags:['anxiety','worry','scared','fear','nervous','separation','dark','monster'], band:'any', a:`<strong>Anxiety &amp; fears:</strong> Very common 2–5. Validate: "That does seem scary." Then offer safety: "I'm right here." Gradual exposure works better than forcing confrontation.` },
-  { src:['AAP: Fever, when to call the pediatrician','https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx'], tags:['doctor','sick','fever','cold','medicine','health','cough'], band:'any', a:say`<strong>When to call the doctor:</strong> Fever over 104°F, fever lasting 3+ days, difficulty breathing, severe/unusual behavior, or any gut feeling something is seriously wrong.` },
+  { src:['AAP: Fever, when to call the pediatrician','https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx'], tags:['doctor','sick','fever','cold','medicine','health','cough'], band:'any', a:say`<strong>When to call the doctor:</strong> Fever over 104°F, fever lasting more than 3 days (24 hours under age 2), any temperature of 100.4°F or higher under 3 months, difficulty breathing, severe/unusual behavior, or any gut feeling something is seriously wrong.` },
   { src:['CDC: Milestone checklists','https://www.cdc.gov/act-early/milestones/index.html'], tags:['milestone','development','behind','delay','normal','developing'], band:'any', a:say`<strong>Milestones:</strong> Check the <strong>Milestones tab</strong> for his current checkpoints. Milestones are ranges, not deadlines. Concerned about a specific area? Bring it up at his next well visit.` },
   { src:['AAP: Emotional development in preschoolers','https://www.healthychildren.org/English/ages-stages/preschool/Pages/Emotional-Development-in-Preschoolers.aspx'], tags:['school','kindergarten','preschool','learn','ready','readiness'], band:'any', a:`<strong>School readiness:</strong> Most important skills are emotional regulation, following multi-step instructions, and basic self-care. Academic skills matter less than social-emotional readiness. Play is still the best way to build all of these.` },
   { src:['CDC: Special Playtime','https://www.cdc.gov/parents/essentials/toddlersandpreschoolers/communication/specialplaytime.html'],
@@ -1883,7 +1896,7 @@ function getAgeYears() {
 function getAgeMonths() {
   if (!BIRTH) return null;
   const n = new Date();
-  return (n.getFullYear() - BIRTH.getFullYear()) * 12 + (n.getMonth() - BIRTH.getMonth());
+  return (n.getFullYear() - BIRTH.getFullYear()) * 12 + (n.getMonth() - BIRTH.getMonth()) - (n.getDate() < BIRTH.getDate() ? 1 : 0);
 }
 function updateHeader() {
   if (!BIRTH) {
@@ -1902,8 +1915,9 @@ function updateHeader() {
     return;
   }
   const months = getAgeMonths() - years * 12;
-  document.getElementById('age-pill').textContent = years + ' yr' + (months > 0 ? ' ' + months + 'm' : '');
-  document.getElementById('exact-age').textContent = years + ' years' + (months > 0 ? ', ' + months + ' months old' : ' old');
+  const monthWords = n => n + (n === 1 ? ' month' : ' months');
+  document.getElementById('age-pill').textContent = !years ? months + 'm' : years + ' yr' + (months > 0 ? ' ' + months + 'm' : '');
+  document.getElementById('exact-age').textContent = (!years ? monthWords(months) : years + (years === 1 ? ' year' : ' years') + (months > 0 ? ', ' + monthWords(months) : '')) + ' old';
   // Age countdown
   const nextBirthday = new Date(BIRTH);
   nextBirthday.setFullYear(new Date().getFullYear());
@@ -1936,10 +1950,17 @@ function togglePeek() {
   const real = realBand();
   setAgeBand(currentBand !== real ? real : String(Number(real) + 1));
 }
+// The checklists here are for ages 2 to 5. Outside that, say so instead of implying he is behind.
+function msAgeNote(band) {
+  const mo = getAgeMonths();
+  if (mo !== null && mo < 24) return say`These are the age 2 questions, for later. At ${mo} months, {name} isn't expected to do them yet. Ask his doctor for the checklist for his age, and about his due date if he was born early.`;
+  if (mo !== null && mo >= 72) return say`The CDC checklists stop at age 5, so these are the age 5 questions. Talk with his doctor about anything {name} isn't doing yet.`;
+  return 'Most kids do these by age ' + band + '. Answer what you know.';
+}
 function setAgeBand(band, silent) {
   currentBand = band;
   updatePeek();
-  document.getElementById('ms-sub').textContent = 'Most kids do these by age ' + band + '. Answer what you know.';
+  document.getElementById('ms-sub').textContent = msAgeNote(band);
   renderMilestones();
   renderPacking();
 }
@@ -2155,7 +2176,7 @@ function saveMedFromUi() {
 let setupPausedForSos = false;
 let setupDraft = { name: '', age: '' };
 const USER_DATA_KEYS = [
-  'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance',
+  'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance', 'conditions',
   'meds', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
   'sleep-log', 'potty-log', 'potty-ready', 'potty-stage', 'food-log', 'moods', 'memories', 'events',
   'ms-data', 'ms-data-all', 'ms-data-before-cdc', 'weekly-done',
@@ -2443,6 +2464,9 @@ function formatTimingLine(t) {
 function buildHandoffText(now = Date.now()) {
   const childName = handoffSafe(getChild('child-name')) || 'Child';
   const lines = [`${childName} handoff — ${fmtDay(new Date(now))}, ${fmtTime(now)}`];
+  const allergies = handoffSafe(getAllergies()), conditions = handoffSafe(getConditions());
+  if (allergies) lines.push(`Allergies: ${allergies}`);
+  if (conditions) lines.push(`Conditions: ${conditions}`);
   const since24 = now - 86400000;
   const doses = allDoses(now);
   const doses24 = doses.filter(d => d && d.end >= since24);
@@ -2797,6 +2821,7 @@ function showTab(tab, opts) {
   document.getElementById('sos-btn').hidden = false;
   document.getElementById('you-btn').classList.toggle('active', tab === 'dad' || tab === 'settings');
   updateCmdBar();
+  if (tab === 'emergency') editHealth(false);
   if (tab === 'child-hub') renderHub('child');
   if (tab === 'plan-hub') renderHub('plan');
   if (tab === 'chat') renderAskIdeas();
@@ -3372,6 +3397,7 @@ const MED_LABELS = {
     strength: '160 mg per 5 mL', rows: PAIN_ROWS, endLb: 96, endMo: 144, hours: 4, every: 'every 4 hours', max: 5,
     side: 'Usually few. Stop and get help right away for a rash, blisters or red skin. Too much can badly hurt his liver.',
     avoid: 'Anything else with acetaminophen, including many cold and flu medicines.',
+    askIf: /\bliver|hepatitis|warfarin|blood thinner/i,
     ask: 'Liver disease, or taking warfarin (a blood thinner).',
     src: [['FDA label (DailyMed)', DM + 'ce0a1fbc-7345-462b-b0da-c7149bdc288c'], ['AAP', HC_MEDS + 'Acetaminophen-for-fever-and-pain.aspx']] },
   ibuprofen: {
@@ -3379,6 +3405,7 @@ const MED_LABELS = {
     strength: '100 mg per 5 mL', rows: PAIN_ROWS, endLb: 96, endMo: 144, hours: 6, every: 'every 6 to 8 hours', max: 4,
     side: 'Can upset his stomach. Give with food or milk if it does. Stop and call the doctor for black or bloody stools, vomiting blood or stomach pain that does not get better. Get help right away for a rash, face swelling or trouble breathing.',
     avoid: 'Any other ibuprofen (Motrin and Advil are the same medicine), naproxen (Aleve) or aspirin.',
+    askIf: /asthma|stomach|ulcer|reflux|heart|kidney|liver|blood thinner|warfarin|steroid|water pill/i,
     ask: 'Asthma; stomach, heart, kidney or liver problems; vomiting, diarrhea or not drinking; or taking a blood thinner, steroid or water pill. Under age 3, also ask before using it for a sore throat.',
     src: [['FDA label (DailyMed)', DM + '152189e5-391c-42d3-a03b-c8364e2de6bf'], ['AAP', HC_MEDS + 'Ibuprofen-for-fever-and-pain.aspx']] },
   cetirizine: {
@@ -3387,6 +3414,7 @@ const MED_LABELS = {
     note: mo => mo < 72 ? 'The label allows no more than 5 mL in 24 hours at this age.' : 'The label says 5 or 10 mL once a day, depending on symptoms, and no more than 10 mL in 24 hours.',
     side: 'Can make him sleepy. Stop and get help right away for signs of an allergic reaction.',
     avoid: 'Do not give it if he has reacted to it or to hydroxyzine. Ask first about sedatives, or another allergy medicine.',
+    askIf: /liver|kidney/i,
     ask: 'Liver or kidney disease.',
     src: [['FDA label (DailyMed)', DM + '9d8e78ea-af98-4f7c-8db5-044b49582f80'], ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx']] },
   diphenhydramine: {
@@ -3395,9 +3423,11 @@ const MED_LABELS = {
     note: () => 'The label says 5 to 10 mL from age 6 to 11.',
     side: 'Can make him very sleepy, or the opposite: wound up. Too much is dangerous.',
     avoid: 'Anything else with diphenhydramine, even a skin cream. Ask first about sedatives, or another allergy medicine. Never use it to make a child sleepy.',
+    askIf: /asthma|breathing|bronchi|lung|glaucoma/i,
     ask: 'A breathing problem or glaucoma.',
     src: [['FDA label (DailyMed)', DM + '990a0153-5f4d-4d1e-afe1-bd854a730123'], ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx']] }
 };
+const PENICILLINS = /\b(penicillin|amoxicillin|amoxil|augmentin|ampicillin)\b/;
 const AAP_OTC = ['AAP', HC_MEDS + 'Choosing-Over-the-Counter-Medicines-for-Your-Child.aspx'];
 const COLD_MED = /\b(cold|flu|cough|sinus|dayquil|nyquil|mucinex|robitussin|dimetapp|triaminic|delsym|theraflu|dextromethorphan|decongestant)\b/;
 // Named medicines known to hold none of the four above, so they don't cast doubt on a next-dose time.
@@ -3475,12 +3505,18 @@ function medChild(now = Date.now()) {
   const n = new Date(now), months = BIRTH ? (n.getFullYear() - BIRTH.getFullYear()) * 12 + n.getMonth() - BIRTH.getMonth() - (n.getDate() < BIRTH.getDate() ? 1 : 0) : NaN;
   const g = growthData.filter(x => Number(x.weight) > 0 && !isNaN(parseLocalDate(x.date)) && parseLocalDate(x.date) <= n).sort((a, b) => a.date < b.date ? 1 : -1)[0];
   // With only an age from setup, the saved birthday is the latest it could be, so this counts from the young end.
-  return { months, lb: g ? Number(g.weight) : 0, weightDate: g ? g.date : '', weightDays: g ? Math.floor((now - parseLocalDate(g.date)) / 864e5) : 0 };
+  return { months, lb: g ? Number(g.weight) : 0, weightDate: g ? g.date : '', weightDays: g ? Math.floor((now - parseLocalDate(g.date)) / 864e5) : 0,
+    allergies: allergyTerms(), conditions: getConditions() };
 }
 // Cautions for the medicine being entered, given what was logged in the last 24 hours.
 function medCautions(name, doses, child, now = Date.now()) {
   const k = medKey(name), ids = medIngredients(name), out = [];
   if (!k) return out;
+  // What the parent listed on Emergency. A medicine allergy is matched by name, ingredient or the penicillin family.
+  const family = x => [...medIngredients(x), ...(PENICILLINS.test(x) ? ['penicillin'] : [])];
+  const hit = (child.allergies || []).find(a => k.includes(a) || family(a).some(f => family(k).includes(f)));
+  if (hit) out.push({ level: 'stop', title: 'Listed allergy', text: `You listed an allergy to ${hit}. Do not give this. Call his doctor or pharmacist first.`, src: [] });
+  ids.filter(id => MED_LABELS[id].askIf.test(child.conditions || '')).forEach(id => out.push({ level: 'stop', title: 'Ask his doctor before giving this', text: `You listed: ${child.conditions}. The label says to ask a doctor first if there is: ${MED_LABELS[id].ask}`, src: MED_LABELS[id].src }));
   const recent = doses.filter(d => d.end >= now - 864e5 && d.at <= now + 6e4), has = f => recent.find(d => f(medKey(d.name), medIngredients(d.name)));
   const nsaid = n => /\b(aspirin|naproxen|aleve)\b/.test(n), said = d => `${d.name} (${doseWhen(d, now)})`;
   ids.forEach(id => {
@@ -3503,7 +3539,7 @@ function medCautions(name, doses, child, now = Date.now()) {
 // and the dose box is left for them to fill in.
 let medStrength = { key: '', ok: null };
 function setMedStrength(ok) { medStrength = { key: medKey(document.getElementById('med-name').value), ok }; renderMedInfo(); }
-function medSrcLine(src) { return `<p class="dad-stat-lbl med-src">Source: ${src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${escHtml(n)}</a>`).join(', ')}</p>`; }
+function medSrcLine(src) { return !src.length ? '' : `<p class="dad-stat-lbl med-src">Source: ${src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${escHtml(n)}</a>`).join(', ')}</p>`; }
 function medInfoHtml(name, child, doses, now = Date.now()) {
   const k = medKey(name); if (!k) return '';
   const cautions = medCautions(name, doses, child, now).map(c => `<div class="med-warn ${c.level}"><p><strong>${say(c.title)}</strong></p><p>${escHtml(say(c.text))}</p>${medSrcLine(c.src)}</div>`).join('');
@@ -3512,7 +3548,7 @@ function medInfoHtml(name, child, doses, now = Date.now()) {
     if (k.length < 4 || [...Object.values(MED_LABELS)].some(x => x.names.some(n => n.startsWith(k)))) return cautions; // still typing
     return cautions + `<div class="med-label"><p><strong>No label dose here for this one</strong></p><p>${say(known.length ? 'The app only has the plain children\'s liquid of this medicine. Read the dose and hours on the bottle.' : 'Copy the dose and hours from the bottle or pharmacy label. Ask the pharmacist about side effects, and about anything else he takes.')}</p></div>`;
   }
-  const more = `<details class="med-more"><summary>Side effects and what not to combine</summary>
+  const more = `<details class="med-more"><summary>Side effects, who should ask first, what not to combine</summary>
     <p><strong>Side effects.</strong> ${say(m.side)}</p><p><strong>Don't combine.</strong> ${say(m.avoid)}</p><p><strong>Ask the doctor first if there is:</strong> ${say(m.ask)}</p>${medSrcLine(m.src)}</details>`;
   const dose = labelDose(id, child), confirmed = medStrength.key === k ? medStrength.ok : null;
   let body;
@@ -4098,6 +4134,53 @@ function renderTimeline() {
     </div>`).join('');
 }
 
+// ── ALLERGIES AND CONDITIONS ──────────────────
+// Typed once, on Emergency (allergies also on Meals, where they have always been saved).
+function getAllergies() { return String(getMealPrefs().allergies || '').trim(); }
+function getConditions() { return (localStorage.getItem('conditions') || '').trim(); }
+function saveHealth() {
+  const v = k => document.getElementById('health-' + k).value.trim();
+  if (!setJSON('meal-prefs', { ...getMealPrefs(), allergies: v('allergies') })) return; // phone is full: keep what was typed
+  if (!store('conditions', v('conditions'))) return;
+  editHealth(false); renderMeals();
+}
+function editHealth(open) {
+  document.getElementById('health-edit').hidden = !open;
+  document.getElementById('health-row').hidden = open;
+  if (!open) return renderHealth();
+  document.getElementById('health-allergies').value = getAllergies();
+  document.getElementById('health-conditions').value = getConditions();
+  document.getElementById('health-allergies').focus();
+}
+function renderHealth() {
+  const a = getAllergies(), c = getConditions();
+  document.getElementById('health-text').innerHTML = a || c ? (a ? `<strong>Allergies: ${escHtml(a)}</strong>` : '<strong>Allergies: none added</strong>') + (c ? `<small>Conditions: ${escHtml(c)}</small>` : '')
+    : 'Not added yet<small>Shown here, in Handoff and in Medicine</small>';
+}
+// "Peanuts, eggs and milk" as separate words to look for. "none" and "no known allergies" are not allergies.
+function allergyTerms(text = getAllergies()) {
+  return String(text).toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[,;\n/&]|\band\b/).map(x => x.replace(/\b(allerg(y|ies|ic)|to|severe|mild|all|tree)\b/g, ' ').replace(/[^a-z' -]/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(x => !/^(no|none|no known|none known|no known drug|nka|nkda|n a|unknown)$/.test(x)).map(x => x.replace(/^no /, '')).filter(x => x.length > 2);
+}
+// Other names a food goes by on a menu. Not a full list, and the app says so.
+const FOOD_NAMES = [
+  [/\bpeanuts?\b/, 'peanuts?|satay|pad thai'], [/\beggs?\b/, 'eggs?|omelet(?:te)?s?|frittatas?|quiches?|mayo|mayonnaise|meringues?|french toast|custards?'],
+  [/\b(milk|dairy|lactose)\b/, 'milk|dairy|chees\\w*|yogh?urts?|butter|cream\\w*|custards?|cheddar|mozzarella|parmesan|quesadillas?|pizzas?'],
+  [/\bnuts?\b/, 'nuts?|peanuts?|almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|pesto|nutella'], [/\b(wheat|gluten)\b/, 'wheat|breads?|toast|pasta|noodles?|spaghetti|macaroni|tortillas?|crackers?|pancakes?|waffles?|flour|pizzas?|couscous'],
+  [/\bsoy\b/, 'soy|tofu|edamame|tempeh|miso|teriyaki'], [/\bsesame\b/, 'sesame|tahini|hummus'], [/\bshellfish\b/, 'shellfish|shrimps?|prawns?|crabs?|lobsters?'],
+  [/\bfish\b/, 'fish|salmon|tuna|cod|tilapia|anchov\\w*']
+];
+function termPattern(t) {
+  const known = FOOD_NAMES.filter(([re]) => re.test(t)).map(x => x[1]).join('|');
+  const stem = t.replace(/ies$/, 'y').replace(/([^s])s$/, '$1').replace(/[^a-z' -]/g, '');
+  const own = stem.endsWith('y') ? stem.slice(0, -1) + '(?:y|ies)' : stem + '(?:e?s)?';
+  return new RegExp('\\b(?:' + (known ? known + '|' : '') + own + ')\\b', 'i');
+}
+// Which listed allergies a text names, e.g. a planned meal.
+function allergensIn(text, terms = allergyTerms()) { return terms.filter(t => termPattern(t).test(String(text || ''))); }
+// The listed allergy a question says the child already had. "Can she eat eggs?" is not one.
+function atAllergen(query) { return /\b(ate|eaten|eating|had|has had|tasted|licked|bit|bite of|drank|swallowed|gave (him|her|them)|got into)\b/i.test(query) ? allergensIn(query)[0] || '' : ''; }
+
 // ── EMERGENCY ─────────────────────────────────
 let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
 let contactOpen = null;
@@ -4193,6 +4276,11 @@ const EMERGENCY_WORDS = [
     /\b(can'?t|cannot|trouble|hard time|unable to|not able to|struggl\w*|difficulty)( \w+)? (speak|talk)(ing)?\b/, /\b(breath(ing|es|e)?)( \w+){0,2} (fast|hard|heavily|rapidly|funny|weird)\b/, /\b(fast|rapid|labou?red|shallow|heavy) breath/, /\bribs?\b.*\b(pull|suck)\w*|\b(pull|suck)\w*\b.*\bribs?\b/, /\bgrunting\b/,
     /\bacting (very |really |so )?(strange|weird|confused|funny|odd|out of it)\b/, /\bconfused\b(?! (about|by|with|when|that)\b)|\b(disoriented|delirious)\b/,
     /\b(purple|blood) (rash|spots?)\b/, /\brash\b.*\b(purple|spread(s|ing)? (so |very |really )?(fast|quick\w*|rapidly)|(fast|quickly|rapidly) spreading|(is|are|keeps|and|it'?s) spreading|suddenly)\b/, /\b(fast|quickly|rapidly|suddenly)\b.*\brash\b/,
+    // Signs of a severe allergic reaction (AAP), and wheezing.
+    /\ballergic reaction\b/, /\bwheez/, /\b(throat|chest)\b.*\b(tight|clos)/, /\btight(ness)?\b.*\b(throat|chest)\b/,
+    /\b(hives|welts)\b.*\b(spread\w*|all over|cough\w*|vomit\w*|threw up|throw\w* up|diarrhea|swell\w*|swollen|dizzy|hoarse|drool\w*|breath\w*|sleepy|face|mouth|lips?|tongue)\b/,
+    /\b(spreading|cough\w*|vomit\w*|threw up|throw\w* up|diarrhea|swell\w*|swollen|dizzy|hoarse|drool\w*)\b.*\b(hives|welts)\b/,
+    /\binhaler\b.*\b(not|isn'?t|doesn'?t|didn'?t|won'?t|stopped) (help|work)\w*/,
     /\bdehydrated\b/, /\bsunken eyes?\b|\beyes?\b( \w+){0,2} sunken\b/, /\b(no|without|not making|not having)( any)? tears\b/, /\bno (pee(?! accident)|urine|wet diapers?|wet pull.?ups?)\b/, /\b(hasn'?t|has not|haven'?t|have not|not|didn'?t)( \w+)? (peed|pee(?! (in|on)\b)|urinated)\b.*\b(all day|all night|hours?|since|today|a day)\b/,
   ]],
   ['poison', [
@@ -4222,17 +4310,25 @@ function emergencyKind(query) {
   const hit = EMERGENCY_WORDS.find(([, words]) => words.some(w => w.test(q)));
   return hit ? hit[0] : null;
 }
-function emergencyAnswer(kind) {
+// `food` is a listed allergy the question says the child ate.
+function emergencyAnswer(kind, query = '', food = '') {
   const call = (tel, label) => `<a class="emergency-call" href="tel:${tel}"><i class="ti ti-phone"></i> ${label}</a>`;
+  const allergic = food || ALLERGIC_WORDS.test(query);
+  const epi = say`If he has an epinephrine injector and shows signs of a severe reaction, use it right away, then call 911. Never give another medicine, like Zyrtec or Benadryl, in place of epinephrine.`;
+  const src = `<span class="msg-src">Source: <a href="${ANAPHYLAXIS_SRC[1]}" target="_blank" rel="noopener">${ANAPHYLAXIS_SRC[0]}</a></span>`;
+  if (kind === 'allergy') return say`<strong>You listed an allergy to ${escHtml(food)}.</strong><br>Signs of a severe reaction can start within minutes or several hours: trouble breathing, wheezing, coughing, hives, swollen lips or tongue, a tight throat, vomiting, or being dizzy or very sleepy.<br>` + epi +
+    call('911', 'Call 911') + `<br>` + say`No signs? Call his doctor now and follow his allergy plan.` + src;
   if (kind === 'self') return `<strong>You don't have to handle this alone.</strong><br>If anyone is in danger right now, call 911.` +
     call('988', 'Call or text 988, 24/7') + call('911', 'Call 911');
   if (kind === 'poison') return say`<strong>Call Poison Control now, even if he seems fine.</strong><br>If he collapses, can't be woken, or you see a seizure or trouble breathing, call 911 first. If it was a battery or a magnet, go to the ER right away. Don't make him throw up.` +
     call('18002221222', 'Poison Control 1-800-222-1222') + call('911', 'Call 911') +
     `<span class="msg-src">Source: <a href="https://www.poison.org/first-aid-for-poisonings" target="_blank" rel="noopener">Poison Control: First aid</a></span>`;
-  return say`<strong>This could be an emergency. Call 911 now.</strong><br>Stay on the line. They will tell you what to do. If he swallowed something harmful and is awake and breathing, call Poison Control.` +
-    call('911', 'Call 911') + call('18002221222', 'Poison Control 1-800-222-1222');
+  return say`<strong>This could be an emergency. Call 911 now.</strong><br>${allergic ? epi + '<br>' : ''}Stay on the line. They will tell you what to do. If he swallowed something harmful and is awake and breathing, call Poison Control.` +
+    call('911', 'Call 911') + call('18002221222', 'Poison Control 1-800-222-1222') + (allergic ? src : '');
 }
 
+const ANAPHYLAXIS_SRC = ['AAP: Severe allergic reactions', HC_URL + 'health-issues/injuries-emergencies/Pages/Anaphylaxis.aspx'];
+const ALLERGIC_WORDS = /\b(hives|welts|allerg\w*|anaphyla\w*|epi.?pen|swell\w*|swollen)\b/i;
 function localAnswer(query) {
   const q = query.toLowerCase(); let best = null, bestScore = 0, bestMaxLen = 0, bestTotalLen = 0;
   for (const item of QA) {
@@ -4252,9 +4348,9 @@ async function sendChat() {
   const input = document.getElementById('chat-input'), send = document.getElementById('chat-send');
   const query = input.value.trim(); if (!query) return;
   input.value = ''; addMsg(escHtml(query), 'user');
-  const emergency = emergencyKind(query);
+  const food = atAllergen(query), emergency = emergencyKind(query) || (food && 'allergy');
   if (emergency) {
-    const m = addMsg(emergencyAnswer(emergency), 'bot');
+    const m = addMsg(emergencyAnswer(emergency, query, food), 'bot');
     const go = document.createElement('button');
     go.className = 'more-btn'; go.textContent = "This isn't an emergency";
     go.onclick = () => { go.remove(); answerQuestion(query, true); };
@@ -4290,6 +4386,8 @@ function childContext() {
   const lines = [];
   const years = getAgeYears(), months = hasExactBirth() ? getAgeMonths() - years * 12 : 0;
   lines.push(hasExactBirth() ? `Age: ${years} years${months ? ' ' + months + ' months' : ''}.` : (isBirthApprox() ? `Age: about ${years} years.` : 'Age: not set (ages 2 to 5).'));
+  if (getAllergies()) lines.push(`Allergies, never suggest these: ${clip(getAllergies(), 150)}.`);
+  if (getConditions()) lines.push(`Health conditions: ${clip(getConditions(), 150)}.`);
 
   // Milestones for his real age band.
   const band = realBand(), items = MILESTONES[band] || [], data = msData[band] || {};
@@ -5316,7 +5414,8 @@ function parseJSONReply(text) {
 const SYMPTOMS = ['Cough','Runny nose','Sore throat','Ear pain','Vomiting','Diarrhea','Rash','Not drinking','Very tired','Fussy'];
 const CALL_DOCTOR_SIGNS = [
   'Temperature above 104°F more than once',
-  'Fever for more than 3 days',
+  'Fever for more than 3 days, or more than 24 hours under age 2',
+  'Any temperature of 100.4°F or higher under 3 months old',
   'Looks very ill, unusually drowsy or very fussy',
   'Stiff neck, severe headache, severe sore throat or severe ear pain',
   'Unexplained rash, or repeated vomiting or diarrhea',
@@ -5401,12 +5500,18 @@ function logDose() {
   if (!med) { document.getElementById('sick-med-error').textContent = 'Add the medicine name.'; return; }
   addSickEntry({ kind:'dose', value: med, amount, intervalHrs: hrs || null });
 }
-function sickWarnings(s) {
+// Ages from the AAP page linked under "Call the doctor if". months is NaN when there is no birthday.
+function sickWarnings(s, months = medChild().months) {
   const temps = s.entries.filter(e => e.kind === 'temp');
   const out = [];
   if (temps.filter(e => e.value > 104).length >= 2) out.push(say('His temperature has been above 104°F more than once. Call the doctor.'));
   const feverTimes = temps.filter(e => e.value >= 100.4).map(e => new Date(e.at).getTime());
-  if (feverTimes.length && (Math.max(...feverTimes) - Math.min(...feverTimes)) > 72 * 3600e3) out.push(say('He has had a fever for more than 3 days. Call the doctor.'));
+  const lasted = feverTimes.length ? Math.max(...feverTimes) - Math.min(...feverTimes) : 0;
+  if (feverTimes.length && months < 3) out.push(say('He is under 3 months old and has had a temperature of 100.4°F or higher. Call the doctor right away.'));
+  else if (lasted > 72 * 3600e3) out.push(say('He has had a fever for more than 3 days. Call the doctor.'));
+  else if (months < 24 && lasted > 24 * 3600e3) out.push(say('He is under 2 and has had a fever for more than 24 hours. Call the doctor.'));
+  else if (!(months >= 24) && lasted > 24 * 3600e3) out.push(say('The fever has lasted more than 24 hours. If he is under 2, call the doctor.'));
+  else if (feverTimes.length && months < 24) out.push(say('He is under 2. Call the doctor if the fever lasts more than 24 hours, or sooner if he looks very ill, is unusually drowsy or is very fussy.'));
   return out;
 }
 function renderSickDay() {
@@ -5502,7 +5607,7 @@ function shotsDue() {
   const v = getShots(), months = getAgeMonths(), out = [];
   VACCINES.forEach(x => { if (!v[x.id] && months >= x.fromMonths) out.push(x.name); });
   const m = new Date().getMonth();
-  if (!v[fluSeason()] && (m >= 8 || m <= 2)) out.push('Flu shot for this season');
+  if (months >= 6 && !v[fluSeason()] && (m >= 8 || m <= 2)) out.push('Flu shot for this season');
   return out;
 }
 function shotRow(id, name, when) {
@@ -5519,7 +5624,7 @@ function renderVaccines() {
   el.innerHTML = say`
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Every year</div>
-      ${shotRow(season, 'Flu shot, ' + label + ' season', 'Each fall, as soon as it\'s offered')}
+      ${shotRow(season, 'Flu shot, ' + label + ' season', 'Each fall from 6 months old, as soon as it\'s offered')}
     </div>
     <div class="card">
       <div class="lbl g" style="margin-bottom:6px">Ages 2 to 6</div>
@@ -5562,6 +5667,7 @@ function renderVisitReport() {
   el.innerHTML = say`
     <p class="report-title">{name} · ${hasExactBirth() ? `${years} years${months ? ', ' + months + ' months' : ''}` : (isBirthApprox() ? `Age ${years}` : 'Age not set')}</p>
     <p class="dad-stat-lbl" style="margin-bottom:10px">${hasExactBirth() ? `Born ${BIRTH.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })} · ` : (isBirthApprox() ? `About ${years} years old · ` : '')}Report from ${new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })}</p>
+    ${getAllergies() ? row('Allergies', escHtml(getAllergies())) : ''}${getConditions() ? row('Conditions', escHtml(getConditions())) : ''}
     ${row('Latest growth', g ? `${g.height ? Number(g.height) + ' in' : ''}${g.height && g.weight ? ' · ' : ''}${g.weight ? Number(g.weight) + ' lbs' : ''} (${escHtml(g.date)})` : 'Nothing logged')}
     ${row('Milestones to discuss', flagged.length ? flagged.map(m => '• ' + escHtml(m.text)).join('<br>') : 'None')}
     ${unsure.length ? row('Milestones not sure about', unsure.map(m => '• ' + escHtml(m.text)).join('<br>')) : ''}
@@ -5656,9 +5762,9 @@ function renderPlayPlan() {
 // ── MEALS ─────────────────────────────────────
 function getMealPrefs() { return Object.assign({ favorites:'', likes:'', dislikes:'', allergies:'', notes:'', people:'3' }, getJSON('meal-prefs', {})); }
 function saveMealPrefs() {
-  const p = {};
-  ['favorites','likes','dislikes','allergies','notes','people'].forEach(k => { const f = document.getElementById('meal-' + k); p[k] = f ? f.value.trim() : ''; });
-  setJSON('meal-prefs', p);
+  const p = {}, was = getMealPrefs(); // a field that is not on the page keeps its saved value
+  ['favorites','likes','dislikes','allergies','notes','people'].forEach(k => { const f = document.getElementById('meal-' + k); p[k] = f ? f.value.trim() : was[k]; });
+  setJSON('meal-prefs', p); renderHealth();
   return p;
 }
 // What the child has tried and liked. { food: { tried, ate, last } }, keys lowercase.
@@ -5697,6 +5803,10 @@ const MEAL_SRC = {
   snacks: ['AAP: Building balanced snacks for toddlers', HC_URL + 'ages-stages/toddler/nutrition/Pages/Selecting-Snacks-for-Toddlers.aspx'],
   choking: ['AAP: Choking prevention', CHOKE_URL]
 };
+function allergyWarning(text) {
+  const hit = allergensIn(text);
+  return hit.length ? `<p class="meal-warn meal-allergy"><i class="ti ti-alert-triangle"></i> <strong>Listed allergy: ${escHtml(hit.join(', '))}.</strong> ${say("Don't serve this to him.")}</p>` : '';
+}
 function mealSrc(k) { return `<a href="${MEAL_SRC[k][1]}" target="_blank" rel="noopener">${MEAL_SRC[k][0]}</a>`; }
 
 function mealContext(p) {
@@ -5709,6 +5819,11 @@ Allergies, NEVER include these or anything containing them: ${p.allergies || 'no
 Other notes (budget, time, diet): ${p.notes || 'none'}.
 Keepers the family liked (use two or three of them this week): ${getKeepers().map(k => k.meal).slice(0, 12).join('; ') || 'none yet'}.
 For his plate, follow the AAP: serve the same family food, about a quarter of an adult portion, cut smaller than half an inch, cook raw vegetables and hard fruit soft, no whole grapes, nuts, popcorn, chunks of meat or cheese, or thick nut butter.`;
+}
+// Only one day shows at a time, so this names every day with a listed allergy in it.
+function allergyDays(plan) {
+  const days = plan.days.filter(d => allergensIn([d.breakfast, d.lunch, d.dinner].map(x => typeof x === 'string' ? x : x ? [x.meal, x.plate, ...((x.recipe && x.recipe.ingredients) || [])].join('. ') : '').concat(d.snacks || []).join('. ')).length);
+  return days.length ? `<p class="meal-warn meal-allergy" style="margin-bottom:10px"><i class="ti ti-alert-triangle"></i> <strong>Listed allergy in this plan:</strong> ${days.map(d => escHtml(d.day)).join(', ')}. Swap those meals.</p>` : '';
 }
 async function makeMealPlan() {
   const p = saveMealPrefs();
@@ -5856,7 +5971,8 @@ function nextDinner() {
   if (!plan || plan.v !== 2 || plan.week !== weekKey(new Date())) return { icon:'🍽️', tab:'meals', text:'Plan dinners this week' };
   const di = (new Date().getDay() + 6) % 7, d = plan.days[di];
   if (!d || !d.dinner) return null;
-  return { icon:'🍽️', recipe: di, tab:'meals', text:`Tonight: ${escHtml(typeof d.dinner === 'string' ? d.dinner : d.dinner.meal)}` };
+  const meal = typeof d.dinner === 'string' ? d.dinner : d.dinner.meal;
+  return { icon:'🍽️', recipe: di, tab:'meals', text:`Tonight: ${escHtml(meal)}${allergensIn(meal).length ? ' (listed allergy)' : ''}` };
 }
 function openTonight(di) { showTab('meals'); mealsOpenDay = di; openRecipe(di); }
 // Start over: keep this week in history so it can be reused later.
@@ -5896,6 +6012,7 @@ function renderMeals() {
         ${v2 ? `<button class="pack-btn meal-swap${keep ? ' on' : ''}" onclick="toggleKeeper(${di},'${name}')" aria-label="${keep ? 'Remove from keepers' : 'Keep this meal'}"><i class="ti ti-star"></i></button>
         <button class="pack-btn meal-swap" id="swap-${di}-${name}" onclick="swapMeal(${di},'${name}')" aria-label="Swap this meal"><i class="ti ti-refresh"></i></button>` : ''}</p>
       ${m.plate ? `<p class="meal-plate"><i class="ti ti-mood-kid"></i> ${escHtml(m.plate)}</p>` : ''}
+      ${allergyWarning([m.meal, m.plate, ...((r && r.ingredients) || [])].join('. '))}
       ${warn.map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('')}
       ${v2 ? say`<div class="meal-actions">
         <button class="meal-chip${m.ate ? ' on' : ''}" onclick="toggleAte(${di},'${name}')"><i class="ti ti-check"></i> He ate it</button>
@@ -5918,7 +6035,7 @@ function renderMeals() {
     ${nf ? say`
     <div class="card ga">
       <div class="lbl g" style="margin-bottom:6px">New food this week</div>
-      <p class="weekly-text"><strong>${escHtml(nf.food)}</strong> at ${escHtml(nf.day)} ${escHtml(nf.meal)}, next to ${escHtml(nf.with)}. ${escHtml(nf.how || '')}</p>
+      <p class="weekly-text"><strong>${escHtml(nf.food)}</strong> at ${escHtml(nf.day)} ${escHtml(nf.meal)}, next to ${escHtml(nf.with)}. ${escHtml(nf.how || '')}</p>${allergyWarning(nf.food + '. ' + (nf.how || ''))}
       <p class="dad-stat-lbl" style="margin:6px 0">Put a little on his plate and eat it yourself. No pressure: it can take 10 or more tastes before he likes it.${nfLog ? ` Logged ${nfLog.tried} time${nfLog.tried > 1 ? 's' : ''}.` : ''}</p>
       <div style="display:flex;gap:8px"><button class="ms-tool-btn" onclick="logNewFood(false)">He tried it</button><button class="ms-tool-btn" onclick="logNewFood(true)">He ate it</button></div>
       <p class="src-line">Source: ${mealSrc('picky')}</p>
@@ -5931,14 +6048,14 @@ function renderMeals() {
         <span></span>${plan.days.map((d, i) => `<button class="gg-day${i === open ? ' on' : ''}" onclick="mealsOpenDay=${i};renderMeals()">${escHtml(d.day.slice(0, 2))}</button>`).join('')}
         ${FOOD_GROUPS.map(([k, l]) => `<span class="gg-lbl">${l}</span>` + plan.days.map(d => `<span class="gg-dot${(d.groups || []).includes(k) ? ' on' : ''}"></span>`).join('')).join('')}
       </div>
-      <p class="dad-stat-lbl" style="margin:4px 0 10px">Food groups in his day. Tap a day to see its meals.</p>` : ''}
+      <p class="dad-stat-lbl" style="margin:4px 0 10px">Food groups in his day. Tap a day to see its meals.</p>${allergyDays(plan)}` : ''}
       ${plan.days.map((d, di) => (v2 && di !== open) ? '' : `<div class="meal-day">
         <p class="lbl b">${escHtml(d.day)}</p>
         ${mealRow(d, di, 'breakfast', 'ti-egg-fried')}${mealRow(d, di, 'lunch', 'ti-bread')}${mealRow(d, di, 'dinner', 'ti-tools-kitchen-2')}
-        ${(d.snacks || []).length ? `<p class="meal-plate"><i class="ti ti-apple"></i> Snacks: ${d.snacks.map(escHtml).join(' · ')}</p>` +
+        ${(d.snacks || []).length ? `<p class="meal-plate"><i class="ti ti-apple"></i> Snacks: ${d.snacks.map(escHtml).join(' · ')}</p>` + allergyWarning(d.snacks.join('. ')) +
           chokingNotes(d.snacks.join(' ')).map(t => `<p class="meal-warn"><i class="ti ti-alert-triangle"></i> ${t}</p>`).join('') : ''}
         ${d.toddlerTip ? `<p class="dad-stat-lbl"><i class="ti ti-baby-carriage"></i> ${escHtml(d.toddlerTip)}</p>` : ''}</div>`).join('')}
-      <p class="src-line">His plate follows the AAP: about a quarter of an adult portion, cut smaller than half an inch. Warnings come from ${mealSrc('choking')}. Always check labels for allergies.</p>
+      <p class="src-line">His plate follows the AAP: about a quarter of an adult portion, cut smaller than half an inch. Warnings come from ${mealSrc('choking')}. ${getAllergies() ? 'Allergy warnings only look for the names of listed foods, so they can miss some. ' : ''}Always check labels for allergies.</p>
     </div>
     ${(plan.prep || []).length ? `
     <div class="card">
@@ -5952,7 +6069,7 @@ function renderMeals() {
       ${mealsShareMsg ? `<p class="dad-stat-lbl" style="margin-bottom:6px">${mealsShareMsg}</p>` : ''}
       ${sections.map(sec => {
         const rows = plan.groceries.map((g, i) => (g.section !== sec || g.have) ? '' : `
-          <div class="grocery-row"><label class="grocery-item${g.got ? ' got' : ''}"><input type="checkbox" ${g.got ? 'checked' : ''} onchange="toggleGrocery(${i})" /> ${escHtml(g.item)}</label>
+          <div class="grocery-row"><label class="grocery-item${g.got ? ' got' : ''}"><input type="checkbox" ${g.got ? 'checked' : ''} onchange="toggleGrocery(${i})" /> ${escHtml(g.item)}${allergensIn(g.item).length ? ' <strong style="color:var(--red)">Listed allergy</strong>' : ''}</label>
           <button class="meal-chip" onclick="toggleHave(${i})">Have it</button></div>`).join('');
         return rows.trim() ? `<p class="lbl b" style="margin:8px 0 4px">${escHtml(sec)}</p>` + rows : '';
       }).join('')}
@@ -6083,6 +6200,13 @@ function editBedSteps() {
   if (v.length) setJSON('bed-steps', [...v.slice(0, 10), 'Lights out']);
   bedEditing = false; renderBedtime();
 }
+// Hours from the American Academy of Sleep Medicine, which the AAP page uses. It gives none under 4 months.
+function sleepNeed(mo) {
+  if (mo === null) return 'Kids ages 2 to 5 need about 10 to 14 hours of sleep a day, naps included.';
+  if (mo < 4) return 'Sleep varies a lot under 4 months, so there is no set number of hours.';
+  const [h, naps] = mo < 12 ? ['12 to 16', true] : mo < 36 ? ['11 to 14', true] : mo < 72 ? ['10 to 13', true] : mo < 156 ? ['9 to 12', false] : ['8 to 10', false];
+  return say`Kids his age need about ${h} hours of sleep a day${naps ? ', naps included' : ''}.`;
+}
 function renderBedtime() {
   const el = document.getElementById('bedtime-content');
   if (!el) return;
@@ -6120,7 +6244,7 @@ function renderBedtime() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span class="dad-stat-lbl">Saves the time. You can change it after.</span><button class="more-toggle" style="min-height:44px;padding:4px 0" onclick="bedEditing=true;renderBedtime()">Edit steps</button></div>
     </div>`}` : say`
     <div class="card list-card">${nights.map(row).join('')}</div>
-    <p class="dad-stat-lbl" style="margin:6px 4px">${BIRTH ? `Kids his age need about ${getAgeYears() < 3 ? '11 to 14' : '10 to 13'}` : 'Kids ages 2 to 5 need about 10 to 14'} hours of sleep a day, naps included. Source: <a href="https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx" target="_blank" rel="noopener" style="color:var(--text2)">AAP</a>.</p>`}`;
+    <p class="dad-stat-lbl" style="margin:6px 4px">${sleepNeed(getAgeMonths())} Source: <a href="https://www.healthychildren.org/English/healthy-living/sleep/Pages/healthy-sleep-habits-how-many-hours-does-your-child-need.aspx" target="_blank" rel="noopener" style="color:var(--text2)">AAP</a>.</p>`}`;
 }
 
 // ── CALENDAR ──────────────────────────────────
@@ -6406,7 +6530,7 @@ function startApp() {
   document.getElementById('visit-date').value = ymd();
   fillMedNow();
   document.getElementById('insurance-info').value = localStorage.getItem('insurance') || '';
-  renderInsurance();
+  renderInsurance(); renderHealth();
   updateParentLabels();
   setParent(currentParent);
   renderAskIdeas();
