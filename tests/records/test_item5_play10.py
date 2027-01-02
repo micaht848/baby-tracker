@@ -58,6 +58,7 @@ class Item5Play10Tests(unittest.TestCase):
                 child = {**SYNTHETIC_CHILD, "child-birth": _birthday_for_age(age), "setup-done": "1"}
                 seed_storage(page, self.server.url, child)
                 page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
+                page.evaluate("() => showTab('thisweek')")
                 page.locator("#home-play-btn").click()
                 self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
 
@@ -87,8 +88,10 @@ class Item5Play10Tests(unittest.TestCase):
         try:
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
+            page.evaluate("() => showTab('thisweek')")
             keys_before = set(page.evaluate("() => Object.keys(localStorage)"))
 
+            page.evaluate("() => showTab('thisweek')")
             page.locator("#home-play-btn").click()
             self.assertEqual(page.locator("#play-timer-display").inner_text().strip(), "10:00")
 
@@ -105,7 +108,7 @@ class Item5Play10Tests(unittest.TestCase):
             self.assertIn("no lock-screen alarm", page.locator("#play-phone-down").inner_text().lower())
 
             # Emergency stays one tap away while timer runs
-            sos_box = page.locator("#sos-btn").bounding_box()
+            sos_box = page.locator("#cmd-bar [data-tab=more]").bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertGreaterEqual(sos_box["height"], 43.5)
 
@@ -135,6 +138,7 @@ class Item5Play10Tests(unittest.TestCase):
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
+            page.evaluate("() => showTab('thisweek')")
             page.locator("#home-play-btn").click()
             page.locator("#play-swap-btn").click()
             swapped_title = page.locator("#play-idea-title").inner_text().strip()
@@ -155,7 +159,7 @@ class Item5Play10Tests(unittest.TestCase):
             self.assertEqual(page.locator("#play-timer-toggle").inner_text().strip(), "Pause")
 
             # Emergency stays visible and 1 tap away after reload mid-run
-            sos_box = page.locator("#sos-btn").bounding_box()
+            sos_box = page.locator("#cmd-bar [data-tab=more]").bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertGreaterEqual(sos_box["height"], 43.5)
 
@@ -169,6 +173,7 @@ class Item5Play10Tests(unittest.TestCase):
         try:
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
+            page.evaluate("() => showTab('thisweek')")
             page.locator("#home-play-btn").click()
 
             page.evaluate("""() => {
@@ -225,6 +230,7 @@ class Item5Play10Tests(unittest.TestCase):
                 child = {**SYNTHETIC_CHILD, "child-birth": _birthday_for_age(age), "setup-done": "1"}
                 seed_storage(page, self.server.url, child)
                 page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
+                page.evaluate("() => showTab('thisweek')")
                 page.locator("#home-play-btn").click()
 
                 seen = set()

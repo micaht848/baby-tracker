@@ -33,9 +33,9 @@ SYNTHETIC_CHILD = {
 # Every tab ID in TAB_GROUPS
 ALL_TABS = [
     "thisweek", "dad", "settings",
-    "child-hub", "milestones", "growth", "doctor", "meds", "sick",
+    "milestones", "growth", "doctor", "meds", "sick",
     "vaccines", "potty", "packing", "emergency",
-    "plan-hub", "play", "books", "toys", "meals", "bedtime", "calendar",
+    "home", "today", "talk", "help", "more", "play", "books", "toys", "meals", "bedtime", "calendar",
     "timeline", "journal", "mood",
     "chat", "research", "toys", "tips", "home",
 ]
@@ -219,6 +219,12 @@ def seed_storage(page: Page, url: str, data: dict[str, Any]) -> None:
         serialized,
     )
     page.reload(wait_until="domcontentloaded")
+
+
+def seed_week(page: Page, url: str, data: dict[str, Any]) -> None:
+    """seed_storage, then open the This week page, which used to be Home."""
+    seed_storage(page, url, data)
+    page.evaluate("() => showTab('thisweek')")
 
 
 def dump_storage(page: Page) -> dict[str, str]:

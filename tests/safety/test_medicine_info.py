@@ -41,7 +41,7 @@ class MedicineInfoTests(unittest.TestCase):
         if weight:
             data["growth"] = json.dumps([{"id": 1, "date": ago(days=10)["date"], "weight": weight, "height": ""}])
         seed_storage(page, self.server.url, data)
-        page.locator("#cmd-meds").click()
+        page.evaluate("() => openSheet('meds')")
         return page
 
     def test_dose_shows_only_after_strength_and_box_stays_blank(self):
@@ -50,7 +50,7 @@ class MedicineInfoTests(unittest.TestCase):
         page.fill("#med-name", "Children's Motrin")
         self.assertIn("100 mg per 5 mL", info.inner_text())
         self.assertNotIn("The label says", info.inner_text())
-        page.get_by_role("button", name="Yes", exact=True).click()
+        page.locator("#log-sheet-body").get_by_role("button", name="Yes", exact=True).click()
         self.assertIn("5 mL", info.locator(".big-answer").inner_text())
         self.assertEqual(page.input_value("#med-dose"), "")
         self.assertEqual(page.input_value("#med-interval"), "")
@@ -79,7 +79,7 @@ class MedicineInfoTests(unittest.TestCase):
         page = self.open_sheet(meds=meds)
         big = page.locator("#med-timing .big-answer").inner_text()
         self.assertIn("Not before", big)  # 4 hours were typed, but the label says 6
-        self.assertIn(big, page.locator(".home-ticker").inner_text())
+        self.assertIn(big, page.locator("#home-content").inner_text())
         self.assertIn(big, page.evaluate("buildHandoffText()"))
         page.evaluate("closeSheet(); startSickDay(); showTab('sick')")
         self.assertIn(big, page.locator("#sick-content").inner_text())
@@ -90,7 +90,7 @@ class MedicineInfoTests(unittest.TestCase):
             text = ""
             for name in ("Children's Motrin", "Tylenol", "Zyrtec", "Benadryl", "Aspirin", "Aleve", "Mucinex cold", "Amoxicillin"):
                 page.fill("#med-name", name)
-                yes = page.get_by_role("button", name="Yes", exact=True)
+                yes = page.locator("#log-sheet-body").get_by_role("button", name="Yes", exact=True)
                 if yes.count():
                     yes.click()
                 if page.locator(".med-more").count():

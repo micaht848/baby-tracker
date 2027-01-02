@@ -45,7 +45,7 @@ class LabelPhotoTests(unittest.TestCase):
         self.assertEqual(sent, [])
         # Next time: one tap, and it never carries over to another medicine.
         page.reload()
-        page.locator("#cmd-meds").click()
+        page.evaluate("() => openSheet('meds')")
         page.click(".med-chip:has-text('Prednisolone')")
         self.assertIn("GIVE 2.5 ML BY MOUTH EVERY 12 HOURS FOR 5 DAYS", page.inner_text("#med-info"))
         self.assertEqual(page.input_value("#med-dose"), "")
@@ -102,7 +102,7 @@ class LabelPhotoTests(unittest.TestCase):
         page = self.open_sheet()
         page.set_input_files("#med-photo-input", self.label(RX))
         page.evaluate("closeSheet()")
-        page.locator("#cmd-meds").click()
+        page.evaluate("() => openSheet('meds')")
         page.wait_for_timeout(4000)
         self.assertEqual([page.input_value("#med-name"), page.input_value("#med-dose"), page.inner_text("#med-scan")], ["", "", ""])
         self.assertEqual(self.errors, [])

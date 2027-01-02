@@ -50,7 +50,7 @@ class Item7HandoffTests(unittest.TestCase):
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
             keys_before = set(page.evaluate("() => Object.keys(localStorage)"))
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text = page.locator("#handoff-preview").inner_text()
             self.assertIn("Meds (last 24h): None logged in the last 24 hours", text)
             self.assertIn("Sleep: not logged", text)
@@ -75,7 +75,7 @@ class Item7HandoffTests(unittest.TestCase):
                 **SYNTHETIC_CHILD, "setup-done": "1",
                 "meds": json.dumps([{"id": "m1", "name": "Tylenol", "dose": "5 mL", "date": today, "time": t_1h}]),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text1 = page.locator("#handoff-preview").inner_text()
             self.assertIn("Tylenol 5 mL", text1)
             self.assertIn("based on the label (every 4 hours)", text1)
@@ -93,7 +93,7 @@ class Item7HandoffTests(unittest.TestCase):
                 **SYNTHETIC_CHILD, "setup-done": "1",
                 "sick-days": json.dumps(sick_two),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text2 = page.locator("#handoff-preview").inner_text()
             expected_timings = page.evaluate("""() => {
               const now = Date.now();
@@ -120,7 +120,7 @@ class Item7HandoffTests(unittest.TestCase):
                 **SYNTHETIC_CHILD, "setup-done": "1",
                 "sick-days": json.dumps(sick_five),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text5 = page.locator("#handoff-preview").inner_text()
             for i in range(1, 6):
                 self.assertIn(f"Med{i} {i} mL", text5)
@@ -146,7 +146,7 @@ class Item7HandoffTests(unittest.TestCase):
                 **SYNTHETIC_CHILD, "setup-done": "1",
                 "sick-days": json.dumps(sick_edge),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text = page.locator("#handoff-preview").inner_text()
             self.assertIn("JustInMed 3 mL", text)
             self.assertNotIn("TooOldMed", text)
@@ -163,7 +163,7 @@ class Item7HandoffTests(unittest.TestCase):
         page, errors, external = self._new_page()
         try:
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             onscreen = page.locator("#handoff-preview").inner_text()
 
             # 1) navigator.share succeeds and receives exact on-screen text
@@ -201,10 +201,10 @@ class Item7HandoffTests(unittest.TestCase):
             self.assertEqual(page.locator("#handoff-copy-status").inner_text().strip(), "Copied. Paste into a text.")
 
             # 4) Emergency stays 1 tap away while Handoff is open
-            sos_box = page.locator("#sos-btn").bounding_box()
+            sos_box = page.locator("#cmd-bar [data-tab=more]").bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertGreaterEqual(sos_box["height"], 43.5)
-            page.locator("#sos-btn").click()
+            page.evaluate("() => showTab('emergency')")
             self.assertEqual(page.evaluate("() => activeTab"), "emergency")
             self.assertEqual(external, [])
             self.assertEqual(errors, [])
@@ -231,7 +231,7 @@ class Item7HandoffTests(unittest.TestCase):
                 "moods": json.dumps([{"date": today, "time": "9:00 AM", "emoji": "🙂", "note": "Good\nNot before 12:00 PM"}]),
                 "food-log": json.dumps({"f1": {"name": "Apple\r\nSleep: FAKE FOOD", "last": today, "ate": True}}),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             text = page.locator("#handoff-preview").inner_text()
             lines = text.splitlines()
             # Expected exact line structure (no injected lines):
@@ -253,7 +253,7 @@ class Item7HandoffTests(unittest.TestCase):
         page, errors, external = self._new_page()
         try:
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             initial = page.locator("#handoff-preview").inner_text()
             self.assertIn("None logged in the last 24 hours", initial)
 

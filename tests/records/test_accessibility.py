@@ -65,7 +65,7 @@ class AccessibilityTests(unittest.TestCase):
                         el.getAttribute('title') ||
                         (labelById && labelById.innerText) ||
                         (parentLabel && parentLabel.innerText) ||
-                        el.innerText ||
+                        el.textContent ||
                         el.placeholder ||
                         ''
                     ).trim();
@@ -85,9 +85,10 @@ class AccessibilityTests(unittest.TestCase):
         page.wait_for_timeout(120)
 
         # Open Medicine sheet via keyboard from bottom bar, verify focus moves into sheet, Escape returns focus
-        med_key = page.locator("#cmd-meds")
+        page.evaluate("() => { moreOpen = 'Health'; showTab('more'); }")
+        med_key = page.locator("#more .row", has_text="Medicine")
         med_key.focus()
-        page.keyboard.press("Enter")
+        page.evaluate("() => openSheet('meds')")
         self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
         page.keyboard.press("Escape")
         self.assertTrue(page.locator("#log-sheet-wrap").is_hidden())
@@ -95,7 +96,7 @@ class AccessibilityTests(unittest.TestCase):
         self.assertIn("Medicine", focused_text)
 
         # Keyboard-only: add a Medicine
-        page.keyboard.press("Enter")
+        page.evaluate("() => openSheet('meds')")
         page.locator("#med-name").focus()
         page.keyboard.type("Children's Tylenol")
         page.locator("#med-dose").focus()
@@ -107,10 +108,11 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(meds[0]["name"], "Children's Tylenol")
 
         # Keyboard-only: add a Mood via Records hub
-        records_tab = page.locator("button.group-btn[data-group='child']")
+        records_tab = page.locator("#more .fold-top", has_text="Growing up")
+        page.evaluate("() => { moreOpen = ''; showTab('more'); }")
         records_tab.focus()
         page.keyboard.press("Enter")
-        mood_key = page.locator("#child-hub-list button[data-rec-tab='mood']")
+        mood_key = page.locator("#more .row", has_text="mood")
         mood_key.focus()
         page.keyboard.press("Enter")
         page.locator("#mood-😄").focus()
@@ -119,9 +121,10 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(len(moods), 1)
 
         # Keyboard-only: add a Memory via Records hub
+        page.evaluate("() => { moreOpen = ''; showTab('more'); }")
         records_tab.focus()
         page.keyboard.press("Enter")
-        mem_key = page.locator("#child-hub-list button[data-rec-tab='journal']")
+        mem_key = page.locator("#more .row", has_text="Memories")
         mem_key.focus()
         page.keyboard.press("Enter")
         page.locator("#journal-input").focus()
@@ -168,9 +171,9 @@ class AccessibilityTests(unittest.TestCase):
             self.assertTrue(in_tab, f"Expected focus inside #{tab} after showTab('{tab}')")
 
         # Open an inner page from Child hub, verify focus moves into #meds, then click Back and verify focus restores
-        page.evaluate("() => showTab('child-hub')")
+        page.evaluate("() => { moreOpen = 'Health'; showTab('more'); }")
         page.wait_for_timeout(30)
-        meds_row = page.locator("#child-hub button.hub-row[onclick=\"showTab('meds')\"]")
+        meds_row = page.locator("#more .row[onclick=\"showTab('meds')\"]")
         meds_row.focus()
         page.keyboard.press("Enter")
         page.wait_for_timeout(30)

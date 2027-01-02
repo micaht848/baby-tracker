@@ -53,7 +53,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             helpers.seed_storage(page, self.srv.url, data)
             page.wait_for_timeout(120)
 
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
 
             self.assertEqual(page.evaluate("document.documentElement.dataset.look"), "night")
@@ -62,14 +62,14 @@ class Item4MedsSheetTests(unittest.TestCase):
             self.assertIsNone(re.search(r"\d|\bml\b|\bmg\b", placeholder, re.I), f"Placeholder suggests an amount: {placeholder!r}")
 
             # Emergency stays visible and uncovered while sheet is open
-            sos = page.locator("#sos-btn")
+            sos = page.locator("#cmd-bar [data-tab=more]")
             self.assertTrue(sos.is_visible())
             sos_box = sos.bounding_box()
             hit_id = page.evaluate(
-                "([x, y]) => { const el = document.elementFromPoint(x, y); return el && (el.id || el.closest('button')?.id); }",
+                "([x, y]) => { const el = document.elementFromPoint(x, y); return el && (el.id || el.closest('button')?.dataset.tab); }",
                 [sos_box["x"] + sos_box["width"] / 2, sos_box["y"] + sos_box["height"] / 2],
             )
-            self.assertEqual(hit_id, "sos-btn")
+            self.assertEqual(hit_id, "more")
 
             # Tap saved name chip -> fills name ONLY, dose stays blank, focus moves to dose
             page.locator("#med-recent button.med-chip").first.click()
@@ -84,7 +84,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.wait_for_timeout(80)
 
             # Re-open immediately after save -> dose must be blank
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
@@ -92,7 +92,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.locator("#med-dose").fill("2.5")
             page.locator("#log-sheet-wrap .sheet-close").click()
             page.wait_for_timeout(60)
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
@@ -114,7 +114,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             helpers.seed_storage(page, self.srv.url, data)
             page.wait_for_timeout(120)
 
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
             # No saved meds -> zero chips, name input visible
             self.assertEqual(page.locator("#med-recent button").count(), 0)
@@ -127,7 +127,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.wait_for_timeout(80)
 
             # Re-open -> only the saved name (+ Other) appears
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
             labels = [b.inner_text().strip() for b in page.locator("#med-recent button").all()]
             self.assertEqual(labels, ["Dr. Banana Syrup", "+ Other"])
@@ -158,9 +158,9 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.wait_for_timeout(80)
 
             # 2. Save via Item 4 bottom-bar sheet + 1-tap chip
-            page.evaluate("showGroup('week')")
+            page.evaluate("() => showTab('more')")
             page.wait_for_timeout(60)
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(80)
             page.locator("#med-recent button.med-chip").first.click()
             page.locator("#med-dose").fill("5 mL")
@@ -205,7 +205,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.wait_for_timeout(120)
 
             # Night sheet title is "Night Med Log"
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "Night Med Log")
 
@@ -213,39 +213,43 @@ class Item4MedsSheetTests(unittest.TestCase):
             page.locator("#med-dose").fill("7.5 mL")
             page.locator("#log-sheet-wrap .sheet-close").click()
             page.wait_for_timeout(60)
-            page.locator(".top-switch [data-group='child']").click()
+            page.evaluate("() => showTab('more')")
             page.wait_for_timeout(60)
-            page.locator("#child-hub button:has-text('Meds')").click()
+            page.evaluate("() => { moreOpen = 'Health'; showTab('more'); }")
+            page.locator("#more .row", has_text="Medicine").click()
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
             # Path 2: Sheet -> type 7.5 mL -> close -> Home ticker
-            page.locator(".top-switch [data-group='week']").click()
+            page.evaluate("() => showTab('more')")
             page.wait_for_timeout(60)
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(60)
             page.locator("#med-dose").fill("7.5 mL")
             page.locator("#log-sheet-wrap .sheet-close").click()
             page.wait_for_timeout(60)
-            page.locator(".home-ticker").click()
+            page.evaluate("() => showTab('home')")
+            page.locator("#home-content .row", has_text="Not before").first.click()
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
             # Path 3: Records -> Meds -> type 9 mL -> leave to Now -> tap Home ticker
             page.locator("#med-dose").fill("9 mL")
-            page.locator(".top-switch [data-group='week']").click()
+            page.evaluate("() => showTab('more')")
             page.wait_for_timeout(60)
-            page.locator(".home-ticker").click()
+            page.evaluate("() => showTab('home')")
+            page.locator("#home-content .row", has_text="Not before").first.click()
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
             # Path 4: Meds -> type 6 mL -> Emergency -> Back -> reopen Meds
             page.locator("#med-dose").fill("6 mL")
-            page.locator("#sos-btn").click()
+            page.evaluate("() => showTab('emergency')")
             page.wait_for_timeout(60)
             page.locator("#head-back").click()
             page.wait_for_timeout(60)
-            page.locator("#child-hub button:has-text('Meds')").click()
+            page.evaluate("() => { moreOpen = 'Health'; showTab('more'); }")
+            page.locator("#more .row", has_text="Medicine").click()
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 
@@ -260,7 +264,7 @@ class Item4MedsSheetTests(unittest.TestCase):
             # Path 6: Reload -> bottom bar Medicine
             page.reload()
             page.wait_for_timeout(120)
-            page.locator("#cmd-meds").click()
+            page.evaluate("() => openSheet('meds')")
             page.wait_for_timeout(60)
             self.assertEqual(page.locator("#med-dose").input_value(), "")
 

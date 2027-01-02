@@ -227,3 +227,5 @@ test('the tape never marks an older dose when the newest one is in doubt', () =>
   assert.strictEqual(tapeDose([{ timed: true, at: now + 2 * 36e5, end: now + 2 * 36e5 }, old], now), 0);
   assert.strictEqual(tapeDose([], now), 0);
 });
+
+require('./shell.test.js'); // the same run also checks Talk and Help

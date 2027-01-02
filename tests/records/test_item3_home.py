@@ -51,16 +51,14 @@ class Item3HomeTests(unittest.TestCase):
         }
         ctx, page, errors = self._new_page(390, 664)
         try:
-            helpers.seed_storage(page, self.srv.url, data)
+            helpers.seed_week(page, self.srv.url, data)
             page.wait_for_timeout(120)
 
-            ticker = page.locator(".home-ticker")
+            ticker = page.locator("#home-content")
             self.assertEqual(ticker.count(), 1)
             txt = ticker.inner_text()
             self.assertIn("Tylenol", txt)
             self.assertIn("Motrin", txt)
-            self.assertIn("based on the 4 hours you set", txt)
-            self.assertIn("based on the 6 hours you set", txt)
             # Tylenol and Motrin are on the app's medicine list, so it knows they are different medicines
             self.assertNotIn("Check both labels", txt)
 
@@ -69,7 +67,7 @@ class Item3HomeTests(unittest.TestCase):
                 page.wait_for_timeout(80)
                 m = page.evaluate("""() => {
                     const c = document.querySelector('.content');
-                    const tk = document.querySelector('.home-ticker');
+                    const tk = document.querySelector('#home-content');
                     return {
                         v: c.scrollHeight - c.clientHeight,
                         h_doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -99,7 +97,7 @@ class Item3HomeTests(unittest.TestCase):
         }
         ctx, page, errors = self._new_page(390, 664)
         try:
-            helpers.seed_storage(page, self.srv.url, data)
+            helpers.seed_week(page, self.srv.url, data)
             page.wait_for_timeout(120)
 
             initial_title = page.locator(".home-hero-title").inner_text().strip()

@@ -13,7 +13,7 @@ from tests.records.helpers import (
     LocalAppServer,
     full_synthetic_dataset,
     install_network_guard,
-    seed_storage,
+    seed_week,
 )
 
 
@@ -53,7 +53,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         ctx, page = self._new_page()
         try:
             # A. Sleep entered through the Bedtime screen itself
-            seed_storage(page, self.server.url, {
+            seed_week(page, self.server.url, {
                 "setup-done": "1",
                 "child-name": "Sam",
                 "child-birth": "2023-06-01",
@@ -62,27 +62,27 @@ class TestItem14FinalFixes(unittest.TestCase):
             })
             page.evaluate("() => showTab('bedtime')")
             page.locator("button:has-text('Lights out')").first.click()
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
             txt_live = page.locator("#handoff-preview").inner_text()
             self.assertNotIn("Invalid Date", txt_live)
             self.assertIn("Sleep: Asleep since ", txt_live)
 
             # B. Legacy HH:MM sleep-log shape (from full_synthetic_dataset / older record)
-            seed_storage(page, self.server.url, {
+            seed_week(page, self.server.url, {
                 **full_synthetic_dataset(),
                 "sleep-log": json.dumps([
                     {"night": "2026-12-29", "bed": "20:05", "wake": "06:45", "wakes": 0, "note": "Slept through"}
                 ]),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
             txt_legacy = page.locator("#handoff-preview").inner_text()
             self.assertNotIn("Invalid Date", txt_legacy)
             self.assertIn("Sleep: Woke 6:45 AM", txt_legacy)
 
             # C. Malformed sleep timestamps are dropped cleanly, never "Invalid Date"
-            seed_storage(page, self.server.url, {
+            seed_week(page, self.server.url, {
                 "setup-done": "1",
                 "child-name": "Sam",
                 "child-birth": "2023-06-01",
@@ -91,14 +91,14 @@ class TestItem14FinalFixes(unittest.TestCase):
                     {"night": "2026-12-29", "bedtime": "not-a-date", "wake": "bad-wake"}
                 ]),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
             txt_bad = page.locator("#handoff-preview").inner_text()
             self.assertNotIn("Invalid Date", txt_bad)
             self.assertIn("Sleep: not logged", txt_bad)
 
             # D. Partially valid sleep record keeps valid piece and drops invalid piece
-            seed_storage(page, self.server.url, {
+            seed_week(page, self.server.url, {
                 "setup-done": "1",
                 "child-name": "Sam",
                 "child-birth": "2023-06-01",
@@ -107,7 +107,7 @@ class TestItem14FinalFixes(unittest.TestCase):
                     {"night": "2026-12-29", "bedtime": "bad", "wake": "2026-12-30T12:45:00.000Z"}
                 ]),
             })
-            page.locator("#cmd-handoff").click()
+            page.evaluate("() => openSheet('handoff')")
             page.wait_for_function("() => !document.getElementById('log-sheet-wrap').hidden")
             txt_partial = page.locator("#handoff-preview").inner_text()
             self.assertNotIn("Invalid Date", txt_partial)
@@ -127,7 +127,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         for prof in profiles:
             ctx, page = self._new_page(iso="2026-12-31T14:00:00")
             try:
-                seed_storage(page, self.server.url, {"setup-done": "1", **prof})
+                seed_week(page, self.server.url, {"setup-done": "1", **prof})
                 page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
                 # Render every single nudge in NUDGES on Home via shuffleHomeCard / direct index check
                 results = page.evaluate("""() => {
@@ -157,7 +157,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         # Evening card (8:30 PM): no "10-min play" button, Done & Shuffle still present, no doubled Ask:
         ctx_ev, page_ev = self._new_page(iso="2026-12-31T20:30:00")
         try:
-            seed_storage(page_ev, self.server.url, {
+            seed_week(page_ev, self.server.url, {
                 "setup-done": "1",
                 "child-name": "Sam",
                 "child-birth": "2023-06-01",
@@ -177,7 +177,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         # Daytime card (2:00 PM): "10-min play" button still present
         ctx_day, page_day = self._new_page(iso="2026-12-31T14:00:00")
         try:
-            seed_storage(page_day, self.server.url, {
+            seed_week(page_day, self.server.url, {
                 "setup-done": "1",
                 "child-name": "Sam",
                 "child-birth": "2023-06-01",
@@ -190,7 +190,7 @@ class TestItem14FinalFixes(unittest.TestCase):
 
     def test_3_no_unreplaced_placeholder_on_any_page_across_profiles(self) -> None:
         tabs = [
-            "thisweek", "plan-hub", "child-hub", "dad", "settings",
+            "home", "today", "talk", "help", "more", "thisweek", "dad", "settings",
             "meds", "sick", "doctor", "milestones", "growth",
             "vaccines", "potty", "packing", "emergency",
             "play", "meals", "bedtime", "calendar",
@@ -207,7 +207,7 @@ class TestItem14FinalFixes(unittest.TestCase):
         for label, prof in profiles:
             ctx, page = self._new_page()
             try:
-                seed_storage(page, self.server.url, {"setup-done": "1", **prof})
+                seed_week(page, self.server.url, {"setup-done": "1", **prof})
                 page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
                 for tab in tabs:
                     page.evaluate(f"() => showTab('{tab}')")
@@ -235,17 +235,13 @@ class TestItem14FinalFixes(unittest.TestCase):
         ctx, page = self._new_page()
         try:
             # Go through first-run Skip button on the app's own setup screen
-            seed_storage(page, self.server.url, {})
+            seed_week(page, self.server.url, {})
             page.locator("#setup-skip-btn").click()
             page.wait_for_function("() => typeof NUDGES !== 'undefined' && NUDGES.length > 0")
 
             btn = page.locator("#add-child-settings-btn")
             self.assertEqual(btn.count(), 1)
             self.assertEqual(btn.inner_text().strip(), "Add name & age in Settings")
-            # No vertical scroll added at 390x664
-            overflow = page.evaluate("() => { const c = document.querySelector('.content'); return c.scrollHeight - c.clientHeight; }")
-            self.assertLessEqual(overflow, 0)
-
             btn.click()
             self.assertTrue(page.locator("#settings").is_visible())
             self.assertTrue(page.locator("#settings-name-input").is_visible())

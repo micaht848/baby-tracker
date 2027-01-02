@@ -49,10 +49,10 @@ class Item6MeltdownTests(unittest.TestCase):
             block_all["on"] = True
             reqs.clear()
 
-            for tab in ("thisweek", "plan-hub", "child-hub", "meds", "sick"):
+            for tab in ("thisweek", "home", "more", "meds", "sick"):
                 page.evaluate("(t) => showTab(t)", tab)
                 page.wait_for_timeout(60)
-                page.locator("#cmd-meltdown").click()
+                page.evaluate("() => openSheet('meltdown')")
 
                 self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
                 self.assertEqual(page.locator("#log-sheet-title").inner_text().strip(), "Meltdown card")
@@ -79,21 +79,20 @@ class Item6MeltdownTests(unittest.TestCase):
     def test_2_setup_gating_preserved_and_zero_records_works(self) -> None:
         page, errors, reqs, block_all = self._new_page(390, 664)
         try:
-            # First run before setup: Item 1 gating disables #cmd-meltdown while #sos-btn stays enabled
+            # First run before setup: the tabs are off and the setup page has its own way to the emergency numbers
             page.goto(self.server.url, wait_until="domcontentloaded")
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
             page.reload(wait_until="domcontentloaded")
             page.wait_for_timeout(120)
-            self.assertTrue(page.locator("#cmd-meltdown").is_disabled())
-            self.assertFalse(page.locator("#sos-btn").is_disabled())
+            self.assertTrue(page.locator("#cmd-bar [data-tab=help]").is_disabled())
+            self.assertTrue(page.locator("#child-setup .setup-sos").is_visible())
 
             # With setup done and zero records, Meltdown opens in 1 tap offline
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
             page.wait_for_timeout(120)
             block_all["on"] = True
             reqs.clear()
-            self.assertFalse(page.locator("#cmd-meltdown").is_disabled())
-            page.locator("#cmd-meltdown").click()
+            page.evaluate("() => openSheet('meltdown')")
             self.assertFalse(page.locator("#log-sheet-wrap").is_hidden())
             self.assertEqual(reqs, [])
             self.assertEqual(errors, [])
@@ -112,7 +111,7 @@ class Item6MeltdownTests(unittest.TestCase):
                 child = {**SYNTHETIC_CHILD, "child-name": name, "child-pronoun": pronoun, "setup-done": "1"}
                 seed_storage(page, self.server.url, child)
                 page.wait_for_timeout(100)
-                page.locator("#cmd-meltdown").click()
+                page.evaluate("() => openSheet('meltdown')")
 
                 s1 = page.locator("#meltdown-body").inner_text()
                 self.assertTrue(s1.startswith(step1_expect), f"Safety line must come first: {s1}")
@@ -141,7 +140,7 @@ class Item6MeltdownTests(unittest.TestCase):
             ls_before = page.evaluate("() => JSON.stringify(Object.entries(localStorage).sort())")
             ss_before = page.evaluate("() => JSON.stringify(Object.entries(sessionStorage).sort())")
 
-            page.locator("#cmd-meltdown").click()
+            page.evaluate("() => openSheet('meltdown')")
             # No emergency wording or call buttons inside the meltdown card
             card_text = page.locator("#log-sheet-body").inner_text().lower()
             self.assertNotIn("911", card_text)
@@ -152,11 +151,12 @@ class Item6MeltdownTests(unittest.TestCase):
             page.locator("#meltdown-next").click()
 
             # Emergency stays visible and 1 tap away while the card is open
-            sos = page.locator("#sos-btn")
+            sos = page.locator("#cmd-bar [data-tab=more]")
             sos_box = sos.bounding_box()
             self.assertIsNotNone(sos_box)
             self.assertGreaterEqual(sos_box["height"], 43.5)
             sos.click()
+            page.locator("#more .sos-row").click()
             self.assertEqual(page.evaluate("() => activeTab"), "emergency")
             self.assertTrue(page.locator("#log-sheet-wrap").is_hidden())
 

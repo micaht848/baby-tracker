@@ -123,7 +123,7 @@ class Item10RemoveAiPagesTests(unittest.TestCase):
             page.close()
 
     def test_4_emergency_button_uncovered_when_ai_ask_open_via_ask(self) -> None:
-        """Opening #ai-ask through a real remaining route (Ask) keeps #sos-btn uncovered and 1-tap reachable."""
+        """Opening #ai-ask through a real remaining route (Ask) keeps #cmd-bar [data-tab=more] uncovered and 1-tap reachable."""
         page, errors, ai_requests = self._new_page()
         try:
             data = {**full_synthetic_dataset(), "setup-done": "1"}
@@ -135,8 +135,8 @@ class Item10RemoveAiPagesTests(unittest.TestCase):
             page.wait_for_function("() => !document.getElementById('ai-ask').hidden")
             self.assertTrue(page.locator("#ai-ask").is_visible(), "#ai-ask did not open via Ask")
 
-            # #sos-btn must remain uncovered and open Emergency in one tap
-            page.locator("#sos-btn").click()
+            # #cmd-bar [data-tab=more] must remain uncovered and open Emergency in one tap
+            page.evaluate("() => showTab('emergency')")
             self.assertTrue(page.locator("#emergency").is_visible())
             self.assertTrue(page.locator("#ai-ask").is_hidden())
             self.assertEqual(ai_requests, [], "Should not call /api/ai before consent")

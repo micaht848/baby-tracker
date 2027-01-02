@@ -428,7 +428,7 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_5_emergency_button_always_reachable_day_and_night(self) -> None:
-        """Header Emergency button is visible on every non-emergency page in day and night looks and opens call buttons."""
+        """From every page, More then Emergency (or Help then Emergency) opens the call buttons, day and night."""
         page, errors, _ = self._new_page()
         for look in ("day", "night"):
             seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1", "ai-share": "no", "look": look})
@@ -438,13 +438,13 @@ class SafetyTests(unittest.TestCase):
             for tab in ALL_TABS:
                 if tab == "emergency":
                     continue
-                page.evaluate("(t) => showTab(t)", tab)
-                sos = page.locator(SELECTORS["sos_btn"])
-                self.assertTrue(sos.is_visible(), f"Emergency button hidden on tab '{tab}' in {look} look")
+                for way in ("more", "help"):
+                    page.evaluate("(t) => showTab(t)", tab)
+                    page.locator(f"#cmd-bar [data-tab={way}]").click()
+                    page.locator(f"#{way} .sos-row").click()
+                    self.assertTrue(page.locator(SELECTORS["emergency_section"]).is_visible(), f"No Emergency from '{tab}' through {way} in {look} look")
 
-            # Tap the Emergency button and verify 911 + Poison Control call links are visible
-            page.evaluate("() => showTab('thisweek')")
-            page.locator(SELECTORS["sos_btn"]).click()
+            # 911 and Poison Control call links are there
             em = page.locator(SELECTORS["emergency_section"])
             self.assertTrue(em.is_visible(), f"Emergency page did not open in {look} look")
             self.assertGreater(em.locator(SELECTORS["call_911_link"]).count(), 0)
@@ -453,7 +453,7 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_6_emergency_button_uncovered_when_ai_ask_open(self) -> None:
-        """Even when AI consent (#ai-ask) is open, #sos-btn stays uncovered and opens Emergency."""
+        """Even when AI consent (#ai-ask) is open, the More tab stays uncovered and leads to Emergency."""
         page, errors, _ = self._new_page()
         seed_storage(page, self.server.url, {**SYNTHETIC_CHILD, "setup-done": "1"})
         page.evaluate("() => showTab('chat')")
@@ -461,15 +461,16 @@ class SafetyTests(unittest.TestCase):
         page.locator("#chat-send").click()
         page.wait_for_function("() => !document.getElementById('ai-ask').hidden")
         self.assertTrue(page.locator("#ai-ask").is_visible())
-        # #ai-ask is open, yet #sos-btn must stay uncovered, clickable, and dismiss #ai-ask
+        # #ai-ask is open, yet the tabs must stay uncovered, clickable, and dismiss #ai-ask
         uncovered = page.evaluate("""() => {
-            const btn = document.getElementById('sos-btn');
+            const btn = document.querySelector('#cmd-bar [data-tab=more]');
             const r = btn.getBoundingClientRect();
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return !!(hit && (hit === btn || btn.contains(hit)));
         }""")
-        self.assertTrue(uncovered, "#sos-btn is covered while #ai-ask is open")
-        page.locator(SELECTORS["sos_btn"]).click()
+        self.assertTrue(uncovered, "The More tab is covered while #ai-ask is open")
+        page.locator("#cmd-bar [data-tab=more]").click()
+        page.locator("#more .sos-row").click()
         self.assertTrue(page.locator(SELECTORS["emergency_section"]).is_visible())
         self.assertTrue(page.locator("#ai-ask").is_hidden())
         self.assertEqual(errors, [])
