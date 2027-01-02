@@ -1474,6 +1474,8 @@ applyLook(); // before the page draws, so it never flashes white at night
       </select>
       <label class="form-label" for="child-pronoun-input" style="margin-top:14px">What should the app say?</label>
       <select class="form-input" id="child-pronoun-input"><option value="he">he / him</option><option value="she">she / her</option><option value="they" selected>they / them</option></select>
+      <label class="form-label" for="child-doctor-input" style="margin-top:14px">Doctor's phone number (optional)</label>
+      <input class="form-input" type="tel" id="child-doctor-input" maxlength="40" autocomplete="off" placeholder="So you can call in one tap" />
       <p class="set-note" id="child-error" role="alert"></p>
       <button type="button" class="save-btn welcome-go" id="setup-start-btn" onclick="saveChild('child')">Start</button>
       <button type="button" class="welcome-skip setup-sos" onclick="showTab('emergency')">Emergency numbers</button>
@@ -2220,7 +2222,7 @@ function saveMedFromUi() {
   }
 }
 let setupPausedForSos = false;
-let setupDraft = { name: '', age: '', birth: '' };
+let setupDraft = { name: '', age: '', birth: '', doctor: '' };
 const USER_DATA_KEYS = [
   'child-name', 'child-birth', 'child-photo', 'dad-name', 'coparent-label', 'contacts', 'insurance', 'conditions',
   'meds', 'med-labels', 'sick-days', 'visits', 'visit-questions', 'growth', 'vaccines',
@@ -2810,6 +2812,7 @@ function showTab(tab, opts) {
     setupDraft.name = document.getElementById('child-name-input')?.value || '';
     setupDraft.age = document.getElementById('child-age-input')?.value || '';
     setupDraft.birth = document.getElementById('child-birth-input')?.value || '';
+    setupDraft.doctor = document.getElementById('child-doctor-input')?.value || '';
     setupPausedForSos = true;
     setupEl0.hidden = true;
   }
@@ -4644,14 +4647,13 @@ function daysAgo(d) { const t = d instanceof Date ? d : new Date(d); return isNa
 function clip(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 function childContext() {
   const lines = [];
-  const years = getAgeYears(), months = hasExactBirth() ? getAgeMonths() - years * 12 : 0;
-  lines.push(hasExactBirth() ? `Age: ${years} years${months ? ' ' + months + ' months' : ''}.` : (isBirthApprox() ? `Age: about ${years} years.` : 'Age: not set (ages 2 to 5).'));
+  lines.push('Age: ' + ageForAI());
   if (getAllergies()) lines.push(`Allergies, never suggest these: ${clip(getAllergies(), 150)}.`);
   if (getConditions()) lines.push(`Health conditions: ${clip(getConditions(), 150)}.`);
 
   // Milestones for his real age band.
   const band = msBand(), items = MILESTONES[band] || [], data = msData[band] || {};
-  if (items.length) {
+  if (BIRTH && items.length) {
     const pick = (a) => items.filter((m, i) => msAnswer(data[i]) === a);
     const names = (l) => l.slice(0, 4).map(m => clip(m.text, 70)).join('; ');
     const late = pick('no').filter(msPastAge), early = pick('no').filter(m => !msPastAge(m)), unsure = pick('unsure');
@@ -4714,15 +4716,23 @@ function childContext() {
 // The last few questions and answers, so a follow-up keeps its meaning.
 // Kept only while the page is open.
 let chatHistory = [];
+// His age in words for the AI: weeks, then months, then years. "0 years" would hide that he is a newborn.
+function ageForAI() {
+  if (!BIRTH) { const h = HELP_ASK_AGE.find(a => a[1] === heardAge); return h ? h[0].toLowerCase() + '.' : heardAge != null ? `about ${heardAge} months.` : 'not known.'; }
+  const mo = Math.max(0, getAgeMonths()), y = getAgeYears(), one = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (isBirthApprox()) return `about ${y} years.`;
+  return mo < 3 ? one(Math.max(0, Math.floor((Date.now() - BIRTH) / 6048e5)), 'week') + '.' : mo < 24 ? one(mo, 'month') + '.' : one(y, 'year') + (mo % 12 ? ' ' + one(mo % 12, 'month') : '') + '.';
+}
 function buildAskPrompt(query) {
+  const age = ageForAI();
   const past = chatHistory.slice(-3).map(t => `Dad: ${clip(t.q, 150)}\nYou: ${clip(t.a, 400)}`).join('\n\n');
   return say`You are a warm, practical helper for a dad who is raising {name}. Answer in a plain, dad-friendly tone. Keep it to 3 to 5 sentences unless a short list really helps.
 
 What the dad has logged about {name} (use it only when it is relevant; don't repeat it back unless it helps):
-${localStorage.getItem('ai-share') === 'logs' ? childContext() : (BIRTH ? `Age: ${getAgeYears()} years. The dad chose not to share his logs.` : 'Age: not set (ages 2 to 5). The dad chose not to share his logs.')}
+${localStorage.getItem('ai-share') === 'logs' ? childContext() : `Age: ${age} The dad chose not to share his logs.`}
 
 Refer to {name} as ${{ he:'he/him', she:'she/her', they:'they/them' }[PRONOUN]}.
-Rules: never give medicine dose amounts; tell the dad to follow the label or ask the doctor or pharmacist. If anything sounds like an emergency, say to call 911 (or Poison Control, 1-800-222-1222). If something in the logs is worth raising with his doctor, say so gently. For any health fact, name where it comes from (for example the AAP or the CDC) and don't make up links.
+Rules: answer for a child of exactly that age. If the age is not known, ask for it before giving any health, food or sleep advice. Never give medicine dose amounts; tell the dad to follow the label or ask the doctor or pharmacist. If anything sounds like an emergency, say to call 911 (or Poison Control, 1-800-222-1222). If something in the logs is worth raising with his doctor, say so gently. For any health fact, name where it comes from (for example the AAP or the CDC) and don't make up links.
 ${past ? '\nEarlier in this chat:\n' + past + '\n' : ''}
 Question: ${clip(query, 800)}`;
 }
@@ -5661,7 +5671,8 @@ const SYMPTOMS = ['Cough','Runny nose','Sore throat','Ear pain','Vomiting','Diar
 const CALL_DOCTOR_SIGNS = [
   'Temperature above 104°F more than once',
   'Fever for more than 3 days, or more than 24 hours under age 2',
-  'Any temperature of 100.4°F or higher under 3 months old',
+  'Any temperature of 100.4°F or higher under 3 months old, right away',
+  'Any fever from 3 to 6 months old, within a day',
   'Looks very ill, unusually drowsy or very fussy',
   'Stiff neck, severe headache, severe sore throat or severe ear pain',
   'Unexplained rash, or repeated vomiting or diarrhea',
@@ -5754,9 +5765,11 @@ function sickWarnings(s, months = medChild().months) {
   const feverTimes = temps.filter(e => e.value >= 100.4).map(e => new Date(e.at).getTime());
   const lasted = feverTimes.length ? Math.max(...feverTimes) - Math.min(...feverTimes) : 0;
   if (feverTimes.length && months < 3) out.push(say('He is under 3 months old and has had a temperature of 100.4°F or higher. Call the doctor right away.'));
+  else if (feverTimes.length && months < 6) out.push(say('He is 3 to 6 months old and has a fever. Call the doctor today.'));
   else if (lasted > 72 * 3600e3) out.push(say('He has had a fever for more than 3 days. Call the doctor.'));
   else if (months < 24 && lasted > 24 * 3600e3) out.push(say('He is under 2 and has had a fever for more than 24 hours. Call the doctor.'));
   else if (!(months >= 24) && lasted > 24 * 3600e3) out.push(say('The fever has lasted more than 24 hours. If he is under 2, call the doctor.'));
+  else if (feverTimes.length && !(months >= 24) && !(months < 24)) out.push(say('If he is under 3 months old, call the doctor right away. From 3 to 6 months old, call today.'));
   else if (feverTimes.length && months < 24) out.push(say('He is under 2. Call the doctor if the fever lasts more than 24 hours, or sooner if he looks very ill, is unusually drowsy or is very fussy.'));
   return out;
 }
@@ -5771,7 +5784,7 @@ function renderSickDay() {
       ${CALL_911_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
       <div class="lbl a" style="margin:12px 0 6px">Call the doctor if</div>
       ${CALL_DOCTOR_SIGNS.map(t => `<p class="weekly-text">• ${t}</p>`).join('')}
-      <p class="src-line">Sources: American Academy of Pediatrics, <a href="https://www.healthychildren.org/English/family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx" target="_blank" rel="noopener">Urgent care, ER or pediatrician?</a>, <a href="https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx" target="_blank" rel="noopener">Fever: when to call the pediatrician</a> and <a href="https://www.healthychildren.org/English/health-issues/injuries-emergencies/Pages/When-to-Call-Emergency-Medical-Services-EMS.aspx" target="_blank" rel="noopener">When to call 911</a>. Not a substitute for your doctor's advice.</p>
+      <p class="src-line">Sources: American Academy of Pediatrics, <a href="https://www.healthychildren.org/English/family-life/health-management/Pages/urgent-care-ER-or-pediatrician-a-parent-guide.aspx" target="_blank" rel="noopener">Urgent care, ER or pediatrician?</a>, <a href="https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx" target="_blank" rel="noopener">Fever: when to call the pediatrician</a>, <a href="https://www.healthychildren.org/English/tips-tools/symptom-checker/Pages/symptomviewer.aspx?symptom=Fever" target="_blank" rel="noopener">Fever symptom checker</a> and <a href="https://www.healthychildren.org/English/health-issues/injuries-emergencies/Pages/When-to-Call-Emergency-Medical-Services-EMS.aspx" target="_blank" rel="noopener">When to call 911</a>. Not a substitute for your doctor's advice.</p>
     </div>`;
   if (!s) {
     el.innerHTML = say`
@@ -6730,9 +6743,11 @@ function saveChild(form) {
     const name = cleanName(document.getElementById('child-name-input').value);
     const age = Number(document.getElementById('child-age-input').value);
     const exact = document.getElementById('child-birth-input').value;
-    const problem = !name ? 'Add a name or nickname.' : exact ? birthProblem(exact) : ([2, 3, 4, 5].includes(age) ? '' : 'Add a birthday, or choose an age.');
+    const doctor = document.getElementById('child-doctor-input').value.trim();
+    const problem = !name ? 'Add a name or nickname.' : (exact ? birthProblem(exact) : ([2, 3, 4, 5].includes(age) ? '' : 'Add a birthday, or choose an age.')) || (doctor && telFor(doctor).replace(/\D/g, '').length < 7 ? "Check the doctor's number, or leave it blank." : '');
     document.getElementById('child-error').textContent = problem;
     if (problem) return;
+    if (doctor && !doctorContact()) saveDoctor(doctor);
     setChild('child-name', name);
     setChild('child-birth', exact || birthForAge(age));
     if (exact) { localStorage.removeItem('child-birth-approx'); sessionStorage.removeItem('child-birth-approx'); }
@@ -6770,6 +6785,7 @@ function showChildSetup() {
   if (nameEl) nameEl.value = setupDraft.name || getChild('child-name');
   if (ageEl) ageEl.value = setupDraft.age || '';
   document.getElementById('child-birth-input').value = setupDraft.birth || '';
+  document.getElementById('child-doctor-input').value = setupDraft.doctor || '';
   document.getElementById('child-setup').hidden = false;
   updateCmdBar();
 }

@@ -139,6 +139,9 @@ function dayWords(e) { return e.kind === 'note' ? e.text || 'Note' : DAY_KINDS[e
 
 // ── WHO HE IS ─────────────────────────────────
 function ageMo() { return BIRTH ? Math.max(0, getAgeMonths()) : null; }
+// Without a saved birthday, Help asks how old he is and remembers the answer until the app is closed.
+let heardAge = null;
+const helpMo = () => ageMo() ?? heardAge;
 const isBaby = () => { const m = ageMo(); return m != null && m < 12; };
 const isBig = () => { const m = ageMo(); return m != null && m >= 48; };
 // What the third box on Home counts: 'diaper', 'potty' or ''. Settings can say; otherwise it goes by age and the Potty page.
@@ -155,7 +158,7 @@ function helpFacts() {
   const now = Date.now(), ev = dayEvents(), ate = lastDay(ev, 'fed', 'ate'), ch = lastDay(ev, 'diaper'), sl = lastDay(ev, 'asleep', 'awake');
   const fresh = e => e && now - new Date(e.at) < 864e5;
   const dose = medTiming(allDoses(now), now - 864e5, now).map(t => `${escHtml(t.name)}: ${escHtml(formatTimingLine(t))}`).join(' ');
-  return { mo: ageMo(), ate: fresh(ate) ? agoWords(ate.at, now) : '', changed: fresh(ch) ? agoWords(ch.at, now) : '', awake: fresh(sl) && sl.kind === 'awake' ? spanWords(now - new Date(sl.at)) : '', meds: dose, in10: fmtTime(now + 6e5), potty: pottyView() };
+  return { mo: helpMo(), rough: ageMo() == null, ate: fresh(ate) ? agoWords(ate.at, now) : '', changed: fresh(ch) ? agoWords(ch.at, now) : '', awake: fresh(sl) && sl.kind === 'awake' ? spanWords(now - new Date(sl.at)) : '', meds: dose, in10: fmtTime(now + 6e5), potty: pottyView() };
 }
 
 // ── MOVING AROUND ─────────────────────────────
@@ -197,14 +200,52 @@ function helpDo(what) {
   if (kind === 'log') { showTab('home'); return quickSave(x === 'diaper' ? 'went' : x === 'asleep' || x === 'awake' ? 'rest' : 'food', x); }
   openGuide(what);
 }
+// ── HOW OLD IS HE? ────────────────────────────
+// Advice for a toddler can be wrong for a newborn, so with no birthday saved Help asks first.
+let afterAge = null;
+function hearAge(text) { if (ageMo() == null) heardAge = saidAge(text) ?? heardAge; }
+// What Help has for some words. With no age it looks at every age, only to know whether to ask.
+function helpHits(mo, x) {
+  const potty = diaperMode() === 'potty';
+  return mo != null ? helpTopics(mo, x, potty) : HELP_ASK_AGE.flatMap(([, m]) => helpTopics(m, x, potty));
+}
+function askAge(then) { afterAge = then; showTab('help'); }
+function answerAge(mo) { heardAge = mo; const go = afterAge; afterAge = null; if (go) go(); else renderHelp(); }
+function askAgeHtml() {
+  return `<h2 class="big-h">${say('How old is he?')}</h2><p class="quiet">The right help depends on age.</p>
+    ${HELP_ASK_AGE.map(([t, mo]) => `<button type="button" class="soft-btn wide" onclick="answerAge(${mo})">${t}</button>`).join('')}
+    <button type="button" class="link" onclick="openBirthday()">${say('Save his birthday so I stop asking')}</button>`;
+}
+function openBirthday() { showTab('settings'); if (document.getElementById('set-body-child').hidden) toggleSettingsRow('child'); document.getElementById('settings-birth-input').focus(); }
 // The doctor saved in Contacts, if there is one with a number.
 function doctorContact() { return contacts.find(c => c.phone && /\b(dr|doctor|pediatric\w*|paediatric\w*|clinic|physician)\b/i.test(c.name + ' ' + (c.notes || ''))) || null; }
 function callDoctor() {
   const d = doctorContact(), tel = d && telFor(d.phone);
   if (tel) { location.href = 'tel:' + String(tel).replace(/^tel:/, ''); return; }
-  showTab('emergency'); openContact();
-  const e = document.getElementById('contact-error'); if (e) e.textContent = "Add the doctor's number here. Next time this button calls it.";
-  document.getElementById('contact-name')?.scrollIntoView({ block: 'center' });
+  openGuide('nodoc');
+}
+// Saved as a contact called Doctor, where every "Call the doctor" button finds it. Returns false if it isn't a number.
+function saveDoctor(phone) {
+  const tel = telFor(phone);
+  if (tel.replace(/\D/g, '').length < 7) return false;
+  const old = contacts.find(c => !c.phone && /\b(dr|doctor|pediatric\w*|paediatric\w*|clinic|physician)\b/i.test(c.name + ' ' + (c.notes || '')));
+  contacts = old ? contacts.map(c => c === old ? { ...c, phone } : c) : [...contacts, { name: 'Doctor', phone, notes: '', id: Date.now() }];
+  setJSON('contacts', contacts); renderContacts();
+  return true;
+}
+function callNewDoctor() {
+  const i = document.getElementById('doc-phone'), phone = i.value.trim().slice(0, 40);
+  if (!saveDoctor(phone)) { document.getElementById('doc-err').textContent = 'Type the whole number.'; return i.focus(); }
+  callDoctor();
+}
+// No number saved yet: one box, one button. Under 3 months with a fever, the AAP says to go to the emergency room.
+function noDoctorHtml() {
+  const mo = helpMo();
+  return `<div class="guide-top"><h2>${say("What's the doctor's number?")}</h2><p>It may be on your hospital papers or insurance card. Many offices have a nurse who answers after hours.</p>
+      <p>${mo == null || mo < 3 ? say("Can't reach them? Under 3 months, go to the emergency room for a fever of 100.4°F or higher.") : say('Go to the emergency room for a fever with a stiff neck, trouble breathing, extreme sleepiness, or a sudden purple rash.')}</p>${srcLink('er')}</div>
+    <label class="form-label" for="doc-phone">Doctor's phone number</label><input class="form-input" id="doc-phone" type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="e.g. (555) 123-4567" onkeydown="if(event.key==='Enter')callNewDoctor()" />
+    <p class="field-err" id="doc-err" role="alert"></p>
+    <div class="guide-btns"><button type="button" class="dark-btn wide" onclick="callNewDoctor()">Call and save</button><a class="soft-btn wide" href="tel:911">Call 911</a></div>`;
 }
 
 // ── HOME ──────────────────────────────────────
@@ -370,21 +411,24 @@ function spokenWhen(x, now) {
   const h = +a[1] % 12, all = a[3] === 'p' ? [h + 12] : a[3] === 'a' ? [h] : [h, h + 12];
   return Math.max(...all.flatMap(hr => [0, 1].map(back => { const d = new Date(now); d.setDate(d.getDate() - back); d.setHours(hr, +(a[2] || 0), 0, 0); return d.getTime(); })).filter(t => t <= now));
 }
+// Words that turn a sentence around ("he ate nothing", "skipped his bottle", "6 hours since he ate") or say something is wrong.
+// A line with any of these is never saved as a feed, a diaper or a sleep.
+const UNSURE = /\b(has|had|have|did|does|is|was|were|wo|ca|could|would)nt\b|\bnothing\b(?! (happened|came))|\b(none|barely|hardly|without|since|before|until|supposed|time to|time for|about to|hungry|cannot|unable)\b|\bno\b(?! luck)|\b(skip|stopp|spit|spat|pump|vomit|chok|gagg|bleed|scream|slipp|tumbl)\w*|\bthr[eo]w\w* up\b|\bblood|\bfever|\brash\b|\bhurt|\bfell (off|out|down)|\b(rolled|slid) (off|out)/;
 // One line can hold several things: "ate 3 oz at 2:15 and fell asleep at 2:30". Returns null if any part is unclear, so it is kept as a note.
 // "milk" is true while he mostly drinks (under 6 months); "potty" is true once the potty is in use.
 function understandDay(raw, now, milk, potty) {
   const text = String(raw).replace(/(wet|pee) and (a )?(dirty|poop?y?)|(dirty|poop?y?) and (a )?(wet|pee)/i, 'wet dirty');
   const parts = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").split(/,| and then | then | and (?!a half\b)|\. /).map(x => x.trim()).filter(Boolean), out = [];
   for (const x of parts) {
-    if (/\b(not|n't|never|no longer|won't|refus\w*|will|going to|gonna|needs?|wants?|should|if|hasn't|didn't|doesn't|isn't)\b|n't\b/.test(x)) return null;
     if (out.length && out[out.length - 1].text === 'tried' && /^(nothing( happened| came( out)?)?|no luck)$/.test(x)) continue;
+    if (UNSURE.test(x) || (/\b(not|n't|never|no longer|won't|refus\w*|will|going to|gonna|needs?|wants?|should|if|hasn't|didn't|doesn't|isn't)\b|n't\b/.test(x))) return null;
     const at = spokenWhen(x, now), oz = x.match(new RegExp('\\b' + SPOKEN_NUM + ' ?(oz|ounces?)\\b')), wet = /\bwet|\bpee/.test(x), dirty = /dirty|\bpoo/.test(x), drank = /bottle|nursed|\bfed\b|feed|drank|breast|formula|milk/.test(x);
     if (/\b(ate|eaten|eat|eating|fed|feed|feeding|bottle|nursed|drank|lunch|dinner|breakfast|snack)\b/.test(x) || oz) {
       const meal = x.match(/\b(breakfast|lunch|dinner|snack)\b/), food = x.match(/\bate (?:some |his |her |their |a |an |all (?:of )?(?:his |her )?|most of (?:his |her )?)?(.+?)(?: (?:at \d|\d|an? |about |half|just|for (?:breakfast|lunch|dinner)).*)?$/);
       const what = milk || oz || drank ? (/nursed|breast/.test(x) ? 'nursed' : '') : food && !new RegExp('^(at|' + SPOKEN_NUM + ' ?(min|hour|hr)|already|again|now|just now|well|good|great)\\b').test(food[1]) ? food[1] : meal ? meal[1] : '';
       out.push({ kind: milk || oz || drank ? 'fed' : 'ate', at, ...(oz ? { oz: spokenNum(oz[1]) } : {}), ...(what ? { text: what } : {}) });
     } else if (/diaper|\bchanged\b|\bpoo|\bpeed?\b|potty|\bwet\b|accident/.test(x)) {
-      const acc = /accident|wet (himself|herself|his|her)/.test(x), on = potty && !/diaper|changed/.test(x);
+      const acc = /accident|wet (himself|herself|his|her)|\b(on|in|all over) (the |his |her |their |my |our )?(floor|carpet|rug|couch|sofa|bed|car|pants|clothes|underwear|pajamas|undies)\b/.test(x), on = potty && !/diaper|changed/.test(x);
       out.push(on ? { kind: 'potty', at, text: acc ? 'accident' : /\btried\b|no luck|nothing (happened|came)/.test(x) || (/\bsat\b/.test(x) && !dirty && !wet) ? 'tried' : dirty ? 'poop' : 'pee' } : { kind: 'diaper', at, ...(wet && dirty ? { text: 'wet and dirty' } : dirty ? { text: 'dirty' } : wet ? { text: 'wet' } : {}) });
     } else if (/\bawake\b|\bwoke\b|\bis up\b|\b(he|she|they)'(s|re) up\b|\bgot up\b/.test(x)) out.push({ kind: 'awake', at });
     else if (/\basleep\b|\bsleeping\b|\bnapping\b|went down|went to (sleep|bed)/.test(x)) out.push({ kind: 'asleep', at });
@@ -416,11 +460,11 @@ function hearLine(raw) {
   hearCalm(text);
 }
 function hearCalm(raw) {
-  const text = String(raw || '').trim(), x = text.toLowerCase().replace(/[\u2018\u2019]/g, "'"), baby = isBaby(), mo = ageMo(), name = CHILD_NAME.toLowerCase();
+  const text = String(raw || '').trim(), x = text.toLowerCase().replace(/[\u2018\u2019]/g, "'"), mo = (hearAge(text), helpMo()), baby = mo != null && mo < 12, name = CHILD_NAME.toLowerCase();
   talkReset(); talk.draft = '';
   const him = '(?:him|her|them|the baby|my (?:baby|son|daughter|kid|child)' + (name === 'your child' ? '' : '|' + name.replace(/[^\p{L}\p{N} ]/gu, '.')) + ')';
   if (new RegExp('\\b(?:kill|hurt|harm|hit|shake|shook)(?:ing)? ' + him + '\\b').test(x) && /\bi\b|i'm|i am|gonna|going to|want/.test(x)) return openGuide(baby ? 'talk' : 'talk2');
-  if (/can'?t (take|do) (this|it)|losing it|i need a (break|minute)|i'?m (so |really )?(exhausted|tired)|\bi'?m done\b/.test(x)) return openGuide(baby ? 'c4' : 'brk');
+  if (/can'?t (take|do) (this|it)|losing it|i need a (break|minute)|(i'?m|i am) (so |really |very )?(exhausted|tired)|\bi'?m done\b/.test(x)) return openGuide(baby ? 'c4' : 'brk');
   if (/tylenol|motrin|advil|ibuprofen|acetaminophen|benadryl|zyrtec|medicine|\bdose/.test(x)) {
     talkAnswer('Medicine has its own page.', say('It keeps the dose and the time, and shows when the last one was. Nothing was saved here.'));
     talk.answer += `<button type="button" class="dark-btn wide" onclick="showTab('meds')">Open Medicine</button>`;
@@ -432,7 +476,10 @@ function hearCalm(raw) {
   if (got) return keepTalk(got);
   // "He won't sleep", "he's crying", "fever": something to help with, not something to write down.
   if (!/\b(smiled|laughed|said|first|stopped crying|calm)\b/.test(x)) {
-    const hit = helpTopics(mo, x, diaperMode() === 'potty').filter(([id]) => !/^(tab|sheet):|^(eat|safe|wake|cup|finger|sos|talk2?|c4|brk|fear)$/.test(id));
+    const hit = helpHits(mo, x).filter(([id]) => !/^(tab|sheet):|^(eat|safe|wake|cup|finger|sos|talk2?|c4|brk|fear)$/.test(id));
+    if (hit.length && mo == null) return askAge(() => hearCalm(text));
+    const fall = hit.find(([id]) => /^fellT?$/.test(id)); // "fell off the bed" is about the fall, not about bedtime
+    if (fall) return openGuide(fall[0]);
     if (hit.length === 1) return openGuide(hit[0][0]);
     if (hit.length > 1 && hit.length < 6) { helpFind = text; return showTab('help'); }
   }
@@ -466,7 +513,8 @@ function answerDay(text, x) {
     }
   }
   // A question the app has a checked page for goes to Help, which also offers to ask it as a question.
-  const pages = helpTopics(ageMo(), x, diaperMode() === 'potty');
+  const pages = helpHits(helpMo(), x);
+  if (pages.length && helpMo() == null) return askAge(() => hearCalm(text));
   if (pages.length && pages.length < 6) { helpFind = text; return showTab('help'); }
   askFrom(text);
 }
@@ -549,6 +597,8 @@ function topicRow([id, label]) { return `<button type="button" class="row" oncli
 function renderHelp() {
   const el = document.getElementById('help-content');
   if (!el) return;
+  hearAge(helpFind);
+  if (helpMo() == null) { el.innerHTML = askAgeHtml() + `<button type="button" class="sos-row" onclick="showTab('emergency')">${svg('phone', 22)} Emergency</button>`; return; }
   el.innerHTML = `<h2 class="big-h">What do you need help with?</h2>
     <div class="ask-row"><input class="form-input" id="help-find" type="text" aria-label="What do you need help with?" maxlength="200" placeholder="Type anything, like rash" value="${escHtml(helpFind)}" enterkeyhint="search" autocomplete="off" oninput="helpFind=this.value;renderHelpList()" onkeydown="if(event.key==='Enter')this.blur()" /><button type="button" class="dark-btn sq-btn" aria-label="Say it" onclick="startListening('help')">${svg('talk')}</button></div>
     <p class="quiet" id="help-hint" role="status"></p><div id="help-list"></div>
@@ -556,19 +606,21 @@ function renderHelp() {
   renderHelpList();
 }
 function renderHelpList() {
-  const el = document.getElementById('help-list'), q = helpFind.trim(), mo = ageMo(), potty = diaperMode() === 'potty';
+  const el = document.getElementById('help-list'), q = helpFind.trim(), mo = helpMo(), potty = diaperMode() === 'potty';
   if (!q) { el.innerHTML = `<div class="areas">${helpAreas(mo, potty).map(([label, icon, to]) => `<button type="button" onclick="${Array.isArray(to) ? `openArea('${label}')` : `openGuide('${to}')`}">${svg(icon, 30)}<span>${personal(label)}</span></button>`).join('')}</div>`; return; }
   const food = atAllergen(q), danger = emergencyKind(q) || (food && 'allergy'), hits = helpTopics(mo, q, potty);
   el.innerHTML = (danger ? `<div class="answer danger">${emergencyAnswer(danger, q, food)}</div>` : '') + (hits.length ? `<div class="rows">${hits.map(topicRow).join('')}</div>` : danger ? '' : '<p class="quiet">No short answer saved for that.</p>') +
     `<button type="button" class="soft-btn wide" onclick="askFrom(helpFind)">Ask it as a question</button>`;
 }
 function renderArea() {
-  const a = helpAreas(ageMo(), diaperMode() === 'potty').find(x => x[0] === areaName), el = document.getElementById('area-content');
+  const a = helpAreas(helpMo(), diaperMode() === 'potty').find(x => x[0] === areaName), el = document.getElementById('area-content');
   if (!a || !Array.isArray(a[2])) { el.innerHTML = ''; return; }
   el.innerHTML = `<h2 class="big-h">${personal(a[0])}</h2><div class="rows">${a[2].map(topicRow).join('')}</div>`;
 }
 function renderGuide() {
-  const el = document.getElementById('guide-content'), c = helpFacts(), g = helpGuide(guideId, c);
+  const el = document.getElementById('guide-content');
+  if (guideId === 'nodoc') { el.innerHTML = noDoctorHtml(); return; }
+  const c = helpFacts(), g = helpGuide(guideId, c);
   if (!g) { el.innerHTML = ''; return; }
   const btn = ([label, what], i) => {
     const cls = i === 0 && !g.even ? 'dark-btn wide' : 'soft-btn wide', text = personal(label), [kind, n] = what.split(':');

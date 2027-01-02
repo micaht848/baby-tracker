@@ -53,8 +53,11 @@ test('fever advice follows the AAP ages', () => {
   const s = (...hoursAgo) => ({ entries: hoursAgo.map(h => ({ kind: 'temp', value: 100.6, at: new Date(Date.now() - h * 36e5).toISOString() })) });
   const text = (m, ...h) => W(s(...h), m).join(' ');
   assert.match(text(2, 1), /under 3 months.*right away/);
-  assert.match(text(5, 1), /under 2\..*more than 24 hours/);
-  assert.match(text(5, 1, 30), /has had a fever for more than 24 hours/);
+  assert.match(text(5, 1), /3 to 6 months.*today/);
+  assert.match(text(5, 1, 30), /3 to 6 months.*today/);
+  assert.match(text(8, 1), /under 2\..*more than 24 hours/);
+  assert.match(text(NaN, 1), /under 3 months old, call the doctor right away/);
+  assert.match(text(8, 1, 30), /has had a fever for more than 24 hours/);
   assert.doesNotMatch(text(30, 1, 30), /fever for more|under 2/);
   assert.match(text(30, 1, 80), /more than 3 days/);
   assert.match(text(NaN, 1, 30), /If he is under 2/);
